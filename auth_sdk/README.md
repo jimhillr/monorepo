@@ -103,6 +103,14 @@ ProviderConfig {
 
 An app with a router reads the page's query with `web::fetch_query_from_browser` before the router starts and passes it to `WebAuthProvider::with_query`: Dioxus' router rewrites `/?code=...` to `/`, so `WebAuthProvider::new` would miss the sign-in (`cookbook/web/src/main.rs` shows how).
 
+To open signed in when the person already is, from any app
+([decision 0011](docs/decisions/0011-open-signed-in.md)), read
+`web::silent::remembered()` once as the app starts. When it is true, call
+`web::silent::resume(config, audience)`, which gives the signed-in provider or
+`None`, never an error to show; keep anything off the page that may not run
+beside a token. The policy needs the sign-in page in `frame-src`. When it is
+false, ask the provider nothing (`cahokia/web/src/account.rs` shows how).
+
 When `issuer_url` is provided, the WebAuthProvider will automatically fetch the OIDC discovery document from `{issuer_url}/.well-known/openid-configuration` and use the discovered endpoints. The provider metadata is cached for the lifetime of the WebAuthProvider instance.
 
 **Important**: The issuer URL must match exactly (including trailing slashes) with the `issuer` field returned in the OIDC discovery document. For Auth0 domains, the issuer URL includes a trailing slash (e.g., `https://your-domain.auth0.com/`).

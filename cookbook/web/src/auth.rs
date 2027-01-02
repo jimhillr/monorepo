@@ -10,7 +10,7 @@ use auth_sdk::provider::{AuthError, AuthProvider, ProviderConfig};
 #[cfg(target_arch = "wasm32")]
 use auth_sdk::redirect::redirect_url_for_origin;
 #[cfg(target_arch = "wasm32")]
-use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser};
+use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser, silent};
 
 /// Auth0 tenant. `ProviderConfig::auth0` builds the issuer (with the trailing
 /// slash OIDC discovery needs), authorize and token URLs from it.
@@ -19,9 +19,10 @@ pub const AUTH0_DOMAIN: &str = "account.jimhillr.com";
 #[cfg(target_arch = "wasm32")]
 pub const CLIENT_ID: &str = "savzmZnyHcvewGkQX8aaInwPFonC9k2x";
 
-/// Where this page load's sign-in stands. Only a visitor who signs in ever
+/// Where this page load's sign-in stands. Only someone who signs in ever
 /// needs Auth0, so nothing is asked of it until they do: when they press
-/// Sign in, or when this page load is Auth0's answer.
+/// Sign in, when this page load is Auth0's answer, or when somebody signed in
+/// to Cookbook on this browser before and hasn't signed out.
 #[cfg(target_arch = "wasm32")]
 pub enum Stand {
     /// Nobody has asked to sign in.
@@ -42,8 +43,10 @@ pub struct Auth(Signal<Stand>);
 #[cfg(target_arch = "wasm32")]
 impl Auth {
     /// Starts this page load's sign-in from the address' `query`, and
-    /// finishes one when that is Auth0's answer.
-    pub fn start(query: &str) -> Self {
+    /// finishes one when that is Auth0's answer. `remembered` is
+    /// `silent::remembered` as the app started, which also kept session
+    /// replay off this page load.
+    pub fn start(query: &str, remembered: bool) -> Self {
         let answer = is_answer(query);
         let first = if answer {
             Stand::Finding
@@ -56,8 +59,21 @@ impl Auth {
             spawn(async move {
                 auth.find(&query).await;
             });
+        } else if remembered {
+            spawn(async move { auth.resume().await });
         }
         auth
+    }
+
+    /// Signs in whoever is already signed in to their jimhillr account, from
+    /// any app. The button stays as it is meanwhile, and a press of it wins.
+    async fn resume(mut self) {
+        let Ok(config) = config() else { return };
+        if let Some(provider) = silent::resume(config, None).await
+            && matches!(&*self.0.peek(), Stand::NotAsked)
+        {
+            self.0.set(Stand::Found(provider));
+        }
     }
 
     /// Where it stands now; the component that reads it draws again when
@@ -98,12 +114,7 @@ impl Auth {
     /// Asks Auth0 how to sign in there, and finishes the sign-in `query`
     /// answers, if it does.
     async fn find(mut self, query: &str) {
-        // Always the site root, so it matches Auth0's Allowed Callback URLs
-        // from any page; the header sends the user back after.
-        let redirect_url = fetch_origin_from_browser()
-            .map(|origin| redirect_url_for_origin(&origin))
-            .unwrap_or_default();
-        let found = match ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, redirect_url) {
+        let found = match config() {
             Ok(config) => WebAuthProvider::with_query(config, query).await,
             Err(error) => Err(error),
         };
@@ -112,6 +123,17 @@ impl Auth {
             Err(error) => Stand::Failed(error),
         });
     }
+}
+
+/// Cookbook's sign-in. Auth0 sends people back to the site root always, so it
+/// matches the Allowed Callback URLs from any page; the header sends the user
+/// back to theirs after.
+#[cfg(target_arch = "wasm32")]
+fn config() -> Result<ProviderConfig, AuthError> {
+    let redirect_url = fetch_origin_from_browser()
+        .map(|origin| redirect_url_for_origin(&origin))
+        .unwrap_or_default();
+    ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, redirect_url)
 }
 
 /// Whether the address' `query` is Auth0's answer to a sign-in: a `code`

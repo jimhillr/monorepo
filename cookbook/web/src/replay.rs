@@ -25,14 +25,15 @@ const ANSWERED_EVENT: &str = "cookbook:consent";
 
 /// Whether this page load may run a third party's script: not one that holds
 /// or is about to hold a sign-in token (standards decision 0044, item 4),
-/// which is Auth0's callback (`code` and `state`, or `error`) and the
-/// curators' pages. Read once, before the router drops the query, and true
+/// which is Auth0's callback (`code` and `state`, or `error`), the curators'
+/// pages, and any page of someone who signed in here before (`remembered`),
+/// whom the app may sign back in without a press. Read once, before the router drops the query, and true
 /// or false until the next page load, because tokens live in memory for as
 /// long.
 #[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
-pub fn page_load_allows_replay(path: &str, query: &str) -> bool {
+pub fn page_load_allows_replay(path: &str, query: &str, remembered: bool) -> bool {
     let curators = path == "/curators" || path.starts_with("/curators/");
-    !crate::auth::is_answer(query) && !curators
+    !crate::auth::is_answer(query) && !curators && !remembered
 }
 
 /// Loads PostHog once the visitor agrees to replay, unless this page load
@@ -139,7 +140,10 @@ mod tests {
             ("/curators", ""),
             ("/curators/", ""),
         ] {
-            assert!(!page_load_allows_replay(path, query), "{path}{query}");
+            assert!(
+                !page_load_allows_replay(path, query, false),
+                "{path}{query}"
+            );
         }
         for (path, query) in [
             ("/", ""),
@@ -148,7 +152,9 @@ mod tests {
             ("/", "?q=code"),
             ("/curatorship", ""),
         ] {
-            assert!(page_load_allows_replay(path, query), "{path}{query}");
+            assert!(page_load_allows_replay(path, query, false), "{path}{query}");
+            // Signed in here before: the app may hold a token any moment.
+            assert!(!page_load_allows_replay(path, query, true), "{path}{query}");
         }
     }
 

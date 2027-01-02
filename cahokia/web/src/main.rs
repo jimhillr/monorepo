@@ -42,6 +42,8 @@ const HEADER_CSS: Asset = asset!(
 ///   and the Cloudflare Web Analytics beacon that Pages injects
 /// - connect-src 'self' AUTH0_DOMAIN CF_INSIGHTS: Allow API calls to same origin, Auth0
 ///   and Web Analytics' report endpoint
+/// - frame-src AUTH0_DOMAIN: The hidden frame that asks the sign-in page whether
+///   someone is already signed in (`auth_sdk::web::silent`), and no other frame
 /// - img-src 'self': Allow images from same origin
 /// - style-src 'self': Allow stylesheets from same origin only. No inline
 ///   styles: every style is a class in a linked stylesheet (see
@@ -54,7 +56,7 @@ const HEADER_CSS: Asset = asset!(
 /// const. `test_csp_connect_src_matches_auth0_domain` checks it against
 /// `Auth0Urls::origin` for `account::AUTH0_DOMAIN`.
 #[cfg(any(target_arch = "wasm32", test))]
-const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; connect-src 'self' https://account.jimhillr.com https://cloudflareinsights.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
+const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; connect-src 'self' https://account.jimhillr.com https://cloudflareinsights.com; frame-src https://account.jimhillr.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
 
 #[cfg(target_arch = "wasm32")]
 fn main() {
@@ -241,6 +243,7 @@ mod tests {
                     "https://account.jimhillr.com",
                     "https://cloudflareinsights.com",
                 ],
+                vec!["frame-src", "https://account.jimhillr.com"],
                 vec!["img-src", "'self'"],
                 vec!["style-src", "'self'"],
                 vec!["font-src", "'self'"],

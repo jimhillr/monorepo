@@ -47,8 +47,13 @@ js-sys = "0.3"
 web-sys = { version = "0.3.77", features = [
     "Document",
     "Element",
+    "EventTarget",
     "History",
+    "HtmlElement",
+    "HtmlIFrameElement",
     "Location",
+    "MessageEvent",
+    "Node",
     "PageTransitionEvent",
     "Storage",
     "UrlSearchParams",

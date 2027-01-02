@@ -10,7 +10,7 @@ use auth_sdk::provider::{AuthError, AuthProvider, ProviderConfig};
 #[cfg(target_arch = "wasm32")]
 use auth_sdk::redirect::redirect_url_for_origin;
 #[cfg(target_arch = "wasm32")]
-use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser, fetch_query_from_browser};
+use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser, fetch_query_from_browser, silent};
 
 /// Auth0 tenant. `ProviderConfig::auth0` builds the issuer (with the trailing
 /// slash OIDC discovery needs), authorize and token URLs from it.
@@ -19,9 +19,10 @@ pub const AUTH0_DOMAIN: &str = "account.jimhillr.com";
 #[cfg(target_arch = "wasm32")]
 const CLIENT_ID: &str = "6CHDECRfCsyYdCFq1hwqKNwCHxxmum3E";
 
-/// Where this page load's sign-in stands. Only a visitor who signs in needs
+/// Where this page load's sign-in stands. Only someone who signs in needs
 /// Auth0, so nothing is asked of it until they press Sign in, or this page
-/// load is Auth0's answer.
+/// load is Auth0's answer, or somebody signed in to Cahokia on this browser
+/// before and hasn't signed out.
 #[cfg(target_arch = "wasm32")]
 enum Stand {
     /// Nobody has asked to sign in.
@@ -52,8 +53,21 @@ impl SignIn {
         }));
         if answer {
             spawn(async move { sign_in.find(&query).await });
+        } else if silent::remembered() {
+            spawn(async move { sign_in.resume().await });
         }
         sign_in
+    }
+
+    /// Signs in whoever is already signed in to their jimhillr account, from
+    /// any app. The button stays as it is meanwhile, and a press of it wins.
+    async fn resume(mut self) {
+        let Ok(config) = config() else { return };
+        if let Some(provider) = silent::resume(config, None).await
+            && matches!(&*self.0.peek(), Stand::NotAsked)
+        {
+            self.0.set(Stand::Found(provider));
+        }
     }
 
     /// Sends the person to Auth0. The browser leaves the page; an error
@@ -84,12 +98,7 @@ impl SignIn {
     /// Asks Auth0 how to sign in there, and finishes the sign-in `query`
     /// answers, if it does.
     async fn find(mut self, query: &str) {
-        // Always the site root, so it matches Auth0's Allowed Callback URLs
-        // from any page; the user is sent back to their page after.
-        let redirect_url = fetch_origin_from_browser()
-            .map(|origin| redirect_url_for_origin(&origin))
-            .unwrap_or_default();
-        let found = match ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, redirect_url) {
+        let found = match config() {
             Ok(config) => WebAuthProvider::with_query(config, query).await,
             Err(error) => Err(error),
         };
@@ -98,6 +107,17 @@ impl SignIn {
             Err(error) => Stand::Failed(error),
         });
     }
+}
+
+/// Cahokia's sign-in. Auth0 sends people back to the site root always, so it
+/// matches the Allowed Callback URLs from any page; the user is sent back to
+/// their page after.
+#[cfg(target_arch = "wasm32")]
+fn config() -> Result<ProviderConfig, AuthError> {
+    let redirect_url = fetch_origin_from_browser()
+        .map(|origin| redirect_url_for_origin(&origin))
+        .unwrap_or_default();
+    ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, redirect_url)
 }
 
 /// Whether the address' `query` is Auth0's answer to a sign-in. Every answer,

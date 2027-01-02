@@ -98,7 +98,10 @@ Invalid day or week numbers will display a helpful error message.
 ## Sign-in
 
 Login uses Auth0 through `auth_sdk`. Nothing is asked of Auth0 until someone
-presses Sign in or comes back from it (`src/auth.rs`). The redirect URI is always the site root
+presses Sign in or comes back from it (`src/auth.rs`), or has signed in to
+Cookbook on this browser before: then a hidden frame asks whether they still
+are, from any jimhillr app ([auth_sdk decision 0011](../../auth_sdk/docs/decisions/0011-open-signed-in.md),
+`tests/already-signed-in.spec.ts`), and session replay stays off. The redirect URI is always the site root
 (`https://cookbook.jimhillr.com/`), because Auth0 accepts only an exact
 Allowed Callback URL; `infra` manages that list (`WebApp::callback_urls`) and
 keeps it to the live site, so with `dx serve` a real account can't sign in. After the redirect, the header

@@ -27,6 +27,10 @@ export interface PretendAuth0 {
   accessToken: string;
   /** The API each sign-in asked for, in order (`null` for none). */
   audiences: (string | null)[];
+  /** Whether the shared sign-in page remembers the account, from any app. */
+  signedIn: boolean;
+  /** How many times an app asked that page, in a hidden frame, who it is. */
+  silentAsks: number;
   /** Claims to put in the ID token instead of the good ones. */
   claims: object;
   /** Signs the ID token with a key the tenant does not publish. */
@@ -38,6 +42,8 @@ export async function pretendAuth0(page: Page, sub: string, name: string): Promi
   const tenant: PretendAuth0 = {
     accessToken: 'made-up-access-token',
     audiences: [],
+    signedIn: false,
+    silentAsks: 0,
     claims: {},
     forged: false,
   };
@@ -64,6 +70,22 @@ export async function pretendAuth0(page: Page, sub: string, name: string): Promi
       case '/authorize': {
         asked = url.searchParams;
         tenant.audiences.push(asked.get('audience'));
+        if (asked.get('prompt') === 'none') {
+          // As Auth0 answers a hidden frame: a message to the page around it,
+          // and only if that page is the app's.
+          tenant.silentAsks += 1;
+          const state = asked.get('state');
+          const response = tenant.signedIn
+            ? { code: 'made-up-code', state }
+            : { error: 'login_required', error_description: 'Login required', state };
+          const message = JSON.stringify({ type: 'authorization_response', response });
+          const app = JSON.stringify(new URL(asked.get('redirect_uri') ?? '').origin);
+          return route.fulfill({
+            contentType: 'text/html',
+            body: `<!doctype html><script>parent.postMessage(${message}, ${app})</script>`,
+          });
+        }
+        tenant.signedIn = true;
         const back = new URL(asked.get('redirect_uri') ?? '');
         back.searchParams.set('code', 'made-up-code');
         back.searchParams.set('state', asked.get('state') ?? '');
@@ -98,6 +120,9 @@ export async function pretendAuth0(page: Page, sub: string, name: string): Promi
           expires_in: 3600,
         });
       }
+      case '/oidc/logout':
+        tenant.signedIn = false;
+        return route.fulfill({ contentType: 'text/html', body: 'Signed out' });
       default:
         return route.abort();
     }

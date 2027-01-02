@@ -68,6 +68,8 @@ const DEFAULT_THEME: &str = "earthy";
 ///   production only, for visitors who agree, never beside a sign-in token)
 /// - connect-src 'self' AUTH0_DOMAIN CURATORS_SERVER POSTHOG_HOSTS: Allow API
 ///   calls to same origin, Auth0, the curators' server (`curators::SERVER`), and PostHog's ingest and config hosts
+/// - frame-src AUTH0_DOMAIN: The hidden frame that asks the sign-in page whether
+///   someone is already signed in (`auth_sdk::web::silent`), and no other frame
 /// - img-src 'self': Allow images from same origin
 /// - style-src 'self': Allow stylesheets from same origin only. No inline styles: the
 ///   design system links its CSS as files and the app sets no `style` attributes
@@ -78,7 +80,7 @@ const DEFAULT_THEME: &str = "earthy";
 /// Note: The Auth0 origin is hardcoded in the CSP string because it must be a
 /// const. `test_csp_connect_src_matches_auth0_domain` checks it against
 /// `Auth0Urls::origin` for `auth::AUTH0_DOMAIN`.
-const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://us-assets.i.posthog.com; connect-src 'self' https://account.jimhillr.com https://cookbook-manage.jimhillr.com https://us.i.posthog.com https://us-assets.i.posthog.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
+const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://us-assets.i.posthog.com; connect-src 'self' https://account.jimhillr.com https://cookbook-manage.jimhillr.com https://us.i.posthog.com https://us-assets.i.posthog.com; frame-src https://account.jimhillr.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
 
 #[cfg(target_arch = "wasm32")]
 fn main() {
@@ -95,9 +97,15 @@ fn main() -> std::process::ExitCode {
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 #[component]
 fn App() -> Element {
+    // Read once, so session replay and the sign-in below go by the same answer.
+    #[cfg(target_arch = "wasm32")]
+    let remembered = use_hook(auth_sdk::web::silent::remembered);
+
     // Read now, before the router below rewrites `/?code=...` to `/`.
     #[cfg(target_arch = "wasm32")]
-    use_context_provider(|| Auth::start(&fetch_query_from_browser().unwrap_or_default()));
+    use_context_provider(|| {
+        Auth::start(&fetch_query_from_browser().unwrap_or_default(), remembered)
+    });
 
     // Also read now, for the same reason.
     #[cfg(target_arch = "wasm32")]
@@ -105,7 +113,7 @@ fn App() -> Element {
         let path = web_sys::window().and_then(|window| window.location().pathname().ok());
         let query = fetch_query_from_browser();
         path.zip(query)
-            .is_some_and(|(path, query)| replay::page_load_allows_replay(&path, &query))
+            .is_some_and(|(path, query)| replay::page_load_allows_replay(&path, &query, remembered))
     });
     #[cfg(not(target_arch = "wasm32"))]
     let page_load_allows_replay = false;

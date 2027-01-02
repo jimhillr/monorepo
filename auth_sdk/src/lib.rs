@@ -9,6 +9,8 @@ pub mod flow;
 mod id_token;
 pub mod provider;
 pub mod redirect;
+#[cfg(any(target_arch = "wasm32", test))]
+mod silent;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod native;

@@ -65,7 +65,13 @@ jimhillr account, the one account that works in every jimhillr app, so if
 you already have one (from Cookbook, say) use that. You go to the jimhillr
 sign-in page, and after signing in you come back to the page you were on,
 with your initial in the circle instead. Press your initial to see your name
-and **Sign out**. Signing in doesn't change anything yet: it's there for when
+and **Sign out**.
+
+After that one press, Cahokia opens signed in on that browser whenever you
+are signed in to your jimhillr account, even if you signed in from another
+app such as Blue Eel. **Sign out** signs you out of your jimhillr account, and
+Cahokia then waits for you to press **Sign in** again. On a computer you
+share, sign out when you finish. Signing in doesn't change anything yet: it's there for when
 your family's own tree is private to the people signed in to it.
 
 On an iPhone or iPad, **Sign in** in the app opens Safari at the same sign-in
@@ -93,6 +99,10 @@ In the desktop and phone apps the same box is at the foot of each page.
 
 - **On your device:** the look you chose under **Appearance**, until you
   clear the site's data in your browser.
+- **On your device, once you sign in:** a note that somebody signed in
+  here, not who, until you sign out. With it, Cahokia asks the jimhillr
+  sign-in page whether you are signed in each time it opens. Without it,
+  Cahokia never contacts that page.
 - **While the tab is open:** that you're signed in, if you are.
 - **Page counts:** the website counts visits with Cloudflare Web Analytics,
   which uses no cookies.
