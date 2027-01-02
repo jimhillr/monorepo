@@ -57,4 +57,4 @@ getrandom = { version = "0.4", features = ["sys_rng"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-worker = { version = "0.9", features = ["d1"], optional = true }
+worker = { version = "0.10", features = ["d1"], optional = true }
