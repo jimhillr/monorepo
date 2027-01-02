@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-02T05:39:18.908928500Z",
+  "generated_at": "2027-01-02T06:01:50.309192506Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 30,
@@ -11,10 +11,11 @@
   },
   "piles": {
     "automated": {
-      "evals": 1105,
+      "evals": 1106,
       "passing": 1041,
       "failing": [],
       "never_run": [
+        "av4 an-older-database-is-brought-to-layout-18-the-way-5-12-8-did-it",
         "bear_down live-health-under-load",
         "bear_down live-version-under-load",
         "bear_down live-info-under-load",
@@ -1262,7 +1263,7 @@
           "priority": "must",
           "verdict": "unknown",
           "reasons": [
-            "no evals"
+            "no production-stage results yet"
           ]
         },
         {
