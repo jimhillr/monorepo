@@ -14,6 +14,8 @@ pub mod key;
 pub mod pages;
 pub mod privacy;
 pub mod routes;
+#[cfg(kani)]
+mod verification;
 
 #[cfg(target_arch = "wasm32")]
 mod worker_glue;

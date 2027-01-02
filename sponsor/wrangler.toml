@@ -16,7 +16,7 @@ command = "worker-build --release"
 [assets]
 directory = "public"
 binding = "ASSETS"
-run_worker_first = ["/*", "!/style.css", "!/tokens.css", "!/base.css", "!/themes/*", "!/icons/*", "!/favicon.svg", "!/robots.txt", "!/version.json", "!/.well-known/*"]
+run_worker_first = ["/*", "!/style.css", "!/tokens.css", "!/base.css", "!/themes/*", "!/icons/*", "!/favicon.svg", "!/favicon.ico", "!/apple-touch-icon.png", "!/robots.txt", "!/version.json", "!/.well-known/*"]
 
 # Public values, not secrets. PORTAL_ORIGIN is where Stripe sends people
 # back, and the address every canonical link and llms.txt names (WEB-103).

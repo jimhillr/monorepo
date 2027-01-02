@@ -45,10 +45,19 @@ impl Look<'_> {
         }
     }
 
+    /// The icon in the header, beside the name it belongs to.
     fn icon(self) -> String {
         match self {
-            Self::Jimhillr => "/favicon.svg".to_owned(),
+            Self::Jimhillr => "/icons/jimhillr.svg".to_owned(),
             Self::App(app) => escape(&app.icon()),
+        }
+    }
+
+    /// The browser tab's icon: the portal's own, or the app's on its pages.
+    fn tab_icon(self) -> String {
+        match self {
+            Self::Jimhillr => "/favicon.svg".to_owned(),
+            Self::App(_) => self.icon(),
         }
     }
 
@@ -100,7 +109,7 @@ fn page(site: Site<'_>, path: &str, meta: &Meta<'_>, look: Look, main: &str) -> 
     let title = escape(meta.title);
     let description = escape(meta.description);
     let theme = look.theme();
-    let icon = look.icon();
+    let icon = look.tab_icon();
     let sheets = look.sheets();
     let brand = look.brand();
     format!(
@@ -112,7 +121,12 @@ fn page(site: Site<'_>, path: &str, meta: &Meta<'_>, look: Look, main: &str) -> 
 <title>{title}</title>
 <meta name="description" content="{description}">
 <link rel="canonical" href="{origin}{path}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}">
+<meta property="og:url" content="{origin}{path}">
+<meta property="og:type" content="website">
 <link rel="icon" href="{icon}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 {sheets}
 </head>
 <body>
@@ -413,6 +427,25 @@ pub fn llms_txt(origin: &str, catalog: &Catalog) -> String {
         out,
         "\n## Privacy\n\n- [Privacy]({origin}/privacy): what this site keeps, what Stripe keeps, for how long, and how to have it deleted"
     );
+    out
+}
+
+/// `/sitemap.xml` (WEB-105): every page search engines may list, and not the
+/// thank-you pages. `deployed_at` is the deploy's time, when a deploy set it.
+#[must_use]
+pub fn sitemap(origin: &str, catalog: &Catalog, deployed_at: Option<&str>) -> String {
+    let origin = escape(origin.trim_end_matches('/'));
+    let lastmod = deployed_at.map_or_else(String::new, |at| {
+        format!("<lastmod>{}</lastmod>", escape(at))
+    });
+    let mut out = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
+    );
+    let apps = catalog.apps.iter().map(|app| app.id.as_str());
+    for path in std::iter::once("").chain(apps).chain(["privacy"]) {
+        let _ = writeln!(out, "<url><loc>{origin}/{path}</loc>{lastmod}</url>");
+    }
+    out.push_str("</urlset>\n");
     out
 }
 

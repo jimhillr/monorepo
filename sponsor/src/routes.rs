@@ -13,6 +13,8 @@ pub enum Route {
     /// `/readyz`: live, or degraded ([`readyz`]).
     Ready,
     LlmsTxt,
+    /// `/sitemap.xml`: every page search engines may list (WEB-105).
+    Sitemap,
     /// `/privacy`: what we keep, what Stripe keeps and how to ask.
     Privacy,
     /// A known path with the wrong method.
@@ -32,6 +34,7 @@ pub fn route(method: &str, path: &str) -> Route {
         (true, _, ["livez" | "healthz" | "startupz"]) => Route::Health,
         (true, _, ["readyz"]) => Route::Ready,
         (true, _, ["llms.txt"]) => Route::LlmsTxt,
+        (true, _, ["sitemap.xml"]) => Route::Sitemap,
         (true, _, ["privacy"]) => Route::Privacy,
         (true, _, [app]) if is_slug(app) => Route::App((*app).to_owned()),
         (true, _, [app, "thanks"]) if is_slug(app) => Route::Thanks((*app).to_owned()),
@@ -97,6 +100,8 @@ mod tests {
         assert_eq!(route("HEAD", "/readyz"), Route::Ready);
         assert_eq!(route("POST", "/readyz"), Route::MethodNotAllowed);
         assert_eq!(route("GET", "/llms.txt"), Route::LlmsTxt);
+        assert_eq!(route("GET", "/sitemap.xml"), Route::Sitemap);
+        assert_eq!(route("POST", "/sitemap.xml"), Route::MethodNotAllowed);
         assert_eq!(route("GET", "/privacy"), Route::Privacy);
         assert_eq!(route("HEAD", "/privacy/"), Route::Privacy);
         assert_eq!(route("POST", "/privacy"), Route::MethodNotAllowed);

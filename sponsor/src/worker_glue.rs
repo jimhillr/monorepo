@@ -3,8 +3,8 @@
 use std::sync::Once;
 
 use pay_core::{
-    HttpRequest, HttpResponse, Method as PayMethod, Placement, Seat, SecretKey, Transport,
-    TransportError,
+    CheckoutRedirect, HttpRequest, HttpResponse, Method as PayMethod, Placement, Seat, SeatError,
+    SecretKey, Transport, TransportError,
 };
 use pay_gate::client::Client;
 use pay_stripe::StripeSeat;
@@ -14,7 +14,7 @@ use worker::{
 };
 
 use crate::catalog::{Catalog, Seats};
-use crate::go::{self, GoError, MAX_BODY};
+use crate::go::{self, Go, GoError, MAX_BODY};
 use crate::pages::{self, Open, Site};
 use crate::privacy::Manifest;
 use crate::routes::{self, Route, SECURITY_HEADERS};
@@ -151,6 +151,14 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
             text(body.into(), status)
         }
         Route::LlmsTxt => text(pages::llms_txt(&origin, &catalog), 200),
+        Route::Sitemap => {
+            let deployed_at = env.var("DEPLOY_TIME").map(|v| v.to_string()).ok();
+            let xml = pages::sitemap(&origin, &catalog, deployed_at.as_deref());
+            Ok(Response::ok(xml)?.with_headers(headers(
+                "application/xml; charset=utf-8",
+                "public, max-age=0, must-revalidate",
+            )?))
+        }
         Route::Privacy => match Manifest::committed() {
             Ok(manifest) => html(pages::privacy(site, &manifest), 200),
             Err(_) => text("the privacy manifest is invalid\n".into(), 500),
@@ -182,19 +190,38 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
                 return text("the portal's origin is not https\n".into(), 500);
             };
             let seat = StripeSeat::new(SecretKey::new(key), WorkerFetch, &version(&env));
-            match seat.create_checkout(&request).await {
-                Ok(redirect) => {
-                    count(&env, go.app.id.as_str(), "checkout", go.placement);
-                    let h = headers("text/plain; charset=utf-8", "no-store")?;
-                    h.set("Location", &redirect.url)?;
-                    Ok(Response::empty()?.with_status(303).with_headers(h))
-                }
-                Err(error) => {
-                    // The seat's error names no key and nothing about the person.
-                    worker::console_error!("checkout failed for {}: {error}", go.app.id);
-                    html(pages::unavailable(site, &go.app), 502)
-                }
-            }
+            let checkout = seat.create_checkout(&request).await;
+            to_checkout(&env, site, &go, checkout)
+        }
+    }
+}
+
+/// Sends the person to Stripe's checkout page, and nowhere else.
+fn to_checkout(
+    env: &Env,
+    site: Site<'_>,
+    go: &Go,
+    checkout: std::result::Result<CheckoutRedirect, SeatError>,
+) -> Result<Response> {
+    match checkout {
+        Ok(redirect) if go::is_stripe_checkout(&redirect.url) => {
+            count(env, go.app.id.as_str(), "checkout", go.placement);
+            let h = headers("text/plain; charset=utf-8", "no-store")?;
+            h.set("Location", &redirect.url)?;
+            Ok(Response::empty()?.with_status(303).with_headers(h))
+        }
+        Ok(_) => {
+            // The address stays out of the log: it may be a live checkout.
+            worker::console_error!(
+                "checkout refused for {}: the address isn't Stripe's checkout page",
+                go.app.id
+            );
+            html(pages::unavailable(site, &go.app), 502)
+        }
+        Err(error) => {
+            // The seat's error names no key and nothing about the person.
+            worker::console_error!("checkout failed for {}: {error}", go.app.id);
+            html(pages::unavailable(site, &go.app), 502)
         }
     }
 }

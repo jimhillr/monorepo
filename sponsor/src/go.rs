@@ -81,28 +81,90 @@ pub struct Go {
 }
 
 /// Reads `12`, `12.5` or `12.50` dollars as cents. No signs, no
-/// separators, at most two decimals, at most $1,000,000.
+/// separators, at most two decimals, at most $9,999,999.99 (the limits are
+/// checked by [`pick`]).
 #[must_use]
 pub fn dollars_to_cents(text: &str) -> Option<i64> {
-    let text = text.trim().trim_start_matches('$');
-    let (whole, frac) = text.split_once('.').unwrap_or((text, ""));
-    if whole.is_empty() || whole.len() > 7 || frac.len() > 2 {
-        return None;
+    read_dollars(text.trim().trim_start_matches('$').as_bytes())
+}
+
+/// The digits of [`dollars_to_cents`], byte by byte so Kani can prove it
+/// (`src/verification.rs`).
+pub(crate) fn read_dollars(text: &[u8]) -> Option<i64> {
+    let mut read = 0;
+    let mut whole = 0;
+    let mut decimals = None;
+    for byte in text {
+        match (byte, &mut decimals) {
+            (b'.', None) => {
+                decimals = Some(0);
+                continue;
+            }
+            (b'0'..=b'9', None) if whole < 7 => whole += 1,
+            (b'0'..=b'9', Some(count)) if *count < 2 => *count += 1,
+            _ => return None,
+        }
+        read = read * 10 + i64::from(byte - b'0');
     }
-    if !whole
-        .bytes()
-        .chain(frac.bytes())
-        .all(|b| b.is_ascii_digit())
-    {
-        return None;
+    match (whole, decimals) {
+        (0, _) => None,
+        (_, None | Some(0)) => Some(read * 100),
+        (_, Some(1)) => Some(read * 10),
+        _ => Some(read),
     }
-    let whole: i64 = whole.parse().ok()?;
-    let frac: i64 = match frac.len() {
-        0 => 0,
-        1 => frac.parse::<i64>().ok()? * 10,
-        _ => frac.parse().ok()?,
-    };
-    Some(whole * 100 + frac)
+}
+
+/// What the Other box holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Typed {
+    Nothing,
+    Cents(i64),
+    /// Something that isn't an amount in dollars.
+    Unreadable,
+}
+
+impl Typed {
+    fn read(text: &str) -> Self {
+        if text.is_empty() {
+            return Self::Nothing;
+        }
+        dollars_to_cents(text).map_or(Self::Unreadable, Self::Cents)
+    }
+}
+
+/// Why an amount was refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Mistake {
+    NothingPicked,
+    NotDollars,
+    /// This preset was picked, but the Other box says something else.
+    WhichAmount(i64),
+    TooSmall,
+    TooLarge,
+}
+
+impl Mistake {
+    /// What to do about it, in words for the page.
+    fn words(self, typed: &str, limits: Limits) -> String {
+        match self {
+            Self::NothingPicked => "Pick an amount.".to_owned(),
+            Self::NotDollars => "Enter an amount in dollars, like 15 or 15.50.".to_owned(),
+            Self::WhichAmount(cents) => {
+                let preset = Money::usd(cents).display().replace(".00", "");
+                format!(
+                    "Which amount did you mean? {preset} was picked, but the Other box says {typed}. For the amount in the box, press the button again. For {preset}, empty the box and pick {preset}."
+                )
+            }
+            Self::TooSmall => {
+                let min = Money::usd(limits.min_cents).display();
+                format!("The smallest sponsorship is {min}.")
+            }
+            Self::TooLarge => {
+                let max = Money::usd(limits.max_cents).display();
+                format!("For more than {max}, please get in touch instead.")
+            }
+        }
+    }
 }
 
 /// The cents a person asked for, or which field to fix and why.
@@ -110,44 +172,37 @@ pub fn dollars_to_cents(text: &str) -> Option<i64> {
 /// A preset sent with something else typed in the Other box is never
 /// guessed at: the page has no JavaScript, so typing an amount doesn't
 /// pick Other, and the preset may only be the one picked when it opened.
-fn cents(picked: &Picked, limits: Limits) -> Result<i64, (Field, String)> {
-    let typed = picked.other.trim();
-    let (cents, field) = match picked.amount {
-        None => return Err((Field::Amount, "Pick an amount.".to_owned())),
-        Some(Choice::Other) => {
-            let cents = dollars_to_cents(typed).ok_or_else(|| {
-                let why = "Enter an amount in dollars, like 15 or 15.50.";
-                (Field::Other, why.to_owned())
-            })?;
-            (cents, Field::Other)
-        }
-        Some(Choice::Preset(cents))
-            if typed.is_empty() || dollars_to_cents(typed) == Some(cents) =>
-        {
+pub(crate) fn pick(
+    amount: Option<Choice>,
+    typed: Typed,
+    limits: Limits,
+) -> Result<i64, (Field, Mistake)> {
+    let (cents, field) = match (amount, typed) {
+        (None, _) => return Err((Field::Amount, Mistake::NothingPicked)),
+        (Some(Choice::Other), Typed::Cents(cents)) => (cents, Field::Other),
+        (Some(Choice::Other), _) => return Err((Field::Other, Mistake::NotDollars)),
+        (Some(Choice::Preset(cents)), Typed::Nothing) => (cents, Field::Amount),
+        (Some(Choice::Preset(cents)), Typed::Cents(same)) if same == cents => {
             (cents, Field::Amount)
         }
-        Some(Choice::Preset(cents)) => {
-            let preset = Money::usd(cents).display().replace(".00", "");
-            return Err((
-                Field::Other,
-                format!(
-                    "Which amount did you mean? {preset} was picked, but the Other box says {typed}. For the amount in the box, press the button again. For {preset}, empty the box and pick {preset}."
-                ),
-            ));
+        (Some(Choice::Preset(cents)), _) => {
+            return Err((Field::Other, Mistake::WhichAmount(cents)));
         }
     };
     if cents < limits.min_cents {
-        let min = Money::usd(limits.min_cents).display();
-        return Err((field, format!("The smallest sponsorship is {min}.")));
+        return Err((field, Mistake::TooSmall));
     }
     if cents > limits.max_cents {
-        let max = Money::usd(limits.max_cents).display();
-        return Err((
-            field,
-            format!("For more than {max}, please get in touch instead."),
-        ));
+        return Err((field, Mistake::TooLarge));
     }
     Ok(cents)
+}
+
+/// [`pick`] on a form, with the reason in words.
+fn cents(picked: &Picked, limits: Limits) -> Result<i64, (Field, String)> {
+    let typed = picked.other.trim();
+    pick(picked.amount, Typed::read(typed), limits)
+        .map_err(|(field, mistake)| (field, mistake.words(typed, limits)))
 }
 
 /// Checks the form body of `POST /go`.
@@ -230,18 +285,30 @@ impl Go {
         let id = self.app.id.as_str();
         let thanks = format!("{origin}/{id}/thanks");
         let back = format!("{origin}/{id}?from={}", self.placement.tag());
-        CheckoutRequest::new(
-            Attribution {
-                app: self.app.id.clone(),
-                placement: self.placement,
-            },
-            self.amount,
-            self.cadence,
-            &format!("Sponsor our free apps (picked: {})", self.app.name),
-            (&thanks, &back),
-            limits,
-        )
+        let label = format!("Sponsor our free apps (picked: {})", self.app.name);
+        self.request(&label, (&thanks, &back), limits)
     }
+
+    /// The form's app, link, amount and cadence, unchanged, as a request.
+    pub(crate) fn request(
+        &self,
+        label: &str,
+        urls: (&str, &str),
+        limits: Limits,
+    ) -> Result<CheckoutRequest, CheckoutError> {
+        let attribution = Attribution {
+            app: self.app.id.clone(),
+            placement: self.placement,
+        };
+        CheckoutRequest::new(attribution, self.amount, self.cadence, label, urls, limits)
+    }
+}
+
+/// Whether a checkout's address is Stripe's hosted page, the only place
+/// `/go` may send anyone (docs/threat.md R6).
+#[must_use]
+pub fn is_stripe_checkout(url: &str) -> bool {
+    url.starts_with("https://checkout.stripe.com/")
 }
 
 #[cfg(test)]
@@ -257,8 +324,35 @@ mod tests {
         assert_eq!(dollars_to_cents("12"), Some(1200));
         assert_eq!(dollars_to_cents(" $12.5 "), Some(1250));
         assert_eq!(dollars_to_cents("0.07"), Some(7));
-        for bad in ["", ".5", "12.345", "-5", "1,000", "1e3", "12345678", "abc"] {
+        assert_eq!(dollars_to_cents("12."), Some(1200));
+        assert_eq!(dollars_to_cents("9999999.99"), Some(999_999_999));
+        for bad in [
+            "", ".5", "12.345", "-5", "1,000", "1e3", "12345678", "abc", ".", "1.2.3", "1.2.",
+        ] {
             assert_eq!(dollars_to_cents(bad), None, "{bad}");
+        }
+    }
+
+    /// Every address that isn't Stripe's page, however close it looks.
+    #[test]
+    fn only_stripes_checkout_page_is_followed() {
+        assert!(is_stripe_checkout(
+            "https://checkout.stripe.com/c/pay/cs_test_a1#fid"
+        ));
+        for other in [
+            "",
+            "/thanks",
+            "//checkout.stripe.com/c/pay",
+            "http://checkout.stripe.com/c/pay",
+            "https://checkout.stripe.com",
+            "https://checkout.stripe.com.evil.example/c/pay",
+            "https://checkout.stripe.com@evil.example/c/pay",
+            "https://checkout.stripe.com:444/c/pay",
+            "https://evil.example/https://checkout.stripe.com/",
+            " https://checkout.stripe.com/c/pay",
+            "javascript:alert(1)",
+        ] {
+            assert!(!is_stripe_checkout(other), "{other}");
         }
     }
 

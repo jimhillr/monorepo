@@ -4,6 +4,7 @@ priority: backlog
 tags: [agent-generated]
 epic: "Sponsorship portal / Phase 2: the portal"
 order: 60
+blocked_by: [sponsor/issues/requirements-and-evals.md]
 added: 2026-12-07
 ---
 

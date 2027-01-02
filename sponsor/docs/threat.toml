@@ -1,5 +1,5 @@
 # sponsor: threat model. Format and rules: standards/docs/security.md
-reviewed = "2026-12-27"
+reviewed = "2027-01-01"
 summary = "The sponsorship portal: a public Cloudflare Worker with one page per app and POST /go, which creates a Stripe Checkout Session with a restricted key and redirects to Stripe's hosted page. Card data never reaches us (hosted checkout, PCI SAQ A). We keep no personal data: funnel counts hold app, event and placement only, and Workers Logs keep only what the code logs (invocation logs are off, so no IP address or header is kept)."
 notes = "The long form, with the risk assessment for sponsors and every gate before the live Stripe key, is docs/threat.md and docs/live-readiness.md (2026-12-12)."
 
@@ -10,7 +10,7 @@ url = "https://jimhillr-sponsor.jim-hill-r.workers.dev/"
 access = "public"
 data = "public"
 headers = "sponsor/src/routes.rs"
-notes = "GET /, /<app>, /<app>/thanks, /privacy, /llms.txt and the health endpoints. Plain HTML, no JavaScript, no cookies; a strict CSP that allows only our style sheet and form posts to us and to checkout.stripe.com."
+notes = "GET /, /<app>, /<app>/thanks, /privacy, /llms.txt, /sitemap.xml and the health endpoints. Plain HTML, no JavaScript, no cookies; a strict CSP that allows only our style sheet and form posts to us and to checkout.stripe.com."
 [[surface.endpoint]]
 path = "/"
 methods = ["GET", "HEAD"]
@@ -25,6 +25,10 @@ notes = "What we keep, what Stripe keeps and how to ask, built from docs/privacy
 [[surface.endpoint]]
 path = "/llms.txt"
 methods = ["GET", "HEAD"]
+[[surface.endpoint]]
+path = "/sitemap.xml"
+methods = ["GET", "HEAD"]
+notes = "The public pages and the deploy's time. Reads nothing from the request."
 [[surface.endpoint]]
 path = "/livez"
 methods = ["GET", "HEAD"]
@@ -75,7 +79,7 @@ mitigation = "The key is a Worker secret, never a var or in git; pay_core::Secre
 id = "SPON-T2"
 stride = "tampering"
 what = "A crafted form books money to the wrong app or makes a checkout for an amount outside the limits."
-mitigation = "go::parse accepts only apps in the committed apps.toml, preset amounts or a dollar amount with two decimals at most, and only the limits in seats.toml ($5 to $1,000); placement is a closed list. Tested in src/go.rs. A forged placement only skews reports."
+mitigation = "go::parse accepts only apps in the committed apps.toml, preset amounts or a dollar amount with two decimals at most, and only the limits in seats.toml ($5 to $1,000); placement is a closed list. Tested in src/go.rs, and proven with Kani for every amount and limit (src/verification.rs). A forged placement only skews reports."
 
 [[threat]]
 id = "SPON-T3"
@@ -105,7 +109,7 @@ mitigation = "Every value from a request or a file goes through html::escape, an
 id = "SPON-T7"
 stride = "tampering"
 what = "Whoever can change the deployed Worker (a stolen Cloudflare deploy token, a Cloudflare account takeover or a bad change landing on main) sends sponsors to a checkout that pays someone else."
-mitigation = "Only the gate writes main and only Push Main CI/CD deploys, with a token scoped to Workers on this account; the Cloudflare account has two-step sign-in (standards/settings.toml). The Worker redirects only to the url Stripe's API returns. Open (Medium, docs/threat.md R6): the Worker doesn't yet refuse a redirect off https://checkout.stripe.com/; issues/redirect-only-to-stripe.md."
+mitigation = "Only the gate writes main and only Push Main CI/CD deploys, with a token scoped to Workers on this account; the Cloudflare account has two-step sign-in (standards/settings.toml). As defense in depth the Worker redirects only to an address on https://checkout.stripe.com/ and answers 502 to anything else (go::is_stripe_checkout, tested in src/go.rs); whoever replaces the Worker itself could drop that check, so the first two controls carry this (docs/threat.md R6)."
 surface = "go"
 
 [[threat]]
