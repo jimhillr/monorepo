@@ -48,6 +48,8 @@
 //! every change there makes a new inputs key and so a new odds computation
 //! (decision 0019), and nothing here moves an odd.
 
+#[cfg(test)]
+mod caps_tests;
 pub mod certificate;
 pub mod check;
 pub mod claim;

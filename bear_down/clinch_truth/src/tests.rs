@@ -15,7 +15,7 @@ use crate::run::{EVERY, EVERY_WITHOUT_TIES, SHORT_WITHOUT_TIES, last_week_of, ra
 use crate::seasons::{
     before, field, last_week, one_game_each, real, snapshot_2026, two_games_each, years,
 };
-use crate::{every, forward, lemmas, numbers};
+use crate::{drawn, every, forward, lemmas, numbers};
 
 type Tested = Result<(), Box<dyn Error>>;
 
@@ -87,6 +87,18 @@ fn random_finishes_keep_what_is_published() -> Tested {
         promises += report.promises;
     }
     assert!(promises > 300, "only {promises} promises were checked");
+    Ok(())
+}
+
+/// Two weeks out a random finish seldom reaches a set of magic numbers, so
+/// these are built to: each one is a finish some set of numbers is about.
+#[test]
+fn finishes_aimed_at_the_numbers_keep_what_is_published() -> Tested {
+    let field = before(&real()?, 2018, 16)?;
+    let published = Published::of(&field);
+    let report = drawn::aimed("2018 week 16, aimed", &field, &published, 6, 201_816);
+    assert_eq!(report.breaks, 0, "{report}");
+    assert!(report.finishes > 100, "{report}");
     Ok(())
 }
 

@@ -23,6 +23,7 @@
 //! trusted. They hand back each fact with its proof, and [`crate::verify`]
 //! publishes only what the checker accepts.
 
+use std::cell::RefCell;
 use std::cmp::Reverse;
 
 use bear_down_core::{Division, Outcome, Team};
@@ -34,7 +35,7 @@ use crate::claim::{
 };
 use crate::field::{DIVISION_SEEDS, Field, Goal};
 use crate::rules::{OUTCOMES, Value};
-use crate::search::{Finish, prove};
+use crate::search::{Finish, MOST_NODES, Proof, prove, prove_within};
 use crate::tight::{Limit, Tight, adds, one_lower};
 
 /// Where a team is on a goal.
@@ -99,7 +100,37 @@ pub struct Answer {
     /// A proof for each thing `needs` states as certain.
     pub facts: Vec<Fact>,
     pub witnesses: Witnesses,
+    /// What the numbers were held against on the way, for [`limits`].
+    pub asked: Asked,
 }
+
+/// The claims a search has asked for a proof of, each with the finish it
+/// stopped at when there was none. Why a number isn't lower is mostly in
+/// here already, so [`limits`] looks before it asks again.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Asked(Vec<(Given, Option<Finish>)>);
+
+impl Asked {
+    /// The finish the search for `given` stopped at, `Some(None)` when it
+    /// was proven, and `None` when it wasn't asked.
+    fn answer(&self, given: &Given) -> Option<Option<&Finish>> {
+        let found = self.0.iter().find(|(asked, _)| asked == given);
+        found.map(|(_, finish)| finish.as_ref())
+    }
+}
+
+/// [`prove`], noted in `asked`.
+fn ask(field: &Field, claim: &Claim, asked: &RefCell<Asked>) -> Result<Proof, Finish> {
+    let proof = prove(field, claim);
+    let finish = proof.as_ref().err().cloned();
+    asked.borrow_mut().0.push((claim.given.clone(), finish));
+    proof
+}
+
+/// How many positions [`limits`] looks at for each way left once one has
+/// run out: by then only a finish can settle the number, and a finish is
+/// found early or not at all.
+const MOST_NODES_FOR_A_FINISH: u32 = 2_000;
 
 /// Where `team` is on `goal`, with the proof, and with the finishes that
 /// show an open goal is open when `finishes` asks for them. Not to be
@@ -115,6 +146,7 @@ pub fn state_search(field: &Field, team: Team, goal: Goal, finishes: bool) -> An
         needs: Needs::open(goal),
         facts: Vec::new(),
         witnesses: Witnesses::default(),
+        asked: Asked::default(),
     };
     let missed = match prove(field, &claim(Says::In)) {
         Ok(proof) => {
@@ -159,6 +191,8 @@ pub fn search(field: &Field, team: Team, goal: Goal) -> Answer {
         return answer;
     }
     let ways = own_results(field, team);
+    let asked = RefCell::new(Asked::default());
+    let tree = |claim: &Claim| ask(field, claim, &asked).ok().map(|proof| proof.tree);
     let wins = (1..=field.games_left(team)).find_map(|wins| {
         let trees: Option<Vec<Node>> = ways
             .iter()
@@ -170,7 +204,7 @@ pub fn search(field: &Field, team: Team, goal: Goal) -> Answer {
                     says: Says::In,
                     given: way.given.clone(),
                 };
-                tree(field, &claim)
+                tree(&claim)
             })
             .collect();
         Some((wins, trees?))
@@ -184,7 +218,7 @@ pub fn search(field: &Field, team: Team, goal: Goal) -> Answer {
     }
     let seed = goal.seed(field.wild_cards);
     if seed > DIVISION_SEEDS {
-        for (rival, number, trees) in any_of(field, team, goal, answer.needs.wins, &ways) {
+        for (rival, number, trees) in any_of(field, team, goal, answer.needs.wins, &ways, &asked) {
             answer.needs.rivals.push((rival, number));
             answer.facts.push(Fact {
                 kind: Kind::AnyOf(rival, number),
@@ -194,6 +228,7 @@ pub fn search(field: &Field, team: Team, goal: Goal) -> Answer {
         if answer.needs.wins.is_none() {
             answer.needs.help = one_rivals_help(field, team, &answer.needs.rivals);
         }
+        answer.asked = asked.into_inner();
         return answer;
     }
     // Winning out, for the losses that has to come with.
@@ -203,11 +238,11 @@ pub fn search(field: &Field, team: Team, goal: Goal) -> Answer {
     let choices = pools(team, DIVISION_SEEDS - seed)
         .into_iter()
         .filter_map(|pool| {
-            let rivals = all_of(field, team, goal, &pool, &ways)?;
+            let rivals = all_of(field, team, goal, &pool, &ways, &asked)?;
             let out = if enough {
                 None
             } else {
-                Some(all_of(field, team, goal, &pool, &winning_out)?)
+                Some(all_of(field, team, goal, &pool, &winning_out, &asked)?)
             };
             let help = match &out {
                 Some((numbers, _)) => every_rivals_help(field, team, numbers),
@@ -238,6 +273,7 @@ pub fn search(field: &Field, team: Team, goal: Goal) -> Answer {
         answer.needs.rivals = rivals;
         answer.needs.help = help;
     }
+    answer.asked = asked.into_inner();
     answer
 }
 
@@ -303,11 +339,6 @@ pub fn seed_search(field: &Field, team: Team) -> Vec<SeedAnswer> {
             answer
         })
         .collect()
-}
-
-/// The proof of `claim`, when there is one.
-fn tree(field: &Field, claim: &Claim) -> Option<Node> {
-    prove(field, claim).ok().map(|proof| proof.tree)
 }
 
 /// A whole finish, built on what the search had fixed when it stopped,
@@ -420,6 +451,7 @@ fn all_of(
     goal: Goal,
     pool: &[Team],
     ways: &[Way],
+    asked: &RefCell<Asked>,
 ) -> Option<(Numbers, Vec<Node>)> {
     let clinches = |numbers: &Numbers| -> Result<Vec<Node>, Finish> {
         ways.iter()
@@ -434,7 +466,7 @@ fn all_of(
                     says: Says::In,
                     given,
                 };
-                prove(field, &claim).map(|proof| proof.tree)
+                ask(field, &claim, asked).map(|proof| proof.tree)
             })
             .collect()
     };
@@ -479,11 +511,12 @@ fn all_of(
     Some((numbers, trees))
 }
 
-/// Why each number in `facts` isn't lower, in the order of the facts. Not to
-/// be trusted until [`crate::check::tight`] has played the finishes.
-pub fn limits(field: &Field, team: Team, goal: Goal, facts: &[Fact]) -> Vec<Limit> {
+/// Why each number in `answer`'s facts isn't lower, in the order of the
+/// facts. Not to be trusted until [`crate::check::tight`] has played the
+/// finishes.
+pub fn limits(field: &Field, team: Team, goal: Goal, answer: &Answer) -> Vec<Limit> {
     let mut limits = Vec::new();
-    for Fact { kind, .. } in facts {
+    for Fact { kind, .. } in &answer.facts {
         let places = match kind {
             Kind::AllOf(numbers) | Kind::WinningOut(numbers) => numbers.len(),
             Kind::AnyOf(..) | Kind::Wins(_) => 1,
@@ -492,26 +525,18 @@ pub fn limits(field: &Field, team: Team, goal: Goal, facts: &[Fact]) -> Vec<Limi
         limits.extend((0..places).map(|place| Limit {
             kind: kind.clone(),
             place,
-            why: limit(field, team, goal, kind, place),
+            why: limit(field, team, goal, kind, place, &answer.asked),
         }));
     }
     limits
 }
 
-fn limit(field: &Field, team: Team, goal: Goal, kind: &Kind, place: usize) -> Tight {
+fn limit(field: &Field, team: Team, goal: Goal, kind: &Kind, place: usize, asked: &Asked) -> Tight {
     let claims = one_lower(kind, place).and_then(|lower| claims(field, team, goal, &lower));
     let Some(claims) = claims else {
         return Tight::Unknown;
     };
-    for claim in &claims {
-        if let Err(finish) = prove(field, claim) {
-            let shows =
-                |results: &[Outcome]| check::tight(field, team, goal, kind, place, results).is_ok();
-            if let Some(results) = witness(field, &finish, shows) {
-                return Tight::Shown(results);
-            }
-        }
-    }
+    // One fewer that covers the same finishes has no finish to show.
     let ways = own_results(field, team);
     let best = 2 * field.games_left(team);
     let same = match kind {
@@ -524,10 +549,27 @@ fn limit(field: &Field, team: Team, goal: Goal, kind: &Kind, place: usize) -> Ti
         _ => None,
     };
     if same == Some(false) {
-        Tight::SaysTheSame
-    } else {
-        Tight::Unknown
+        return Tight::SaysTheSame;
     }
+    let shows = |results: &[Outcome]| check::tight(field, team, goal, kind, place, results).is_ok();
+    let mut most = MOST_NODES;
+    for claim in &claims {
+        let found = match asked.answer(&claim.given) {
+            Some(None) => continue,
+            Some(Some(finish)) => finish.clone(),
+            None => match prove_within(field, claim, most) {
+                Ok(_) => continue,
+                Err(finish) => finish,
+            },
+        };
+        if let Some(results) = witness(field, &found, shows) {
+            return Tight::Shown(results);
+        }
+        if found.unsure {
+            most = MOST_NODES_FOR_A_FINISH;
+        }
+    }
+    Tight::Unknown
 }
 
 /// Whether `rival` has the better of `team` in the games they have played.
@@ -545,6 +587,7 @@ fn any_of(
     goal: Goal,
     wins: Option<u32>,
     ways: &[Way],
+    asked: &RefCell<Asked>,
 ) -> Vec<(Team, u32, Vec<Node>)> {
     let clinches = |rival: Team, number: u32| -> Option<Vec<Node>> {
         ways.iter()
@@ -557,7 +600,7 @@ fn any_of(
                     says: Says::In,
                     given,
                 };
-                tree(field, &claim)
+                ask(field, &claim, asked).ok().map(|proof| proof.tree)
             })
             .collect()
     };
