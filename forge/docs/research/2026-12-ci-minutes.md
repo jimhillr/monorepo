@@ -41,6 +41,18 @@ commits that landed on `main` that day:
 | Dec 24 | 10,554 | 4,916 | 131 | 81 | 7 |
 | Dec 27 | under 6,000 | under 3,000 | 40 | not known | 6 |
 
+The daily job now keeps every day, so these groups of days replace the gaps above
+(billed minutes over landings, read 2026-12-30 and 2027-01-02):
+
+| Days | Billed min | Landings | Billed min a landing |
+| --- | ---: | ---: | ---: |
+| Dec 6 to 9 | 28,625 | 187 | 153 |
+| Dec 12 to 15 | 19,178 | 174 | 110 |
+| Dec 16 to 21 | 12,566 | 199 | 63 |
+| Dec 22 to 24 | 33,116 | 302 | 110 |
+| Dec 25 to 29 | 17,830 | 239 | 75 |
+| Dec 30 to 31 | 12,830 | 78 | 164 |
+
 - **Runs a landing fell by about three quarters** (23 to 6) once the label,
   summary and scan jobs left Actions (between Dec 15 and 21).
 - **Minutes a landing fell by about 45%** by Dec 24 (147 to 81), but not
@@ -54,6 +66,10 @@ commits that landed on `main` that day:
   `plan` job every pull request run starts with went from 128 to 59 seconds.
   The largest job left was Blue Eel's: 31 minutes a run, 22% of the billed
   minutes in 32 pull request runs sampled Dec 28 and 29.
+- **It went up again on Dec 30:** 89 minutes a pull request, against 29 to 44 on
+  Dec 25 to 29, and back to 39 on Dec 31. Blue Eel's check averaged 21 minutes
+  after its fix, and [Bear Down's](../../issues/bear-down-check-under-five-minutes.md)
+  became as slow.
 - **Runtime cuts alone don't reach a private repository's 2,000 minutes a
   month.** That is about 66 a day, so at 40 landings a day each could use
   under 2 billed minutes. Cuts make our own runner cheap; the checks still
