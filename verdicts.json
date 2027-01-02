@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-02T06:38:54.118598328Z",
+  "generated_at": "2027-01-02T06:50:03.475970483Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 30,
@@ -11,8 +11,8 @@
   },
   "piles": {
     "automated": {
-      "evals": 1117,
-      "passing": 1052,
+      "evals": 1120,
+      "passing": 1055,
       "failing": [],
       "never_run": [
         "av4 an-older-database-is-brought-to-layout-18-the-way-5-12-8-did-it",
