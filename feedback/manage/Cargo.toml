@@ -33,7 +33,7 @@ feedback_dioxus = { path = "../dioxus", optional = true }
 dioxus = { version = "0.7.2", default-features = false, features = ["macro", "html", "signals", "hooks", "document", "asset"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-worker = { version = "0.9", optional = true }
+worker = { version = "0.10", optional = true }
 wasm-bindgen = { version = "0.2", optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }
 web-sys = { version = "0.3", features = ["Window", "Location", "Request", "RequestInit", "RequestMode", "RequestCredentials", "RequestCache", "Headers", "Response"], optional = true }
