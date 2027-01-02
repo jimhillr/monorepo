@@ -50,7 +50,7 @@ pub enum Error {
     /// The file is one the original program made, which has to be brought
     /// over before this program can open it.
     #[error(
-        "{0} was made by an earlier version of AV4 and has to be imported before it can be opened."
+        "{0} was made by an earlier version of AV4 and has to be brought into a new database before it can be opened."
     )]
     Legacy(String),
     /// The file is not a database at all.
@@ -78,6 +78,9 @@ pub enum Error {
     /// SQLite refused something.
     #[error("the database could not be read or written: {0}")]
     Sqlite(#[from] rusqlite::Error),
+    /// A database of the original could not be brought over.
+    #[error("{0}")]
+    Import(#[from] av4_import::Error),
     /// The disk refused something.
     #[error("the file could not be read or written: {0}")]
     Disk(#[from] std::io::Error),

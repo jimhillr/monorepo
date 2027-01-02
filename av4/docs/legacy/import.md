@@ -93,7 +93,7 @@ was charged.
 - **"Upgrade now?" and the backup.** The import never changes the old
   file, so there is nothing to back up. The screen that offers the import
   asks before it starts
-  ([to-do](../../issues/import-screen.md)).
+  ([the main window](main-window.md#opening-a-database-of-the-original)).
 
 ## Where it differs, on purpose
 

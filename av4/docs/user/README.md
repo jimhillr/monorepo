@@ -16,11 +16,23 @@ download. Keep using the AV4 you have; nothing about it changes.
 
 ## How to move to the new AV4
 
-When it is ready, you will open your existing database file (the one
-ending in `.AV4DB`) in the new program, and your customers, orders,
-payments and products will be there. Your old file is only read, never
-changed, so the AV4 you have keeps working with it. This guide will give
-the steps.
+When it is ready, you will open your existing database (the file ending
+in `.AV4DB`) in the new program:
+
+1. Choose **File**, then **Open Existing Database**, and pick your file.
+   Double-clicking the file works too.
+2. AV4 says your database requires upgrading and shows the name of the new
+   database it will make beside it. Choose **OK**.
+3. If your database is from a very old AV4, it asks whether to set all
+   baseline prices to zero. Answer **No** to keep your prices.
+4. AV4 shows what it copied, and opens the new database. From then on it
+   opens that one by itself.
+
+Your customers, orders, payments and products will be there. Your old file
+is only read, never changed, so the AV4 you have keeps working with it.
+The two are separate after that: what you add in one is not in the other.
+
+Have only a backup? Choose **File**, then **Restore Backup**.
 
 Card details kept on a customer are not brought over yet. The new AV4
 will tell you how many customers had them.

@@ -69,12 +69,18 @@ impl Folder {
 pub struct App {
     /// What the main window shows.
     pub window: MainWindow,
+    /// Whether slow work is going on, such as bringing in an old database.
+    /// Until it is done only Exit answers.
+    pub working: bool,
     db: Option<Connection>,
     /// The database last opened, kept after Close as the original kept
     /// it, so it is the one reopened at the next start.
     last_database: Option<String>,
     settings: Settings,
     settings_file: Option<PathBuf>,
+    /// A database of the original that was to be opened at the start. It
+    /// has to be brought into a new one first, which is the screen's to ask.
+    old_database: Option<PathBuf>,
 }
 
 impl App {
@@ -93,10 +99,12 @@ impl App {
         };
         App {
             window,
+            working: false,
             db: None,
             last_database: recent::last_database(&settings),
             settings,
             settings_file,
+            old_database: None,
         }
     }
 
@@ -109,6 +117,29 @@ impl App {
         let running = self.settings.get(settings::PROGRAM_STATUS, LAST_STATUS) == Some(RUNNING);
         (running && disk::exists(Path::new(database)))
             .then(|| window::not_closed_properly_question(database))
+    }
+
+    /// Takes the database the program was started with, by double-clicking
+    /// it, as the one to open instead of the last one used. `None` when the
+    /// person was asked and did not want it: then nothing is opened.
+    ///
+    /// # Errors
+    ///
+    /// Fails with what to tell the user when its name is not one the
+    /// program opens. Then nothing is opened either.
+    pub fn start_with(&mut self, database: Option<&Path>) -> files::Result<()> {
+        self.last_database = None;
+        if let Some(database) = database {
+            files::check_name(database)?;
+            self.last_database = Some(database.display().to_string());
+        }
+        Ok(())
+    }
+
+    /// The database of the original that was to be opened at the start, to
+    /// be brought into a new one. Given once.
+    pub fn take_old_database(&mut self) -> Option<PathBuf> {
+        self.old_database.take()
     }
 
     /// Reopens the database that was open last time, unless `reopen` is
@@ -124,7 +155,11 @@ impl App {
             if disk::exists(Path::new(&database)) {
                 if let Err(error) = self.open_database(Path::new(&database)) {
                     self.last_database = None;
-                    messages.push(error.to_string());
+                    if matches!(error, files::Error::Legacy(_)) {
+                        self.old_database = Some(PathBuf::from(&database));
+                    } else {
+                        messages.push(error.to_string());
+                    }
                 }
             } else {
                 self.last_database = None;
@@ -133,13 +168,22 @@ impl App {
                 ));
             }
         }
-        if self.db.is_none() {
+        if self.db.is_none() && self.old_database.is_none() {
             messages.push(window::no_database_message());
         }
         self.settings
             .set(settings::PROGRAM_STATUS, LAST_STATUS, RUNNING);
         self.save_settings();
         messages
+    }
+
+    /// Says in the status bar that slow work has started, or with `None`
+    /// that it is over.
+    pub fn set_working(&mut self, status: Option<&str>) {
+        self.working = status.is_some();
+        status
+            .unwrap_or_default()
+            .clone_into(&mut self.window.status);
     }
 
     /// Whether a database is open.

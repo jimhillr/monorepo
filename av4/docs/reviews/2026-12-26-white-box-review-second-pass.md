@@ -73,7 +73,7 @@ are new and are the first half of the
 
 ## Gaps written as to-dos
 
-- [The payments tab of the Customers screen](../../issues/customers-screen-payments-tab.md):
+- The payments part of the [Customers screen](../../issues/customers-screen.md):
   Paid in full, the previous balance list, the order number check and a
   new row's starting values.
 - [Main window leftovers](../../issues/main-window-leftovers.md) gained

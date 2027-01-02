@@ -94,6 +94,20 @@ fn avf_106_the_list_stops_at_ten() {
 }
 
 #[test]
+fn avf_106_a_name_saved_as_empty_shows_as_its_number_only() {
+    let settings = Settings::parse("[Locations]\r\nLast1=\r\nLast2=Oak.AV4DB\r\n");
+    let context = Context {
+        recent: recent::list(&settings),
+        ..Context::default()
+    };
+    let captions: Vec<String> = recent_lines(&context)
+        .into_iter()
+        .map(|(caption, _)| caption)
+        .collect();
+    assert_eq!(captions, ["1: ", "2: Oak.AV4DB"]);
+}
+
+#[test]
 fn avf_106_closing_a_database_puts_it_on_the_list() {
     let folder = folder();
     let database = new_database(&folder);

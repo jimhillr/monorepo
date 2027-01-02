@@ -15,7 +15,9 @@ pub mod layout;
 pub mod menus;
 pub mod recent;
 pub mod settings;
+pub mod start_up;
 pub mod ui;
+pub mod upgrade;
 pub mod window;
 
 /// The version the title bar shows. The Rust program is AV4 version 6

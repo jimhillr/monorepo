@@ -17,6 +17,7 @@ pub mod earnings;
 pub mod money;
 pub mod order;
 pub mod payments;
+pub mod payments_tab;
 pub mod products;
 pub mod text;
 pub mod totals;

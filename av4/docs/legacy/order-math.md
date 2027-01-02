@@ -200,7 +200,7 @@ the exact decimal amount to the even cent, which gave the saved amount on
 that is not the priced quantity times the price (454 orders), a grand
 total one cent off the sum of its rows (102), tax (136) and discounts
 (35) worked out another way. The port follows v5.8.30, so these stay as
-they are. It matters for [importing](../../issues/import-a-legacy-database.md):
+they are. It matters for [importing](import.md):
 an imported order must keep its saved rows and not be worked out again.
 
 The tax rule's two roundings were checked first, on the orders with a tax

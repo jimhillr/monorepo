@@ -21,6 +21,8 @@ window open. Only `main.rs` needs the webview, and it sits behind the
 | `src/window.rs` | What the window shows: title, strip, status bar, which buttons can be used |
 | `src/app.rs` | What each command does: New, Open, Close, Backup, Restore, Next and Previous campaign, shut-down |
 | `src/files.rs` | Database files: names that are refused, telling a database from a backup or a product file, backup and restore |
+| `src/upgrade.rs` | Opening a database of the original: the questions, the new database beside the old one, the report |
+| `src/start_up.rs` | Starting with a double-clicked database, and refusing a second copy |
 | `src/settings.rs`, `src/recent.rs` | The `AV4.INI` settings file and the last-ten list |
 | `src/keys.rs` | Alt-key letters and tab order |
 | `src/disk.rs` | The only file that touches the file system or the environment (`../clippy.toml`) |
