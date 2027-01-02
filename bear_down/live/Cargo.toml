@@ -48,7 +48,7 @@ product_db = { path = "../../product_db", features = ["d1"] }
 # The Worker glue only builds for wasm, so `cargo test` checks the format,
 # the schedule, the budget and the cross-check natively without it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-worker = "0.9.0"
+worker = "0.10.0"
 # The Durable Object macro expands to wasm-bindgen code.
 wasm-bindgen = "0.2.130"
 # Random pass ids and keys from the runtime's crypto.getRandomValues.
