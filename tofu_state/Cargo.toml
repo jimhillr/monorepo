@@ -16,7 +16,7 @@ serde_json = "1"
 # Only the Worker build needs the Workers runtime; native builds and tests
 # use the protocol in src/backend.rs with an in-memory store.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-worker = { version = "0.9", features = ["d1"] }
+worker = { version = "0.10", features = ["d1"] }
 # The Workers RPC method the job runner reads state with.
 wasm-bindgen = "0.2.130"
 wasm-bindgen-futures = "0.4.80"
