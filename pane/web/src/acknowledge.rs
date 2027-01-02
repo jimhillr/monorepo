@@ -14,13 +14,7 @@ use pane_model::approvals;
 
 use crate::address::Link;
 use crate::shown::{Shown, ShownNote, use_shown};
-use crate::{Route, approve::get_text, now, storage, view};
-
-/// Today in UTC, `YYYY-MM-DD`, from the browser's clock.
-fn today() -> String {
-    let iso: String = js_sys::Date::new_0().to_iso_string().into();
-    iso.get(..10).unwrap_or_default().to_owned()
-}
+use crate::{Route, approve::get_text, now, storage, today, view};
 
 fn load_store() -> AckStore {
     let stored = storage().and_then(|s| s.get_item(acks::STORAGE_KEY).ok().flatten());

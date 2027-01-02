@@ -207,6 +207,10 @@ impl Scope {
         s.reviews.retain(|r| keep(Some(&r.project)));
         s.retros.retain(|r| keep(r.project.as_deref()));
         s.human_issues.retain(|h| keep(h.project.as_deref()));
+        if !repo_wide {
+            // A setting belongs to no project.
+            s.settings.clear();
+        }
         s.backlog.human = u32::try_from(s.human_issues.len()).unwrap_or(u32::MAX);
         for domain in &mut s.repo_health.domain {
             domain.row.retain(|r| keep(r.project.as_deref()));
@@ -462,6 +466,14 @@ mod tests {
         assert_eq!(kept(&["auth_sdk"]), []);
         // One that names no project is Repo-wide.
         assert_eq!(kept(&[REPO_WIDE]), [human(None)]);
+    }
+
+    #[test]
+    fn settings_made_by_hand_show_only_with_repo_wide() {
+        let mut s = snapshot();
+        s.settings = vec![crate::settings::Setting::default()];
+        let kept = |projects: &[&str]| scope(&[], projects).apply(&s).settings.len();
+        assert_eq!((kept(&["pane"]), kept(&["pane", REPO_WIDE])), (0, 1));
     }
 
     #[test]

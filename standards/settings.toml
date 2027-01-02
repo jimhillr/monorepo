@@ -1,8 +1,7 @@
 # Settings made by hand in a dashboard ("clickops"), which no file in the
 # repo holds, so no eval can read them. Jim checks each one every `every`
-# days: the weekly human issues digest writes a due check as a human task,
-# issues/human/settings-check-<id>.md, and his answer is recorded in
-# settings-checks.jsonl.
+# days: pane lists the ones that are due on its Human issues page, and his
+# answer is recorded in settings-checks.jsonl.
 #
 # isolation-check: names only (standards/docs/project-isolation.md): this
 # file lists settings, so the isolation check does not count its names as use.
@@ -34,8 +33,8 @@ every = "30d"
 id = "claude-scheduled-tasks"
 vendor = "Claude"
 where = "claude.ai > the Monorepo project > Scheduled tasks"
-expect = "PR triage (7:50, 12:50 and 17:50 New York), Weekly credit pacer (hourly), Weekly human issues digest (Mondays) and Weekly deep project review are on, and each ran in the last week."
-why = "PRs stop merging and human tasks stop reaching Jim when a task is paused or failing."
+expect = "PR triage (7:50, 12:50 and 17:50 New York), Weekly credit pacer (hourly) and Weekly deep project review are on, and each ran in the last week."
+why = "PRs stop merging when a task is paused or failing."
 every = "30d"
 
 [[setting]]

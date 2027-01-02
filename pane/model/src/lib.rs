@@ -18,6 +18,7 @@ pub mod resources;
 pub mod scale;
 pub mod scope;
 mod scope_address;
+pub mod settings;
 pub mod signals;
 
 use serde::{Deserialize, Serialize};
@@ -102,6 +103,11 @@ pub struct Snapshot {
     /// without git history.
     #[serde(default)]
     pub landed: touched::Touches,
+    /// The settings made by hand in a dashboard, each with the day to look
+    /// at it again. One with an open human task of its own is left out,
+    /// because that task already asks.
+    #[serde(default)]
+    pub settings: Vec<settings::Setting>,
 }
 
 impl Snapshot {
@@ -128,6 +134,7 @@ impl Snapshot {
             priorities: priorities::PrioritiesPage::default(),
             scale: scale::ScalePage::default(),
             landed: touched::Touches::new(),
+            settings: Vec::new(),
         }
     }
 

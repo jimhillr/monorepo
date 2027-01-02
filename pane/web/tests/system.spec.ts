@@ -254,3 +254,35 @@ test('System says when the map is missing or a level is gone @req:PANE-018', asy
   await page.reload();
   await expect(page.getByRole('alert')).toContainText("Couldn't load the system map.");
 });
+
+test('a part can be flagged with a note that becomes a to-do @req:PANE-018', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize(PHONE);
+  await serve(page);
+  await page.goto('/system?at=product/bear&open=worker:live');
+  const flag = page.getByTestId('system-flag');
+  await flag.getByText('Flag this').click();
+  const copy = flag.getByRole('button', { name: 'Copy the to-do' });
+  await expect(copy).toBeDisabled();
+  const note = flag.getByLabel('What is wrong, or should change?');
+  await note.fill('---\nkind: fix');
+  // Escape closes the details, but never a note being written.
+  await note.press('Escape');
+  await copy.click();
+  await expect(flag.getByRole('status')).toHaveText('Copied. Paste it in the project chat.');
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain('adds bear/issues/flag-live-worker-');
+  expect(copied).toContain('\nkind: todo\n');
+  expect(copied).toContain('\n> ---\n> kind: fix\n');
+  expect(copied).toContain('https://pane.jimhillr.com/system?at=product');
+
+  // An arrow has its own note.
+  await page.goto('/system?at=product/bear&open=worker:live%3Eoutside:bear/scores');
+  await flag.getByText('Flag this').click();
+  await expect(note).toHaveValue('');
+  await note.fill('Needs a second vendor');
+  await copy.click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('**Live Worker to Scores**');
+});

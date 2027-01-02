@@ -75,6 +75,7 @@ Whether the OpenTofu stacks apply, match what's live, and rotate their secrets.
 | Retired resources | [![All Retire Resources](https://github.com/jimhillr/monorepo/actions/workflows/all-retire-resources.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-retire-resources.yml) | Weekly | Deletes the projects, Workers and Containers Jim approved for deletion, once they are due, and branches 7 days after their PR closed ([resources.md](standards/docs/resources.md#safe-deletion-order)) |
 | CI minutes | [![CI minutes](https://github.com/jimhillr/monorepo/actions/workflows/all-ci-minutes.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-ci-minutes.yml) | Daily | Yesterday's CI jobs against the [minutes budgets](forge/ci-budgets.toml), and how the minutes are trending |
 | Actions storage | [![All Prune Actions Storage](https://github.com/jimhillr/monorepo/actions/workflows/all-prune-actions-storage.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-prune-actions-storage.yml) | Daily | Deletes superseded Rust caches, caches idle for 3 days and smoke-test reports older than 1 day, then the caches used longest ago until 80% of the budget is left ([resources.md](standards/docs/resources.md#temporary-resources)) |
+| Pane reads GitHub | On pane | Each time pane loads, at most every 5 minutes | Whether pane's own Worker can read GitHub, which Approve and Acknowledge need ([its GitHub App](standards/docs/runbooks/make-pane-github-app.md)) |
 
 ### Data
 

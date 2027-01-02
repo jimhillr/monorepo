@@ -28,6 +28,7 @@ mod rollup;
 mod run_now;
 mod scale;
 mod scope;
+mod settings;
 mod shown;
 mod system;
 mod view;
@@ -89,6 +90,12 @@ fn now() -> i64 {
     #[allow(clippy::cast_possible_truncation)]
     let secs = (js_sys::Date::now() / 1000.0) as i64;
     secs
+}
+
+/// Today in UTC, `YYYY-MM-DD`, from the browser's clock.
+fn today() -> String {
+    let iso: String = js_sys::Date::new_0().to_iso_string().into();
+    iso.get(..10).unwrap_or_default().to_owned()
 }
 
 /// The browser's `localStorage`, if it has one and lets pane use it.
@@ -449,6 +456,7 @@ fn TodayBody(snapshot: Snapshot) -> Element {
     let human = s.human_issues.len();
     let now = now();
     let waiting: Vec<HumanIssue> = view::sorted_human_issues(&s).into_iter().cloned().collect();
+    let to_do = waiting.len() + settings::waiting(&s.settings);
     let baseline = stored.as_ref().and_then(|v| v.previous.clone());
     let new = baseline.as_ref().map(|b| visits::new_since(&s, b));
     let new_count = new.as_ref().map(visits::NewItems::len);
@@ -513,11 +521,12 @@ fn TodayBody(snapshot: Snapshot) -> Element {
             }
         }
         section { class: "group", "data-testid": "today-waiting",
-            h2 { "Waiting on you " span { class: "muted count", "{waiting.len()}" } }
-            if waiting.is_empty() {
+            h2 { "Waiting on you " span { class: "muted count", "{to_do}" } }
+            if to_do == 0 {
                 p { "Nothing is waiting on you." }
             }
             ul { class: "rows",
+                settings::DueLine { all: s.settings.clone() }
                 for issue in waiting {
                     HumanIssueRow { key: "{issue.file}:{issue.line}", issue, commit: commit.clone(), now }
                 }
@@ -525,7 +534,7 @@ fn TodayBody(snapshot: Snapshot) -> Element {
             if repo_wide_hidden {
                 // privacy@ mail belongs to no project yet.
                 p { class: "muted", "data-testid": "today-repo-wide-hidden",
-                    "Privacy requests, and health checks and human issues about the whole repo, show with Repo-wide or the dev plane."
+                    "Privacy requests, settings to check, and health checks and human issues about the whole repo, show with Repo-wide or the dev plane."
                 }
             } else {
                 privacy::PrivacyRequests {}
@@ -1336,7 +1345,7 @@ fn HumanIssues() -> Element {
                 let now = now();
                 let issues: Vec<HumanIssue> = view::sorted_human_issues(&s).into_iter().cloned().collect();
                 rsx! {
-                    if issues.is_empty() {
+                    if issues.is_empty() && settings::waiting(&s.settings) == 0 {
                         p { "Nothing is waiting on you." }
                     }
                     ul { class: "rows", "data-testid": "human-issues",
@@ -1346,11 +1355,12 @@ fn HumanIssues() -> Element {
                     }
                     if scope::repo_wide_hidden(&scope.read()) {
                         p { class: "muted", "data-testid": "human-repo-wide-hidden",
-                            "Privacy requests and human issues about the whole repo show with Repo-wide or the dev plane."
+                            "Privacy requests, settings to check and human issues about the whole repo show with Repo-wide or the dev plane."
                         }
                     } else {
                         privacy::PrivacyRequests {}
                     }
+                    settings::DueList { all: s.settings.clone() }
                 }
             },
         }

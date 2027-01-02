@@ -236,6 +236,7 @@ checksum = "5431821880927e54cba8ee9780c01a498b96e7ae3e8fc9916bdd85c073c1e8cb"
 dependencies = [
  "iana-time-zone",
  "num-traits",
+ "serde",
  "windows-link",
 ]
 
@@ -473,6 +474,16 @@ checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
  "windows-sys",
+]
+
+[[package]]
+name = "evals_model"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "thiserror",
+ "toml",
 ]
 
 [[package]]
@@ -813,6 +824,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "cost_model",
+ "evals_model",
  "pane_model",
  "serde",
  "serde_json",

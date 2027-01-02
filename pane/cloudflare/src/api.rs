@@ -8,6 +8,7 @@
 use pane_model::job_reports::{JOBS_URL, READABLE};
 use pane_model::lights::{CHECKS_URL, CheckLight, Report};
 use pane_model::products::PRODUCTS_URL;
+use pane_model::scale::{SCALE_URL, ScalePage};
 
 /// The prefix for JSON API routes handled after Cloudflare Access
 /// verification (while `run_worker_first = true` routes all requests through
@@ -39,6 +40,14 @@ impl ApiResponse {
 /// static asset served from `ASSETS` after Access verification.
 pub fn is_api(path: &str) -> bool {
     path.starts_with(PREFIX) || path == "/api"
+}
+
+/// The answer to a [`SCALE_URL`] request: the Scale page's numbers.
+pub fn scale_answer(scale: &ScalePage) -> ApiResponse {
+    match serde_json::to_string(scale) {
+        Ok(body) => ApiResponse { status: 200, body },
+        Err(_) => ApiResponse::error(500, "couldn't write the estimate"),
+    }
 }
 
 /// What a `/api/v1/checks` request asks for: every light (`None`) or one
@@ -113,6 +122,10 @@ fn index() -> String {
                 "path": PRODUCTS_URL,
                 "returns": "how many things wait for each product's admin, the oldest due day and where to open them; counts and dates only, never who asked or what they wrote",
             },
+            {
+                "path": SCALE_URL,
+                "returns": "the Scale page's estimate: what the whole suite would cost a month at each number of users, each product's and service's traffic behind it, and the price files used",
+            },
         ],
     })
     .to_string()
@@ -182,6 +195,19 @@ mod tests {
         let index: serde_json::Value = serde_json::from_str(&response.body)?;
         assert_eq!(index["routes"][0]["path"], "/api/v1/checks");
         assert_eq!(route("POST", "/api/v1").status, 405);
+        Ok(())
+    }
+
+    #[test]
+    fn scale_answers_what_the_page_shows() -> Result<(), serde_json::Error> {
+        let scale = ScalePage {
+            not_yet: vec![("cued".into(), "building".into())],
+            ..ScalePage::default()
+        };
+        let answer = scale_answer(&scale);
+        assert_eq!(answer.status, 200);
+        assert_eq!(serde_json::from_str::<ScalePage>(&answer.body)?, scale);
+        assert!(route("GET", V1).body.contains("\"/api/v1/scale\""));
         Ok(())
     }
 

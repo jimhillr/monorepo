@@ -173,6 +173,7 @@ pub fn build(root: &Path, commit: &str, taken_at: &str) -> Result<Snapshot, Stri
         snapshot.landed = merged::folders(root, since).unwrap_or_default();
     }
     snapshot.repo_health = repo_health(root)?;
+    snapshot.settings = crate::settings::all(root)?;
     Ok(snapshot)
 }
 
@@ -344,7 +345,7 @@ fn read(path: &Path) -> Result<String, String> {
 }
 
 /// The file's contents, `None` when it doesn't exist, an error otherwise.
-fn read_if_exists(path: &Path) -> Result<Option<String>, String> {
+pub(crate) fn read_if_exists(path: &Path) -> Result<Option<String>, String> {
     match fs::read_to_string(path) {
         Ok(text) => Ok(Some(text)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),

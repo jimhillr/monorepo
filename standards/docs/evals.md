@@ -582,14 +582,16 @@ appended by `evals human-checks answer` and never edited by hand.
    Check claude-connectors: GitHub and Cloudflare are connected ... (Claude: claude.ai > Settings > Connectors). Reply ok or what is wrong. (Periodic, every 30d. Last checked 2026-11-02.)
    ```
 
-2. **Asked.** The weekly `human-issues-digest` run (Mondays) runs it with
-   `--write`, which writes a human task, `issues/human/settings-check-<id>.md`, for
-   up to five due checks that have none yet (`--limit`), opens one PR with
-   them, and lists every open check in the digest under "Checks due".
+2. **Asked.** Pane's Human issues page lists every setting that is due, with
+   what it must be and where to look, and Today says how many there are.
+   Pane works out the due day when it is deployed and compares it with
+   today. `--write` still makes a human task,
+   `issues/human/settings-check-<id>.md`, for up to five due checks
+   (`--limit`); pane then shows that task instead.
 3. **Answered.** When Jim replies "ok", or says what is wrong, the agent
    that reads it runs `evals human-checks answer <id> --ok` or
    `evals human-checks answer <id> --not-ok "<his words>"`, which appends
-   the answer and deletes the task file, and opens one PR. A "not ok" also
+   the answer and deletes its task file, if there is one, and opens one PR. A "not ok" also
    files a `kind: fix` issue in the owning project's `issues/`, or a new
    human task when only Jim can fix it, and the check comes up again until
    a newer "ok".
@@ -767,7 +769,7 @@ requirement that needs work and that no open issue file names (any
 
 A `should` or `could` that is only unknown gets nothing, and neither does a
 requirement whose only problem is a human check Jim hasn't done: that is
-his, through the human-checks digest. It writes at most 10 files a run
+his, on pane's Human issues page. It writes at most 10 files a run
 (`--limit`); the next run files the rest.
 
 When it wrote any, it commits them as `github-actions[bot]` and

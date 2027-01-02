@@ -153,7 +153,7 @@ Issue: [close-finished-secrets-issues](../../issues/close-finished-secrets-issue
 ## Already tracked
 
 - Secrets changes skip the second approval: [service-changes-are-minting-changes](../issues/service-changes-are-minting-changes.md)
-- Due settings checks shown in pane: [settings-checks-due](../../../pane/issues/settings-checks-due.md)
+- Due settings checks shown in pane (done 2027-01-01: its Human issues page lists them)
 - Tokens on command lines, now in more places (`all-retire-resources.yml`, `free-tiers.sh`, `feedback.sh`): [tokens-off-the-command-line](../issues/tokens-off-the-command-line.md)
 - Other missing rotation rows: [rotation-table-missing-live-secrets](../issues/rotation-table-missing-live-secrets.md)
 - App keys not in the Secrets Store: [service-roots-not-in-secrets-store](../issues/service-roots-not-in-secrets-store.md)

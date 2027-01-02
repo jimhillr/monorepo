@@ -100,8 +100,8 @@ procedures live as [Agent Skills](https://agentskills.io) in `.agents/skills/`
 - **Settings made by hand** (connectors, secrets, Auth0, Cloudflare tokens,
   billing) are listed in `standards/settings.toml`, never with a secret's
   value. A change that makes or needs one adds its entry in the same PR;
-  pane is to show each one when its re-check is due ("Human checks" in
-  `standards/docs/evals.md`; pane issue `settings-checks-due`).
+  pane shows each one when its re-check is due ("Human checks" in
+  `standards/docs/evals.md`).
 - **Dashboard settings go into `infra` (decision 0007).** A vendor
   dashboard setting goes into the `infra` project when an OpenTofu
   provider covers it: [infra/AGENTS.md](infra/AGENTS.md).

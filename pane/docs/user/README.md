@@ -89,6 +89,11 @@ Six things to know:
   privacy@jimhillr.com, each due 30 days after it came. Answer from your
   own mail to the address shown, then press **Mark answered** (kept two
   years) or **Spam** (erased now).
+  **Settings to check** are the ones made by hand in a vendor's dashboard
+  that are due another look, which Today counts in one line. Open one,
+  compare the page it names with what it must be, and reply in the project
+  chat with its name and "ok", or what is wrong. It goes away once an agent
+  records your answer and pane is deployed.
 
 ## How to review merged work
 
@@ -150,6 +155,9 @@ belongs to another project.
   calls it, with links to its files, decisions and open to-dos.
 - **Tap an arrow** to see what it carries and where that was read from. The
   list under the map has the same boxes and arrows as links.
+- **Flag this**, at the end of a part's or an arrow's details, takes a note
+  and makes a to-do of it. **Copy the to-do** and paste it in the project
+  chat: an agent opens the pull request.
 - **Vendor** answers "what does an outage at Cloudflare hit?": it fades
   what isn't concerned and says so in the list.
 - **The bar at the top** picks where the map opens: one project opens that
@@ -205,6 +213,8 @@ wrote says "Not written down".
   A check that still runs on GitHub has **Run on GitHub** instead: it opens
   the check there, where you press **Run workflow**, and says what the run
   does.
+  **Pane reads GitHub**, under Infrastructure, turns red when pane itself
+  can't read GitHub, which Approve and Acknowledge need, and says why.
   **Account deletions**, under Data, turns red when an account somebody
   deleted or kept has waited more than a day, and names the product or
   Auth0 it waits on, never the person
@@ -236,7 +246,8 @@ Pane has a read-only API behind the same sign-in: `GET /api/v1` lists its
 routes, and `GET /api/v1/checks` returns every light as JSON
 ([decision 0003](../decisions/0003-traffic-lights-and-read-only-api.md)).
 `GET /api/v1/jobs/free-tier-usage` and `GET /api/v1/jobs/billing-check`
-return the two daily cost reports. Nothing in `/api/v1` changes anything.
+return the two daily cost reports, and `GET /api/v1/scale` the Scale page's
+numbers. Nothing in `/api/v1` changes anything.
 
 ## How to switch between light and dark
 

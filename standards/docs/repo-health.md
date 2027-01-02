@@ -91,6 +91,7 @@ behind it. Triage can't fix this one: it asks Jim, with the runbook.
 | Retired resources | Weekly | something due to be deleted is still live, or branches of closed PRs pile up. The run's summary names it |
 | CI minutes | Daily | a workflow or job ran over its minutes budget yesterday. The run's summary names it |
 | Actions storage | Daily | Actions caches or artifacts are still over their budgets after the daily prune, or the prune failed. The run's log lists the biggest caches and artifacts |
+| Pane reads GitHub | Each time pane loads, at most every 5 minutes | pane can't read GitHub, and the light says why. A key that isn't set, can't be used or was revoked: [renew it](runbooks/make-pane-github-app.md). GitHub not answering usually passes by itself |
 
 ### Data
 

@@ -16,6 +16,7 @@ use crate::address::Link;
 use crate::route::Route;
 
 mod details;
+mod flag;
 mod list;
 mod picture;
 

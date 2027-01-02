@@ -10,7 +10,8 @@
 # repo-health.md), an optional `project`, an optional `pane` route that
 # drills into the detail in pane, and one or more badges (`alt`, `image`, `link`). A check no workflow
 # runs has a `service` instead of badges: pane's Worker asks that service
-# itself (pane/cloudflare/src/lib.rs), and its light is only on pane. A live
+# itself (pane/cloudflare/src/lib.rs), or tries the thing itself
+# (pane/cloudflare/src/github_light.rs), and its light is only on pane. A live
 # product's `service` is its public `/infoz` address, whose `status` is `live` or
 # `degraded` and never says why (pane/cloudflare/src/watched.rs). A
 # check one of our own jobs runs has a `job`: pane's Worker reads the report
@@ -346,6 +347,14 @@ red = "Actions caches or artifacts are still over their budgets after the daily 
 alt = "All Prune Actions Storage"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-prune-actions-storage.yml/badge.svg"
 link = "https://github.com/jimhillr/monorepo/actions/workflows/all-prune-actions-storage.yml"
+
+[[domain.row]]
+area = "Pane reads GitHub"
+project = "pane"
+runs = "Each time pane loads, at most every 5 minutes"
+checks = "Whether pane's own Worker can read GitHub, which Approve and Acknowledge need ([its GitHub App](standards/docs/runbooks/make-pane-github-app.md))"
+red = "pane can't read GitHub, and the light says why. A key that isn't set, can't be used or was revoked: [renew it](standards/docs/runbooks/make-pane-github-app.md). GitHub not answering usually passes by itself"
+service = "pane-reads-github"
 
 [[domain]]
 name = "Data"
