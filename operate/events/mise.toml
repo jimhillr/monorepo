@@ -19,7 +19,8 @@ node = "24"
 # (standards/docs/mise.md, "Deploys").
 DEPLOY_PRIVATE = "1"
 # What a deploy uploads. Its own job builds it, with no secret, and Push Main
-# hands it to the deploy service (standards/docs/mise.md, "Bundles").
+# hands it to the deploy service, which keeps it by project and commit
+# (standards/docs/mise.md, "Bundles").
 DEPLOY_BUNDLE = "wrangler.toml build"
 
 [task_config]

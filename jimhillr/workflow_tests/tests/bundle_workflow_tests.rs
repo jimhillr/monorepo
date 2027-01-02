@@ -84,6 +84,91 @@ fn the_job_with_an_identity_token_runs_no_project_code() {
     }
 }
 
+/// Runs the hand-over as GitHub leaves the files: `folders` says where each
+/// project's bundle is. Returns whether it passed, and the PUTs it made.
+fn hand_over(name: &str, folders: &[(&str, &str)], answer: &str) -> (bool, Vec<String>) {
+    let temp = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = fs::remove_dir_all(&temp);
+    fs::create_dir_all(temp.join("bin")).expect("make a folder");
+    // Stands in for GitHub's token and for the deploy service.
+    let curl = r#"#!/usr/bin/env bash
+        for a in "$@"; do case "$a" in
+            *audience=jimhillr-deploy) echo '{"value":"token"}'; exit ;;
+            https://deploy.jimhillr.com/*) url=$a ;;
+        esac; done
+        echo "$url $(grep -o 'Sha256: [^"]*' -)" >> puts
+        echo kept > answer.txt; printf %s "$ANSWER""#;
+    fs::write(temp.join("bin/curl"), curl).expect("write curl");
+    let mut wanted = Vec::new();
+    for (project, folder) in folders {
+        let slug = project.replace('/', "-");
+        let make = r#"chmod +x bin/curl; mkdir -p "$DIR"; echo "$P" > "$DIR/bundle.tar.gz"
+            jq -n --arg p "$P" --arg s "$(sha256sum "$DIR/bundle.tar.gz" | cut -d' ' -f1)" \
+              '{project: $p, commit: "c0", sha256: $s}' > "$DIR/bundle.json""#;
+        let out = bash(make, &temp, &[("P", project), ("DIR", folder)]);
+        assert!(out.status.success(), "{out:?}");
+        wanted.push(format!(r#""{project}":"{slug}""#));
+    }
+    let script = step(
+        &job("push-main.yml", "hand-over"),
+        "Hand them to the deploy service",
+    );
+    let path = format!(
+        "{}/bin:{}",
+        temp.display(),
+        std::env::var("PATH").expect("a PATH")
+    );
+    let bundles = format!("{{{}}}", wanted.join(","));
+    let env = [
+        ("PATH", path.as_str()),
+        ("BUNDLES", &bundles),
+        ("SERVICE", "https://deploy.jimhillr.com"),
+        ("GITHUB_SHA", "c0"),
+        ("GITHUB_STEP_SUMMARY", "/dev/null"),
+        ("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "request"),
+        ("ACTIONS_ID_TOKEN_REQUEST_URL", "https://token.example/?v=1"),
+        ("ANSWER", answer),
+    ];
+    let out = bash(script["run"].as_str().expect("a script"), &temp, &env);
+    let puts = fs::read_to_string(temp.join("puts")).unwrap_or_default();
+    (
+        out.status.success(),
+        puts.lines().map(str::to_owned).collect(),
+    )
+}
+
+/// GitHub puts a single artifact straight into the folder, and several into
+/// a folder each: the first real hand-over failed on that (2027-01-02).
+#[test]
+fn one_bundle_or_several_reach_the_deploy_service() {
+    let (ok, puts) = hand_over("hand-over-one", &[("operate/events", "bundles")], "201");
+    assert!(ok && puts.len() == 1, "{puts:?}");
+    assert!(puts[0].starts_with("https://deploy.jimhillr.com/bundles/c0/operate/events Sha256: "));
+
+    let two = [
+        ("operate/events", "bundles/bundle-operate-events"),
+        ("telemetry", "bundles/bundle-telemetry"),
+    ];
+    let (ok, both) = hand_over("hand-over-two", &two, "200");
+    assert!(ok && both.len() == 2, "{both:?}");
+    assert_eq!(both[0], puts[0], "the same bundle");
+    assert!(both[1].starts_with("https://deploy.jimhillr.com/bundles/c0/telemetry Sha256: "));
+}
+
+#[test]
+fn a_bundle_that_is_not_kept_fails_the_landing() {
+    let one = [("operate/events", "bundles")];
+    for answer in ["000", "401", "503"] {
+        assert!(!hand_over("hand-over-refused", &one, answer).0, "{answer}");
+    }
+    let (ok, puts) = hand_over(
+        "hand-over-missing",
+        &[("operate/events", "elsewhere")],
+        "201",
+    );
+    assert!(!ok && puts.is_empty(), "{puts:?}");
+}
+
 #[test]
 fn only_a_project_that_names_its_bundle_gets_one() {
     let find = step(
