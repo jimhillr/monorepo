@@ -34,5 +34,5 @@ rusqlite = { version = "0.44", features = ["bundled"] }
 toml = "1"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-worker = { version = "0.9", features = ["d1"], optional = true }
+worker = { version = "0.10", features = ["d1"], optional = true }
 serde = { version = "1", default-features = false, features = ["derive", "std"], optional = true }
