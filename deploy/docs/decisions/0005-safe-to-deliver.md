@@ -98,6 +98,13 @@ Each item is a default, so Jim can answer "yes to all".
    reads `/version.json`, and if the build differs it reloads once. This
    is what Vercel's client does. It is the backstop for a tab left open
    across two or more deploys.
+
+   **As built, 2027-01-01:** the app asks for the part again first, for up to
+   15 seconds, because a new page can also reach a server still on the old
+   version. It reads `/build-files.txt`, the list item 1's step writes,
+   instead of `/version.json`: a part the list doesn't name belongs to an
+   older page. That needs no version in the page, and a deploy that changes
+   no app file reloads nobody.
 3. **Requests to our own APIs need no pinning.** Versions N and N-1 both
    work with everything either wrote (the zero-downtime rule), and that
    includes what an older page sends.

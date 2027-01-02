@@ -238,6 +238,11 @@ c verify run --summary /tmp/proofs.md   # also append the Markdown table
 c big-files
 c big-files --base origin/main   # also BIG-003, the change's total
 
+# In a site's release, after its build: add the files of the live build this
+# one replaces, so an open tab still finds its parts, and list both in
+# build-files.txt (deploy decision 0005, item 1). Blue Eel's release runs it.
+c carry-files --dir ../blue_eel/dist/public --live https://blue-eel.jimhillr.com
+
 # QUAL-404: fail on a tracked .sh file not in standards/shell-scripts.toml
 # (scripts stay Rust-only; the list only shrinks), or a stale line there.
 c shell-scripts

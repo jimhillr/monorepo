@@ -301,6 +301,7 @@ fn pages_and_bundle_are_cached_by_web_305() {
         "/assets/manifest.webmanifest",
         "/assets/first-answer.js",
         "/assets/first-paint.js",
+        "/load-again.js",
         "/assets/app.css",
         "/assets/runway.css",
         "/assets/seasonal.css",
@@ -464,4 +465,22 @@ fn llms_names_each_view_in_a_guests_left_bar() {
             "llms.txt should link {name} at /{route}"
         );
     }
+}
+
+#[test]
+fn a_deploy_carries_the_live_files_and_the_page_asks_again() {
+    // Deploy decision 0005, items 1 and 2. The Worker's release puts the live
+    // build's files in the bundle after building it, from the address it
+    // deploys to, and the page's script runs before the app's, which dx adds
+    // at the end of the body.
+    let worker = read("../blue_eel_manage_worker/mise.toml");
+    let release = between(&worker, "[tasks.\"release:assets\"]", "[tasks.\"ci:");
+    let build = release.find("mise run release").unwrap_or(usize::MAX);
+    let carry = release
+        .find("carry-files --dir ../blue_eel/dist/public --live \\\"$DEPLOY_URL\\\"")
+        .unwrap_or_else(|| panic!("release:assets should run carry-files"));
+    assert!(build < carry, "the build comes before what it carries");
+    let index = read("../blue_eel/index.html");
+    let tag = "<script src=\"/load-again.js\"></script>";
+    assert!(between(&index, "<body>", "</body>").contains(tag));
 }

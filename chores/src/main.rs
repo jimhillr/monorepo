@@ -8,6 +8,7 @@ mod ask;
 mod authz;
 mod badges;
 mod big_files;
+mod carry_files;
 mod ci_inputs;
 mod ci_passes;
 mod ci_reuse;
@@ -221,6 +222,10 @@ enum Command {
     /// infra/docs/secrets.toml, otherwise `production` (iam decision 0002).
     /// Prints a JSON object, project folder to environment.
     DeployEnvs(deploy_envs::Args),
+    /// Put the files of the live build a deploy replaces into the new one, so
+    /// an open tab still finds its parts (deploy decision 0005, item 1), and
+    /// list both in build-files.txt for the next deploy and the page.
+    CarryFiles(carry_files::Args),
     /// Stake a claim on a project on the `claims` data branch (genai decision
     /// 0003): claim, renew, release, list.
     Claims(claims::Args),
@@ -1164,6 +1169,7 @@ fn run() -> Result<ExitCode> {
             }
         }
         Command::DeployEnvs(args) => deploy_envs::run(&root, &args)?,
+        Command::CarryFiles(args) => carry_files::run(&args)?,
         Command::CiReuse(args) => ci_reuse::run(&root, &args)?,
         Command::MainDeploy(args) => main_deploy::run(&root, &args)?,
         Command::RetireTemporary { live, json, today } => {

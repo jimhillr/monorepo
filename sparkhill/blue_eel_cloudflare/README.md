@@ -42,6 +42,26 @@ content hash, one rule per file, because Cloudflare joins the values of every
 rule that matches a path, so a `/assets/*` rule would also catch the fonts.
 A new route needs its own revalidate rule too; `tests/config.rs` checks it.
 
+Around a deploy, some of Cloudflare's servers have the new version and some
+the old ([deploy decision 0005](../../deploy/docs/decisions/0005-safe-to-deliver.md),
+items 1 and 2). Two things keep Blue Eel loading:
+
+- The Worker's `release:assets` runs `chores carry-files` after this
+  release. It downloads the live build's hashed files into the bundle, so a
+  tab opened before the deploy still finds its parts, and writes
+  `/build-files.txt`, which lists this build's files and the carried ones.
+  Only the build just before is carried. If the live site can't be read, the
+  deploy goes out without them and says so. A carried file has no caching
+  rule of its own, so a browser checks it on each use.
+- [`../blue_eel/public/load-again.js`](../blue_eel/public/load-again.js),
+  which runs before the app, asks again for a part that doesn't come, up to
+  four times over 15 seconds. When the live site no longer lists the part,
+  the page is older than the build before, so it reloads, once for each
+  part. `e2e/load-again.spec.ts` in `../blue_eel` tests it.
+
+The practice-screen mode's `/bevy/` files keep their names across builds, so
+neither covers them.
+
 CI checks this project when it or the web app changes
 (`# affected-by: ../blue_eel` in `mise.toml`), and the Worker, which names
 both on its own `affected-by` lines, deploys on the same pushes to `main`.
