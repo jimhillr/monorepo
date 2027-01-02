@@ -72,7 +72,7 @@ feedback_manage = { path = "../../feedback/manage", features = ["worker"] }
 # The Worker glue only builds for wasm, so `cargo test` checks the routes
 # natively without it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-worker = "0.9"
+worker = "0.10"
 # The `attention` RPC method (src/rpc.rs). worker-build sets
 # WASM_BINDGEN_USE_JS_SYS=1, so the async export expands to `js_sys::` and
 # `wasm_bindgen_futures::` paths.
