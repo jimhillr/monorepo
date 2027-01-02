@@ -26,7 +26,7 @@ toml = { version = "1.2", default-features = false, features = ["parse", "serde"
 # The Worker glue only builds for wasm, so `cargo test` checks the gate's
 # rules natively without it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-worker = { version = "0.9.0", features = ["d1"] }
+worker = { version = "0.10.0", features = ["d1"] }
 
 [profile.release]
 opt-level = "s"
