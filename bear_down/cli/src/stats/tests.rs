@@ -181,3 +181,51 @@ fn reads_dates_and_numbers_as_a_fan_does() {
         ]
     );
 }
+
+#[test]
+fn the_latest_pages_take_newer_stats_between_deploys() {
+    let asks = |page: &str, from: &str, built_at: &str| {
+        page.contains(&format!(
+            "<script src=\"/newer.js\" data-from=\"{from}\" data-built-at=\"{built_at}\" defer></script>"
+        ))
+    };
+    let built_at = "2026-09-22T09:00:00Z";
+    let stats = stats(built_at);
+    assert!(asks(
+        &stats_page::team(&stats, "CHI", None),
+        "/api/stats/CHI",
+        built_at
+    ));
+    assert!(asks(
+        &stats_page::league(&stats, None),
+        "/api/stats",
+        built_at
+    ));
+    // Any stats beat none.
+    let none = unavailable(2026, built_at, "no answer");
+    assert!(asks(
+        &stats_page::team(&none, "CHI", None),
+        "/api/stats/CHI",
+        ""
+    ));
+}
+
+#[test]
+fn before_the_first_stats_there_is_nothing_to_hand_out() -> anyhow::Result<()> {
+    let dir = std::env::temp_dir().join(format!("bear_down_stats_latest_{}", std::process::id()));
+    std::fs::create_dir_all(&dir)?;
+    let games = dir.join("games.csv");
+    let csv = |score: &str| {
+        format!(
+            "game_id,season,game_type,week,gameday,gametime,away_team,away_score,home_team,home_score,location,spread_line,div_game,result\n2026_01_GB_CHI,2026,REG,1,2026-09-13,13:00,GB,{score},CHI,{score},Home,,1,0\n"
+        )
+    };
+    let args = Args::reading(&games.display().to_string(), Some("/nowhere"), None);
+    std::fs::write(&games, csv(""))?;
+    assert!(latest(&args, "2026-09-10T07:15:00Z")?.is_empty());
+    // Once a game is a day old, missing stats are a failure.
+    std::fs::write(&games, csv("20"))?;
+    assert!(latest(&args, "2026-09-14T07:15:00Z").is_err());
+    std::fs::remove_dir_all(&dir)?;
+    Ok(())
+}

@@ -342,6 +342,10 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Route::Injuries => injuries::serve(&req, &env).await,
         Route::Standings => oddsmaker::kept(&req, &env, "/standings").await,
         Route::Results => oddsmaker::kept(&req, &env, "/results").await,
+        Route::Page { section, team } => {
+            let route = format!("/{}", section.key(team));
+            oddsmaker::kept(&req, &env, &route).await
+        }
         Route::Pass => pass_in_time(req, &env).await,
         Route::First => first::serve(req, &env).await,
         Route::Staff(page) => staff::page(req, &env, page).await,

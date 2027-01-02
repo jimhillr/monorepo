@@ -24,6 +24,7 @@ pub mod gate;
 pub mod injuries;
 pub mod odds;
 pub mod oddsmaker;
+pub mod pages;
 pub mod push;
 pub mod record;
 pub mod reply_check;

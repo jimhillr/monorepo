@@ -154,6 +154,13 @@ without it the file says `no_source`. What's left is in
   finals and keeps them. `GET /api/standings` and `GET /api/results` on the
   site's own host hand them to `/standings` and to the live playoff
   picture; `204` when there are none.
+- **The stats and matchups between deploys** (BEAR-021, BEAR-027,
+  `src/pages.rs`, [how](../docs/rooting-json.md#stats-and-matchups)). With
+  each morning's injury reports the `Oddsmaker` also asks for every stats
+  page and every matchups page, and for the matchups again once a try finds
+  a final. It keeps all of a section's pages or none. `GET /api/stats`,
+  `GET /api/stats/CHI` and the same under `/api/matchups`, on the site's own
+  host, hand each page its own; `204` when there is none.
 - **What fans send** (`src/fans.rs`), on the site's own origin: a Workers
   route (infra's `worker_paths.rs`) sends only `bear-down.jimhillr.com/api/*`
   here, and Pages serves the rest. `POST /api/feedback` is the shared
@@ -205,7 +212,7 @@ without it the file says `no_source`. What's left is in
   unanswered requests for access) finished, `odds_seat`, `odds_tally`: the
   Oddsmaker's counts, how many finals are pending, the Container's seconds
   and how long each of the last 32 finals took to reach the odds, and when
-  the kept standings were read, `injuries`: when the kept report was read
+  the kept standings, stats and matchups were read, `injuries`: when the kept report was read
   and when the next look is due, and `reply_check`, below. No game or score.
 
 ## Checking the adapter on real games
@@ -288,6 +295,8 @@ anyone yet ([the levels](../../operate/docs/decisions/0005-three-alarm-levels.md
 | `game-not-over` | 5 hours past kickoff, still being played | a stuck source: its final will be late too |
 | `final-not-in-odds` | a final waited 75 minutes for the odds, or a game that kicked off 5 hours ago is final and the odds are from before its end | `odds_tally` above; start the "Bear Down game day" workflow by hand |
 | `standings-late` | the standings kept for the pages are from before a final, or two asks in a row failed | `odds_tally.standings` above, then the odds Container; any deploy of the site brings the pages up to date |
+| `stats-late` | two asks in a row for the stats pages failed | `odds_tally.stats` above, then nflverse's stats files and the odds Container; any deploy of the site brings the pages up to date |
+| `matchups-late` | the matchups kept for the pages are from before a final, or two asks in a row failed | as `standings-late`, `odds_tally.matchups` |
 | `odds-unread` | D1 didn't give the current odds | Cloudflare's status, then the last migration |
 | `injuries-late` | a game within 36 hours, and a report over 30 hours old | nflverse's injuries file, then the odds Container |
 | `injuries-asleep`, `injuries-unread` | the morning look stopped, or its object didn't answer | open `/version.json` once, which starts it again |

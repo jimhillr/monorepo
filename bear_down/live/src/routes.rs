@@ -2,6 +2,7 @@
 
 use bear_down_core::Team;
 
+use crate::pages::{self, Section};
 use crate::staff::{self, Page};
 
 /// A route the Worker answers.
@@ -60,6 +61,13 @@ pub enum Route<'a> {
     /// `GET /api/standings` on the site's own host: the standings page's
     /// content as of the last final (`src/standings.rs`).
     Standings,
+    /// `GET /api/stats` or `/api/stats/<team>`, and the same for `matchups`, on
+    /// the site's own host: that page's content as the Worker last asked for
+    /// it (`src/pages.rs`).
+    Page {
+        section: Section,
+        team: Option<Team>,
+    },
     /// `GET /api/results` on the site's own host: `/results.json` as of the
     /// last final (`src/standings.rs`).
     Results,
@@ -131,6 +139,12 @@ pub fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
         "/api/exposure" => return Route::Exposure,
         crate::visits::PATH => return Route::Visit,
         _ => {}
+    }
+    if let Some((section, team)) = path.strip_prefix("/api").and_then(pages::at) {
+        return match method {
+            "GET" | "HEAD" => Route::Page { section, team },
+            _ => Route::MethodNotAllowed,
+        };
     }
     if let Some(page) = Page::at(path) {
         return Route::Staff(page);
@@ -248,6 +262,19 @@ mod tests {
         assert_eq!(route("GET", "/api/standings"), Route::Standings);
         assert_eq!(route("GET", "/api/results"), Route::Results);
         assert_eq!(route("POST", "/api/standings"), Route::MethodNotAllowed);
+        let bears = Route::Page {
+            section: Section::Stats,
+            team: Some(Team::BEARS),
+        };
+        assert_eq!(route("GET", "/api/stats/CHI"), bears);
+        let league = Route::Page {
+            section: Section::Matchups,
+            team: None,
+        };
+        assert_eq!(route("HEAD", "/api/matchups"), league);
+        assert_eq!(route("POST", "/api/stats"), Route::MethodNotAllowed);
+        assert_eq!(route("GET", "/api/stats/NOPE"), Route::NotFound);
+        assert_eq!(route("GET", "/stats"), Route::NotFound);
         assert_eq!(route("GET", "/api/traffic"), Route::Traffic);
         assert_eq!(route("POST", "/api/traffic"), Route::MethodNotAllowed);
         assert_eq!(route("POST", "/api/other"), Route::NotFound);

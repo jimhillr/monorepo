@@ -71,7 +71,9 @@ was played. "Not known" means it found no way and no proof.
 
 Nothing here is an odd or a prediction. Every way shown was played out
 with the NFL's tiebreakers, taking no game left to end in a tie. The page
-is worked out when the site is built, so open it again after a final.
+is worked out again after each final, usually within the hour, so open it
+again to see a new one. If a final is missing about four hours after the
+game kicked off, **Not updated since** appears at the top.
 
 **In the playoffs** the seeds are set, so the page says your team's next
 game first. Then each team still in has its round, whose home the game
@@ -159,5 +161,6 @@ corrections by Thursday. The top of the page says which week it goes
 through, when nflverse last updated it and when the page was built, and
 says so in bold when nflverse is two or more days behind a game that has
 been played. A player traded during the season shows all of their
-numbers under their latest team. If the stats couldn't be read, the page
-says so and they come back with the next build.
+numbers under their latest team. The page picks up each morning's stats when you
+open it; with JavaScript off it shows the ones from its last build. If the
+stats couldn't be read, the page says so until they can.

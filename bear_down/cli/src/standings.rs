@@ -162,7 +162,7 @@ fn latest(
     let Content { title, body } = content(season, built_at)?;
     let mut body = format!("{top}{body}");
     if body.contains("data-stale-after") {
-        let _ = writeln!(body, "<script src=\"{STALE_SCRIPT}\" defer></script>");
+        body += &stale_script();
     }
     body += &newer_script(NEWER, built_at);
     Ok(week_shell(PATH, week, &title, DESCRIPTION, &body))
@@ -324,7 +324,7 @@ fn freshness(season: &Season<'_>, built_at: &str) -> String {
     }
     text += "</p>\n";
     if let Some(game) = next {
-        text += &behind_note(game, built_at);
+        text += &behind_note(game, built_at, "standings");
     }
     text
 }
@@ -354,8 +354,9 @@ pub fn stale_after(next: &Game) -> Option<String> {
 /// it from the start, so it reads with JavaScript off; otherwise it starts
 /// hidden and `/stale.js` (same origin, for the CSP's `script-src 'self'`)
 /// shows it when the fan's clock passes `data-stale-after`. With script
-/// off, the sentence above still names the kickoff to compare with.
-fn behind_note(next: &Game, built_at: &str) -> String {
+/// off, the sentence above still names the kickoff to compare with. `what`
+/// names what may be missing the result: "standings".
+pub fn behind_note(next: &Game, built_at: &str, what: &str) -> String {
     let Some(after) = stale_after(next) else {
         return String::new();
     };
@@ -366,7 +367,7 @@ fn behind_note(next: &Game, built_at: &str) -> String {
         ""
     };
     format!(
-        "<p class=\"behind\" data-stale-after=\"{after}\"{hidden}><strong>Not updated since {}.</strong> The game that kicked off {} should be here by now, so these standings may be missing its result.</p>\n",
+        "<p class=\"behind\" data-stale-after=\"{after}\"{hidden}><strong>Not updated since {}.</strong> The game that kicked off {} should be here by now, so these {what} may be missing its result.</p>\n",
         moment_label(built_at),
         kickoff_name(&next.id, next.gameday, next.gametime),
     )
@@ -375,6 +376,11 @@ fn behind_note(next: &Game, built_at: &str) -> String {
 /// Shows a note marked `data-stale-after` once its time has passed
 /// (`web/public/stale.js`).
 const STALE_SCRIPT: &str = "/stale.js";
+
+/// The tag for [`STALE_SCRIPT`], last on a page with such a note.
+pub fn stale_script() -> String {
+    format!("<script src=\"{STALE_SCRIPT}\" defer></script>\n")
+}
 
 /// One conference: its seeding, then its four divisions.
 fn conference_section(

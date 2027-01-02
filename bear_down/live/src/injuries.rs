@@ -148,7 +148,8 @@ pub fn check(answer: &str) -> Result<Page, &'static str> {
 }
 
 /// Refuses a page body that is too long, isn't headed as a page is, or has
-/// more in it than words and tables. The standings use it too.
+/// more in it than words and tables. The standings and a section's
+/// pages use it too.
 ///
 /// # Errors
 ///

@@ -12,6 +12,7 @@ use std::time::Duration;
 use super::Args;
 use super::answer::{self, Request};
 use super::injuries;
+use super::pages;
 use super::standings;
 
 /// The longest request line and headers together.
@@ -141,10 +142,14 @@ pub fn route(method: &str, path: &str, body: &[u8], args: &Args, busy: &Mutex<()
         // A download and a page, so these needn't wait for a computation.
         ("POST", "/injuries") => page(injuries::answer(args)),
         ("POST", "/standings") => page(standings::answer(args)),
+        ("POST", "/stats") => page(pages::stats(args)),
+        ("POST", "/matchups") => page(pages::matchups(args)),
         (_, "/livez" | "/readyz" | "/startupz" | "/healthz" | "/infoz" | "/version.json") => {
             Response::error(405, "use GET")
         }
-        (_, "/compute" | "/injuries" | "/standings") => Response::error(405, "use POST"),
+        (_, "/compute" | "/injuries" | "/standings" | "/stats" | "/matchups") => {
+            Response::error(405, "use POST")
+        }
         _ => Response::error(404, "not found"),
     }
 }
@@ -231,6 +236,10 @@ fn write_response(stream: &mut TcpStream, response: &Response) -> anyhow::Result
 mod tests {
     use super::*;
 
+    fn fixture(file: &str) -> String {
+        format!("{}/fixtures/compute/{file}", env!("CARGO_MANIFEST_DIR"))
+    }
+
     fn fixture_args() -> Args {
         Args {
             listen: "127.0.0.1:0".to_string(),
@@ -239,6 +248,8 @@ mod tests {
             injuries: Some(
                 concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/injuries.csv").to_string(),
             ),
+            team_stats: Some(fixture("stats_team.csv")),
+            player_stats: Some(fixture("stats_player.csv")),
         }
     }
 
@@ -365,6 +376,72 @@ mod tests {
         assert_eq!(json["results"]["games"].as_array().map(Vec::len), Some(256));
         let get = route("GET", "/standings", b"", &fixture_args(), &busy);
         assert_eq!(get.status, 405);
+    }
+
+    /// The answer to `POST /<section>` while a computation runs.
+    fn section(section: &str) -> serde_json::Value {
+        let busy = Mutex::new(());
+        let _running = busy.lock().unwrap_or_else(|e| panic!("{e}"));
+        let path = format!("/{section}");
+        let get = route("GET", &path, b"", &fixture_args(), &busy);
+        assert_eq!(get.status, 405);
+        let response = route("POST", &path, b"", &fixture_args(), &busy);
+        assert_eq!(response.status, 200, "{}", response.body);
+        serde_json::from_str(&response.body).unwrap_or_else(|e| panic!("{e}"))
+    }
+
+    /// Checks `answer` has a page for the section and for every team, as the
+    /// live Worker takes them, and returns the section's and the Bears'.
+    fn every_page(answer: &serde_json::Value) -> (String, String) {
+        let pages = answer["pages"].as_array().cloned().unwrap_or_default();
+        let teams: Vec<_> = pages
+            .iter()
+            .filter_map(|page| page["team"].as_str())
+            .collect();
+        assert_eq!(teams, bear_down_core::names::ALL);
+        assert!(pages[0]["team"].is_null());
+        for page in &pages {
+            let body = page["body"].as_str().unwrap_or_default();
+            assert!(body.starts_with("<h1>"), "{}", page["team"]);
+            assert!(!body.contains("<script") && !body.contains("http"));
+        }
+        let body = |team: Option<&str>| {
+            let page = pages.iter().find(|page| page["team"].as_str() == team);
+            page.and_then(|page| page["body"].as_str())
+                .unwrap_or_default()
+                .to_string()
+        };
+        (body(None), body(Some("CHI")))
+    }
+
+    #[test]
+    fn stats_are_answered_while_a_computation_runs() {
+        let (league, bears) = every_page(&section("stats"));
+        assert!(league.contains("<h2>League leaders</h2>"));
+        assert!(bears.starts_with("<h1>Chicago Bears stats, 2025</h1>"));
+        assert!(bears.contains("<h2>Last game</h2>"), "{bears}");
+        // The week bar goes last, and to the same team's other weeks.
+        assert!(bears.contains("href=\"/stats/CHI/2025-"));
+    }
+
+    #[test]
+    fn matchups_are_answered_while_a_computation_runs() {
+        let (league, bears) = every_page(&section("matchups"));
+        assert!(league.starts_with("<h1>Playoff matchups</h1>"));
+        assert!(bears.starts_with("<h1>Who can the Bears meet in the playoffs?</h1>"));
+        for body in [league, bears] {
+            assert!(body.contains("so these matchups may be missing its result"));
+        }
+    }
+
+    #[test]
+    fn stats_that_cannot_be_read_are_a_bad_gateway() {
+        let args = Args {
+            team_stats: Some("/nowhere/stats.csv".to_string()),
+            ..fixture_args()
+        };
+        let response = route("POST", "/stats", b"", &args, &Mutex::new(()));
+        assert_eq!(response.status, 502);
     }
 
     #[test]

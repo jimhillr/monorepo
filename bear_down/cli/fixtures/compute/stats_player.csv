@@ -1,0 +1,3 @@
+player_id,player_display_name,position,recent_team,season_type,games,completions,attempts,passing_yards,passing_tds,passing_interceptions,carries,rushing_yards,rushing_tds,receptions,targets,receiving_yards,receiving_tds,def_tackles_solo,def_tackle_assists,def_sacks,def_interceptions
+1,Made Up Passer,QB,CHI,REG,16,300,480,3200,22,9,70,400,4,0,0,0,0,0,0,0,0
+2,Made Up Tackler,LB,SF,REG,16,0,0,0,0,0,0,0,0,0,0,0,0,80,40,2.5,1

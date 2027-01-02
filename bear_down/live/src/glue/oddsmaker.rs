@@ -8,7 +8,8 @@
 //! reports for the `Injuries` object ([`injuries`], `src/injuries.rs`).
 //! Then, and after each final it finds in nflverse's games, it asks for the
 //! standings too and keeps them for `GET /api/standings` and `/api/results`
-//! ([`kept`], `src/standings.rs`).
+//! ([`kept`], `src/standings.rs`), and for the Stats and Matchups pages for
+//! `GET /api/stats`, `/api/matchups` and each team's (`src/pages.rs`).
 //!
 //! Behind `ODDS_SEAT`: with the seat `off` (as it ships) the `Scoreboard`
 //! hands nothing off and an alarm does nothing.
@@ -27,6 +28,7 @@ use worker::{
 use super::{fans, headers, now, text, var};
 use crate::odds::{self, CurrentRow};
 use crate::oddsmaker::{self, Answer, Ask, Counts, Handoff, Outcome, Pending, Seat};
+use crate::pages::{self, Section};
 use crate::standings::{self, Tally};
 use crate::time;
 
@@ -107,8 +109,9 @@ pub async fn injuries(env: &Env) -> std::result::Result<String, String> {
     }
 }
 
-/// `GET /api/standings` or `GET /api/results` on the site's own host: what
-/// is kept at the `Oddsmaker`'s `route`, or `204` when nothing is yet.
+/// `GET /api/standings`, `/api/results` or a page of a [`Section`] on the
+/// site's own host: what is kept at the `Oddsmaker`'s `route`, or `204` when
+/// nothing is yet.
 pub async fn kept(req: &Request, env: &Env, route: &str) -> Result<Response> {
     if !fans::on_the_site(req, env)? {
         return text("not found\n", 404, "no-store");
@@ -274,10 +277,15 @@ impl Oddsmaker {
         done
     }
 
-    /// The Container's injuries page, and the standings while it is up.
+    /// The Container's injuries page, and while it is up every other page
+    /// it can bring up to date. nflverse adds the night's stats before its
+    /// injury reports.
     async fn morning(&self) -> std::result::Result<String, String> {
         let page = self.ask("/injuries", "").await;
         self.refresh_standings().await;
+        for section in Section::ALL {
+            self.refresh(section).await;
+        }
         page
     }
 
@@ -307,6 +315,32 @@ impl Oddsmaker {
         self.save(STANDINGS_TALLY, &tally).await
     }
 
+    /// The same for every page of `section`.
+    async fn refresh(&self, section: Section) {
+        let name = section.name();
+        let answer = match self.ask(&format!("/{name}"), "").await {
+            Ok(answer) => pages::check(&answer).map_err(str::to_owned),
+            Err(e) => Err(e),
+        };
+        if let Err(e) = &answer {
+            console_log!("{name}: {e}");
+        }
+        if let Err(e) = self.keep(section, answer.ok().as_ref()).await {
+            console_log!("{name} not kept: {e}");
+        }
+    }
+
+    async fn keep(&self, section: Section, answer: Option<&pages::Answer>) -> Result<()> {
+        if let Some(answer) = answer {
+            for (key, page) in answer.kept(section) {
+                self.save(&key, &page).await?;
+            }
+        }
+        let mut tally: pages::Tally = self.load(&section.tally_key()).await?;
+        tally.asked(answer);
+        self.save(&section.tally_key(), &tally).await
+    }
+
     async fn compute(&self, ask: &Ask) -> std::result::Result<Answer, String> {
         let body = serde_json::to_string(ask).map_err(|e| e.to_string())?;
         let answer = self.ask("/compute", &body).await?;
@@ -330,7 +364,7 @@ impl Oddsmaker {
     }
 
     /// The alarm's turn: one try when a final is pending, and the standings
-    /// once `games.csv` has one.
+    /// and the matchups once `games.csv` has one.
     async fn turn(&self) -> Result<()> {
         let mut counts: Counts = self.load(COUNTS).await?;
         let mut pending = self.pending().await?;
@@ -365,6 +399,9 @@ impl Oddsmaker {
         // Last, so it can't undo the odds or hold up their next try.
         if found {
             self.refresh_standings().await;
+            // nflverse adds a game's stats overnight, so those wait for the
+            // morning.
+            self.refresh(Section::Matchups).await;
         }
         Ok(())
     }
@@ -466,9 +503,9 @@ impl DurableObject for Oddsmaker {
     /// Internal only, reached through the `ODDSMAKER` binding:
     /// `POST /final` with a [`Handoff`] adds its games to the pending set
     /// and sets the first try's alarm when none is set, `GET /tally` reads
-    /// the counts, `GET /standings` and `GET /results` what is kept (404
-    /// when nothing is), and `POST /injuries` answers the Container's
-    /// injuries page. Nothing else.
+    /// the counts, `GET /standings`, `GET /results` and `GET` of a
+    /// [`Section`]'s page what is kept (404 when nothing is), and `POST
+    /// /injuries` answers the Container's injuries page. Nothing else.
     async fn fetch(&self, mut req: Request) -> Result<Response> {
         if req.path() == "/tally" && req.method() == Method::Get {
             let counts: Counts = self.load(COUNTS).await?;
@@ -478,15 +515,17 @@ impl DurableObject for Oddsmaker {
                 "oldest_pending_seconds": pending.oldest(now()),
                 "counts": counts,
                 "standings": self.load::<Tally>(STANDINGS_TALLY).await?,
+                "stats": self.load::<pages::Tally>(&Section::Stats.tally_key()).await?,
+                "matchups": self.load::<pages::Tally>(&Section::Matchups.tally_key()).await?,
             }));
         }
         let kept = match req.path().as_str() {
-            "/standings" => Some(STANDINGS),
-            "/results" => Some(RESULTS),
-            _ => None,
+            "/standings" => Some(STANDINGS.to_owned()),
+            "/results" => Some(RESULTS.to_owned()),
+            path => pages::at(path).map(|(section, team)| section.key(team)),
         };
         if let Some(key) = kept.filter(|_| req.method() == Method::Get) {
-            return match self.state.storage().get::<String>(key).await? {
+            return match self.state.storage().get::<String>(&key).await? {
                 Some(kept) => Response::ok(kept),
                 None => Ok(Response::ok("none kept")?.with_status(404)),
             };

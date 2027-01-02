@@ -379,6 +379,27 @@ own live Worker ([live/src/standings.rs](../live/src/standings.rs)):
 ones were read, how many finals they count and how many asks have failed in
 a row. `ODDS_SEAT = "off"` turns it off with the Container.
 
+#### Stats and matchups
+
+`/stats`, `/matchups` and each team's page under them
+([live/src/pages.rs](../live/src/pages.rs)) refresh the same way, each
+section's 33 pages in one answer:
+
+- `POST /stats` and `POST /matchups` on `bear_down compute serve`
+  ([cli/src/compute/pages.rs](../cli/src/compute/pages.rs)) answer
+  `built_at` and `pages`: `team` (`null` for the section's own page),
+  `title` and `body`. There are none before the season's first stats. When
+  nflverse can't be read the answer is an error, never a page that says so.
+- The `Oddsmaker` asks for both each morning in season, when nflverse has
+  added the night's stats, and for the matchups after each final it finds.
+  The Worker keeps all of a section's pages or none of them.
+- Each page asks for its own, such as `GET /api/stats/CHI`. A played
+  week's stats never ask. While a final can still change Matchups, its
+  pages carry the standings' "Not updated since" note.
+
+`odds_tally.stats` and `odds_tally.matchups` say when the kept ones were
+read and how many asks have failed in a row.
+
 ## The archive
 
 The site also serves past weeks' guides for the archive

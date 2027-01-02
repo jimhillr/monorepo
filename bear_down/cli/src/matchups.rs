@@ -34,7 +34,9 @@ use bear_down_core::names::{self, name};
 use bear_down_core::nav::Place;
 use bear_down_core::{Conference, Outcome, Season, Team};
 
+use crate::chrome::{Content, newer_script};
 use crate::prerender::escape;
+use crate::standings;
 use crate::why::{list, nickname, other_conference, possessive, the};
 
 mod bracket;
@@ -143,14 +145,21 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
             }
         );
     }
+    // Any answers the live Worker has beat none.
+    let newer_than = match &matchups {
+        Matchups::Unavailable => "",
+        _ => &built_at,
+    };
     let site = Path::new(&args.site);
-    std::fs::write(site.join("matchups.html"), league(&matchups))
-        .context("couldn't write matchups.html")?;
     let dir = site.join("matchups");
     std::fs::create_dir_all(&dir).with_context(|| format!("couldn't make {}", dir.display()))?;
-    for abbr in names::ALL {
-        let path = dir.join(format!("{abbr}.html"));
-        std::fs::write(&path, team(&matchups, abbr, &built_at))
+    for (abbr, content) in contents(&matchups, season.as_ref(), &built_at) {
+        let path = abbr.map_or_else(
+            || site.join("matchups.html"),
+            |abbr| dir.join(format!("{abbr}.html")),
+        );
+        let html = shell(abbr, &content, &scripts(abbr, &content, newer_than));
+        std::fs::write(&path, html)
             .with_context(|| format!("couldn't write {}", path.display()))?;
     }
     eprintln!(
@@ -161,8 +170,107 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// `/matchups`: what the pages are, and every team.
+/// What the odds Container answers for these pages (`compute/pages.rs`).
+///
+/// # Errors
+///
+/// When nflverse's games can't be read or ranked: the live Worker then keeps
+/// the pages it has.
+pub fn latest(games: &str, built_at: &str) -> anyhow::Result<Vec<(Option<&'static str>, Content)>> {
+    let schedule = crate::schedule::parse(&crate::read_games(games)?)?;
+    let season = schedule.latest_season().context("games.csv has no games")?;
+    let matchups = Matchups::new(&season);
+    if matches!(matchups, Matchups::Unavailable) {
+        bail!("the season couldn't be ranked");
+    }
+    Ok(contents(&matchups, Some(&season), built_at))
+}
+
+/// What `/matchups` and every `/matchups/<team>` say, as of `built_at`
+/// (RFC 3339 UTC), by team; `None` is `/matchups`. While the answers can
+/// still change, each says when it should have the next final.
+pub fn contents(
+    matchups: &Matchups,
+    season: Option<&Season<'_>>,
+    built_at: &str,
+) -> Vec<(Option<&'static str>, Content)> {
+    let open = !matches!(
+        matchups,
+        Matchups::Unavailable | Matchups::Early { .. } | Matchups::Over
+    );
+    let next = season.filter(|_| open).and_then(|season| {
+        season
+            .games()
+            .iter()
+            .filter(|game| !game.is_played())
+            .min_by_key(|game| (game.gameday, game.gametime))
+    });
+    let behind = next.map_or_else(String::new, |game| {
+        standings::behind_note(game, built_at, "matchups")
+    });
+    let teams = names::ALL
+        .into_iter()
+        .map(|abbr| (Some(abbr), team_content(matchups, abbr, built_at)));
+    std::iter::once((None, league_content(matchups)))
+        .chain(teams)
+        .map(|(abbr, mut content)| {
+            // Under the heading, where the standings have theirs.
+            content.body = content
+                .body
+                .replacen("</h1>\n", &format!("</h1>\n{behind}"), 1);
+            (abbr, content)
+        })
+        .collect()
+}
+
+/// The scripts on `abbr`'s page, or on `/matchups`: one takes newer answers
+/// than `built_at`'s from the live Worker, and one shows the note on a final
+/// that should be here.
+fn scripts(abbr: Option<&str>, content: &Content, built_at: &str) -> String {
+    let stale = if content.body.contains("data-stale-after") {
+        standings::stale_script()
+    } else {
+        String::new()
+    };
+    let from = format!("/api{}", Place::Matchups.href(abbr));
+    stale + &newer_script(&from, built_at)
+}
+
+/// The whole page of `abbr`'s team, or `/matchups`, with `scripts` last.
+fn shell(abbr: Option<&str>, content: &Content, scripts: &str) -> String {
+    let description = abbr.map_or_else(
+        || DESCRIPTION.to_string(),
+        |abbr| {
+            format!(
+                "Which teams the {} can still meet in the playoffs, in which round, and the seeds that get them there.",
+                escape(name(abbr))
+            )
+        },
+    );
+    crate::chrome::page(
+        &Place::Matchups.href(abbr),
+        Some(Place::Matchups),
+        abbr,
+        &content.title,
+        &description,
+        &format!("{}{scripts}", content.body),
+    )
+}
+
+/// `/matchups` as it reads with script off.
+#[cfg(test)]
 pub fn league(matchups: &Matchups) -> String {
+    shell(None, &league_content(matchups), "")
+}
+
+/// `/matchups/<team>` as it reads with script off.
+#[cfg(test)]
+pub fn team(matchups: &Matchups, abbr: &str, built_at: &str) -> String {
+    shell(Some(abbr), &team_content(matchups, abbr, built_at), "")
+}
+
+/// `/matchups`: what the pages are, and every team.
+fn league_content(matchups: &Matchups) -> Content {
     let title = "Playoff matchups";
     let mut body = format!(
         "<h1>{title}</h1>\n<p>Can your team still meet a certain team in the playoffs? Pick your team to see who, in which round, and the seeds that get them there.</p>\n"
@@ -180,7 +288,10 @@ pub fn league(matchups: &Matchups) -> String {
         );
     }
     body += "</ul>\n";
-    crate::chrome::page(PATH, Some(Place::Matchups), None, title, DESCRIPTION, &body)
+    Content {
+        title: title.to_string(),
+        body,
+    }
 }
 
 /// What the pages say while they have no answers; nothing while open.
@@ -199,8 +310,7 @@ fn closed(matchups: &Matchups, ours: Option<&str>) -> String {
 }
 
 /// `/matchups/<team>`: who `abbr`'s team can meet.
-pub fn team(matchups: &Matchups, abbr: &str, built_at: &str) -> String {
-    let full = escape(name(abbr));
+fn team_content(matchups: &Matchups, abbr: &str, built_at: &str) -> Content {
     let nick = escape(names::nickname(abbr));
     let title = format!("Who can the {nick} meet in the playoffs?");
     let mut body = format!("<h1>{title}</h1>\n");
@@ -216,16 +326,7 @@ pub fn team(matchups: &Matchups, abbr: &str, built_at: &str) -> String {
         "<p><a href=\"{}\">Every team's matchups</a></p>",
         bear_down_core::nav::keep_team(PATH, Some(abbr))
     );
-    crate::chrome::page(
-        &Place::Matchups.href(Some(abbr)),
-        Some(Place::Matchups),
-        Some(abbr),
-        &title,
-        &format!(
-            "Which teams the {full} can still meet in the playoffs, in which round, and the seeds that get them there."
-        ),
-        &body,
-    )
+    Content { title, body }
 }
 
 impl Open {
@@ -613,6 +714,9 @@ fn count(number: u64) -> String {
     }
     text
 }
+
+#[cfg(test)]
+mod between_deploys_tests;
 
 #[cfg(test)]
 mod tests;

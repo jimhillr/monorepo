@@ -1103,6 +1103,30 @@ deploy = "cloudflare"
 body_contains = "\"unavailable\":null"
 description = "The deployed stats were read from nflverse this build. On a miss, the build log says why (`bear_down: stats not built`); check the nflverse stats_team release for this season."
 
+[[eval]]
+id = "stats-follow-nflverse-without-a-deploy"
+requirement = "BEAR-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "stats_are_answered_while_a_computation_runs"
+description = "The odds Container answers every stats page from nflverse's files now, so a game's stats show the morning after with no deploy."
+
+[[eval]]
+id = "stats-pages-ask-for-newer"
+requirement = "BEAR-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "the_latest_pages_take_newer_stats_between_deploys"
+description = "The latest stats pages take newer ones from the live Worker."
+
+[[eval]]
+id = "section-refresh-keeps-only-its-pages"
+requirement = "BEAR-021"
+stages = ["ci"]
+kind = "cargo"
+filter = "keeps_only_a_sections_pages"
+description = "The live Worker refuses stats or matchups with a script or outside address in them or a page missing, and keeps the last good ones."
+
 # BEAR-027: Who a team can still meet in the playoffs
 
 [[eval]]
@@ -1111,6 +1135,22 @@ requirement = "BEAR-027"
 stages = ["ci"]
 kind = "cargo"
 filter = "a_team_page_says_who_it_can_meet_and_how"
+
+[[eval]]
+id = "matchups-follow-a-final"
+requirement = "BEAR-027"
+stages = ["ci"]
+kind = "cargo"
+filter = "matchups_are_answered_while_a_computation_runs"
+description = "The odds Container answers every matchups page from nflverse's finals now, so a final needs no deploy to show on them."
+
+[[eval]]
+id = "matchups-say-when-a-final-is-missing"
+requirement = "BEAR-027"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_page_takes_newer_matchups_and_says_when_a_final_is_missing"
+description = "A matchups page takes newer ones from the live Worker and says it is behind once its next final is due."
 
 [[eval]]
 id = "matchups-open-with-four-weeks-left"

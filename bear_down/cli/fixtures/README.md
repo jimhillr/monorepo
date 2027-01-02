@@ -11,3 +11,10 @@
   18's scores and results blanked so the week is still to play, for
   `bear_down compute` (`src/compute/`). Its tests fill in `2025_18_CAR_TB`'s
   real score to stand for nflverse catching up with a final.
+- `compute/stats_team.csv` and `compute/stats_player.csv`: the columns of
+  nflverse's
+  [`stats_team`](https://github.com/nflverse/nflverse-data/releases/tag/stats_team)
+  and
+  [`stats_player`](https://github.com/nflverse/nflverse-data/releases/tag/stats_player)
+  releases (CC-BY-4.0) that `src/stats.rs` reads, for `POST /stats`: the
+  Bears' games of weeks 1 and 17 of 2025, and two made-up players.

@@ -32,3 +32,6 @@ fantasy columns (rule 4).
 
 A player traded during the season counts all their numbers for their
 latest team, as nflverse's season file does.
+
+Only a deploy writes `stats.json`. The pages take newer stats each morning
+in season without one ([how](rooting-json.md#stats-and-matchups)).
