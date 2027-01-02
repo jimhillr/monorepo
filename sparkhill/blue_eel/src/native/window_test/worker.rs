@@ -1,7 +1,7 @@
 //! Blue Eel's own servers on this device: its API Worker and the account
 //! service it asks to delete an account, each under `wrangler dev` (as in
 //! `e2e/manage-worker.ts`), with the pretend tenant in Auth0's place. The
-//! tablet's test uses them too (`../../../tests/android_tablet/servers.rs`).
+//! tablets' tests use them too (`../../../tests/tablet/servers.rs`).
 
 use auth_sdk_token_check::test_identities::TestTenant;
 use serde_json::json;

@@ -1,11 +1,10 @@
 //! What a sign-in needs besides the tablet: a stand-in tenant that plays
-//! Auth0 and Blue Eel's real API Worker, both on this computer. The app is
-//! told where they are in the file Dioxus reads as an app that isn't a
-//! release starts, and `adb` carries its requests here.
+//! Auth0 and Blue Eel's real API Worker, both on this computer. Each test
+//! has its own way to tell the app where they are
+//! (`../../src/native/servers.rs`).
 
 use super::Worked;
 use super::built::said;
-use super::tablet::Tablet;
 use super::worker::{Worker, api};
 use auth_sdk_token_check::test_identities::{Account, TestTenant};
 use serde_json::{Value, json};
@@ -14,15 +13,13 @@ use std::process::Command;
 
 /// Also in `src/learner_session.rs`: the API the app signs in for.
 const AUDIENCE: &str = "https://jimhillr-blue-eel-manage.pages.dev/api";
-/// Where Dioxus looks for what to tell the app.
-const FOLDER: &str = "/data/local/tmp/dx";
 /// An educator, who signs in on the tablet, and a guardian, who doesn't.
 pub const TEACHER: &str = "teacher";
 const PARENT: &str = "parent";
 
 pub struct Servers {
     pub tenant: TestTenant,
-    api: Worker,
+    pub api: Worker,
     home: PathBuf,
 }
 
@@ -80,24 +77,6 @@ impl Servers {
             Some((answer, "200")) => Ok(serde_json::from_str(answer)?),
             _ => Err(format!("{path} {body}: {answer}\n{}", self.api.log()).into()),
         }
-    }
-
-    /// Has the app on `tablet` use these from its next start.
-    pub fn serve(&self, tablet: &Tablet) -> Worked {
-        for address in [self.tenant.issuer(), &self.api.address] {
-            let port = address.trim_end_matches('/').rsplit(':').next();
-            let port = format!("tcp:{}", port.ok_or("no port")?);
-            tablet.adb(&["reverse", &port, &port])?;
-        }
-        tablet.shell(&format!(
-            "mkdir -p {FOLDER} && echo '{}' >{FOLDER}/servers.txt && \
-             echo 'BLUE_EEL_TEST_SERVERS={FOLDER}/servers.txt' >{FOLDER}/.env && \
-             echo 'BLUE_EEL_TEST_TENANT={}' >>{FOLDER}/.env && \
-             chmod 755 {FOLDER} && chmod 644 {FOLDER}/.env {FOLDER}/servers.txt",
-            self.api.address,
-            self.tenant.issuer()
-        ))?;
-        tablet.force_stop()
     }
 
     pub fn log(&self) -> String {

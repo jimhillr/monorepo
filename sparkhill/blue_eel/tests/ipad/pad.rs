@@ -3,6 +3,8 @@
 
 use super::door::Door;
 use super::page::{Hands, PATIENCE, Page};
+use super::screen;
+use super::servers::Servers;
 use super::{APP, Worked, built};
 use core_graphics::event::{CGEvent, CGEventTapLocation, CGEventType, CGMouseButton};
 use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
@@ -15,6 +17,14 @@ use std::time::{Duration, Instant, SystemTime};
 
 /// Between two places of a moving finger.
 const STEP: Duration = Duration::from_millis(16);
+
+/// What the app can reach.
+pub enum Connected<'a> {
+    ToNothing,
+    ToTheRealServers,
+    /// The address of a stand-in for Auth0, and the rest of the servers.
+    To(&'a str, &'a Servers),
+}
 
 pub struct Pad {
     /// The simulator's own ID.
@@ -63,7 +73,7 @@ impl Pad {
     /// Opens Blue Eel and finds its page. A simulator shares the Mac's
     /// connection, so without one the app is sent to a proxy that isn't
     /// there; its page itself may ask no website (`src/native/page.rs`).
-    pub fn open(&self, connected: bool) -> Worked<Page> {
+    pub fn open(&self, connected: Connected<'_>) -> Worked<Page> {
         // One the Mac says is free.
         let port = TcpListener::bind(("127.0.0.1", 0))?.local_addr()?.port();
         let log = log_file();
@@ -74,8 +84,19 @@ impl Pad {
             .arg(format!("--stderr={}", log.display()))
             .args([&self.id, APP])
             .env("SIMCTL_CHILD_BLUE_EEL_DRIVEN_PORT", port.to_string());
-        if !connected {
-            launch.env("SIMCTL_CHILD_HTTPS_PROXY", "http://127.0.0.1:9");
+        match connected {
+            Connected::ToNothing => {
+                launch.env("SIMCTL_CHILD_HTTPS_PROXY", "http://127.0.0.1:9");
+            }
+            Connected::ToTheRealServers => {}
+            Connected::To(tenant, servers) => {
+                // A simulator reads the Mac's files.
+                let file = pictures().join("servers.txt");
+                std::fs::write(&file, &servers.api.address)?;
+                launch
+                    .env("SIMCTL_CHILD_BLUE_EEL_TEST_TENANT", tenant)
+                    .env("SIMCTL_CHILD_BLUE_EEL_TEST_SERVERS", file);
+            }
         }
         built::said(&mut launch)?;
         Ok(Page::new(Door::at(port)?))
@@ -104,20 +125,75 @@ impl Pad {
 
     /// The app's own files with this name, where the Mac keeps them.
     pub fn files_named(&self, name: &str) -> Worked<Vec<PathBuf>> {
+        let mut files = self.files()?;
+        files.retain(|file| file.file_name().is_some_and(|is| is == name));
+        Ok(files)
+    }
+
+    /// The app's own files with `words` in them.
+    pub fn files_with(&self, words: &str) -> Worked<Vec<PathBuf>> {
+        let has = |file: &PathBuf| {
+            std::fs::read(file).is_ok_and(|data| {
+                data.windows(words.len())
+                    .any(|part| part == words.as_bytes())
+            })
+        };
+        Ok(self.files()?.into_iter().filter(has).collect())
+    }
+
+    fn files(&self) -> Worked<Vec<PathBuf>> {
         let home = self.simctl("get_app_container", &[APP, "data"])?;
-        let mut folders = vec![PathBuf::from(home.trim())];
-        let mut found = Vec::new();
-        while let Some(folder) = folders.pop() {
-            for entry in std::fs::read_dir(folder)? {
-                let entry = entry?;
-                if entry.file_type()?.is_dir() {
-                    folders.push(entry.path());
-                } else if entry.file_name() == name {
-                    found.push(entry.path());
-                }
+        files_in(PathBuf::from(home.trim()))
+    }
+
+    /// Where the Mac keeps what people save "On My iPad". Other groups have a
+    /// folder of this name too.
+    pub fn on_my_ipad(&self) -> Worked<PathBuf> {
+        let home = std::env::var("HOME")?;
+        let groups = Path::new(&home)
+            .join("Library/Developer/CoreSimulator/Devices")
+            .join(&self.id)
+            .join("data/Containers/Shared/AppGroup");
+        for group in std::fs::read_dir(groups)? {
+            let group = group?.path();
+            let about = group.join(".com.apple.mobile_container_manager.metadata.plist");
+            let name = built::said(
+                Command::new("plutil")
+                    .args(["-extract", "MCMMetadataIdentifier", "raw"])
+                    .arg(about),
+            );
+            if name.is_ok_and(|name| name.trim() == "group.com.apple.FileProvider.LocalStorage") {
+                return Ok(group.join("File Provider Storage"));
             }
         }
-        Ok(found)
+        Err("the iPad keeps no files yet".into())
+    }
+
+    pub fn saved_files(&self) -> Worked<Vec<PathBuf>> {
+        files_in(self.on_my_ipad()?)
+    }
+
+    /// Touches the first of `names` that iPadOS shows, again and again,
+    /// until `done`: a folder may have to be opened before a file is there.
+    pub fn press_until(&self, names: &[&str], mut done: impl FnMut() -> Worked<bool>) -> Worked {
+        let started = Instant::now();
+        let mut pressed = Vec::new();
+        while !done()? {
+            if started.elapsed() > PATIENCE * 2 {
+                return Err(format!(
+                    "never could press {names:?}, only {pressed:?}. On the screen:\n{}",
+                    screen::everything()
+                )
+                .into());
+            }
+            if let Some(next) = screen::find(names)? {
+                system_events("set frontmost to true")?;
+                self.tap(next.at)?;
+                pressed.push(next.name);
+            }
+            sleep(Duration::from_secs(2));
+        }
+        Ok(())
     }
 
     /// Blue Eel's crashes since the test began, as the Mac wrote them down.
@@ -200,10 +276,28 @@ fn mouse(does: CGEventType, (x, y): (f64, f64)) -> Worked {
 }
 
 /// Has macOS do something to the Simulator, as an accessibility tool would.
-fn system_events(does: &str) -> Worked<String> {
-    let script =
-        format!("tell application \"System Events\" to tell process \"Simulator\" to {does}");
+pub fn system_events(does: &str) -> Worked<String> {
+    let script = format!(
+        "tell application \"System Events\"\ntell process \"Simulator\"\n{does}\nend tell\nend tell"
+    );
     built::said(Command::new("osascript").args(["-e", &script]))
+}
+
+/// Every file in `folder` and the folders in it.
+fn files_in(folder: PathBuf) -> Worked<Vec<PathBuf>> {
+    let mut folders = vec![folder];
+    let mut found = Vec::new();
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(folder)? {
+            let entry = entry?;
+            if entry.file_type()?.is_dir() {
+                folders.push(entry.path());
+            } else {
+                found.push(entry.path());
+            }
+        }
+    }
+    Ok(found)
 }
 
 /// Where the simulator's window is, and its size.

@@ -345,6 +345,8 @@ fn App() -> Element {
             native::app_link::use_returns(&sign_ins);
             native::chosen_files::use_chosen_files();
         }
+        #[cfg(target_os = "ios")]
+        native::ipad_files::use_files();
         #[cfg(feature = "driven")]
         native::driven::use_questions();
         // What a browser does with the page after a sign-in or a sign-out.

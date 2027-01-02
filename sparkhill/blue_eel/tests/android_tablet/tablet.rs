@@ -3,6 +3,7 @@
 use super::built::{android_home, apk, said};
 use super::devtools::DevTools;
 use super::page::{Hands, PATIENCE, Page};
+use super::servers::Servers;
 use super::{APP, Worked};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -274,6 +275,26 @@ impl Tablet {
     pub fn back(&self) -> Worked {
         self.shell("input keyevent KEYCODE_BACK")?;
         Ok(())
+    }
+
+    /// Has the app use `servers` from its next start: told in the file Dioxus
+    /// reads as an app that isn't a release starts, with `adb` carrying its
+    /// requests here.
+    pub fn uses(&self, servers: &Servers) -> Worked {
+        const FOLDER: &str = "/data/local/tmp/dx";
+        let (tenant, api) = (servers.tenant.issuer(), &servers.api.address);
+        for address in [tenant, api] {
+            let port = address.trim_end_matches('/').rsplit(':').next();
+            let port = format!("tcp:{}", port.ok_or("no port")?);
+            self.adb(&["reverse", &port, &port])?;
+        }
+        self.shell(&format!(
+            "mkdir -p {FOLDER} && echo '{api}' >{FOLDER}/servers.txt && \
+             echo 'BLUE_EEL_TEST_SERVERS={FOLDER}/servers.txt' >{FOLDER}/.env && \
+             echo 'BLUE_EEL_TEST_TENANT={tenant}' >>{FOLDER}/.env && \
+             chmod 755 {FOLDER} && chmod 644 {FOLDER}/.env {FOLDER}/servers.txt"
+        ))?;
+        self.force_stop()
     }
 
     pub fn force_stop(&self) -> Worked {

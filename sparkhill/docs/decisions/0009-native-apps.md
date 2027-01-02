@@ -139,8 +139,8 @@ and a platform reason.
 
 | On the website | In the app | Why |
 | --- | --- | --- |
-| Sign-in replaces the page | Sign-in opens the system's own browser, then comes back to the app | The [native sign-in plan](../../../auth_sdk/docs/plans/2026-11-native-sign-in.md): an app must not see the password |
-| Signing out goes to Auth0 and back | The browser is signed out of Auth0 as soon as sign-in finishes, and signing out in the app forgets the token | A session's end must not open a web page in front of a child, and nobody should inherit the sign-in left in the browser |
+| Sign-in replaces the page | Sign-in opens the system's own browser, then comes back to the app; on an iPad, in Apple's own sign-in sheet over the app | The [native sign-in plan](../../../auth_sdk/docs/plans/2026-11-native-sign-in.md): an app must not see the password |
+| Signing out goes to Auth0 and back | The browser is signed out of Auth0 as soon as sign-in finishes (an iPad's sheet forgets it by itself), and signing out in the app forgets the token | A session's end must not open a web page in front of a child, and nobody should inherit the sign-in left in the browser |
 | The page calls the API Worker and sends Ask for help and Send feedback to its own address | The app's Rust code sends the same requests to the same addresses | The window has no web address of its own, and its policy names no website |
 | Settings and progress are in `localStorage` | They are in a file in the app's own folder; the code that decides what is kept is the same | Item 4 |
 | Links out open a tab | They open the system's browser | A window has no tabs |
@@ -148,8 +148,8 @@ and a platform reason.
 | Sign-in, grown-ups' pages, pages whose form sends something and links out open with a press | A grown-up answers a short question first, such as "What is 7 times 8?". It asks again once a learner's page has opened, and keeps no answer. It is not consent | Apple's Kids category (1.3) asks for a parental gate before links out |
 | Back is the browser's | On Android, the Back button closes a grown-up check, opens the page before, or shows the home screen from the first page | Android tablets have the button, and the window has no pages of its own to go back through |
 | A sign-in finishes however long it takes | On Android, one that Android closed the app during says it started somewhere else, and to start again | What finishes a sign-in is only in memory, and is never kept |
-| A file is saved to the browser's downloads | On Android, the tablet's own screen asks where | An app may only write where the person says |
-| Anyone can sign in | On an iPad it doesn't work yet, and says it didn't finish ([to-do](../../issues/native-2-ipad-sign-in.md)). It must before a release | iPadOS doesn't hand the browser's answer to the app yet |
+| A file is saved to the browser's downloads | On a tablet, its own screen asks where | An app may only write where the person says |
+| A photo of a signed form can be taken as it is uploaded | On an iPad the form is chosen from the Files app, which can scan one | Taking it in the app needs a camera permission, and the app asks for none |
 | Installs from the browser, and is always the newest version | Comes from a store or a download, and can be an old version | Item 11 |
 | The Bevy practice screen can be tried | It can't yet | It is a web build on trial with the experts (HUM-Y5EJ) |
 

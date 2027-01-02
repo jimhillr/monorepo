@@ -90,6 +90,9 @@ pub fn settings(app: &Path) -> Worked {
     if settings.keys().any(|key| key.ends_with("UsageDescription")) {
         return wrong("it asks for a permission");
     }
+    if info.get("CFBundleURLTypes").is_some() {
+        return wrong("any app or page could open it");
+    }
     if !app.join("Assets.car").exists() {
         return wrong("it has no icon");
     }

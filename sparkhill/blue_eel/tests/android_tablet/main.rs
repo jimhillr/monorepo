@@ -11,6 +11,7 @@ mod built;
 mod devtools;
 #[path = "../tablet/page.rs"]
 mod page;
+#[path = "../tablet/servers.rs"]
 mod servers;
 mod signed_in;
 mod tablet;
@@ -48,7 +49,7 @@ fn a_learner_uses_it_on_a_tablet() -> Worked {
 fn a_grown_up_signs_in_with_the_tablets_browser() -> Worked {
     let servers = Servers::start()?;
     let tablet = Tablet::with_blue_eel()?;
-    servers.serve(&tablet)?;
+    tablet.uses(&servers)?;
     let used = signed_in::use_it(&tablet, &servers);
     if used.is_err() {
         eprintln!("The Worker:\n{}", servers.log());

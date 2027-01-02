@@ -505,12 +505,22 @@ and `mise.toml`, and in `src/native/ipad.rs`:
   [`design_system`](../../design_system/docs/favicons.md).
 - **Nothing is backed up** (SPRK-006): before each save the app marks its
   folder as one iCloud leaves out. If it can't, it keeps nothing.
-- **`src/native/ipad.rs`** has the crate's only `unsafe` code, the calls to
-  Apple for that mark and for opening links
+- **`src/native/ipad.rs`** and `src/native/ipad/` have the crate's only
+  `unsafe` code, the calls to Apple for that mark, for opening links and for
+  the two below
   ([exception](../../standards/docs/rust.md#approved-unsafe-exceptions)).
-- **Sign-in doesn't work yet**
-  ([native-2-ipad-sign-in](../issues/native-2-ipad-sign-in.md)): the app says
-  that sign-in didn't finish, with the code `not_on_ipad_yet`.
+- **Sign-in** opens Apple's own sheet over the app
+  (`ASWebAuthenticationSession`, `src/native/ipad/sheet.rs`), on the same
+  address as Android's. Only Blue Eel hears the answer, so the app registers
+  no address anyone could open it by. The sheet has cookies of its own and
+  forgets them as it closes, so no browser has to be signed out. Closing it
+  leaves the person where they were.
+- **Files**: iPadOS's own screens ask where to save one and which to choose
+  (`src/native/ipad_files.rs`), so the app needs no permission. The web
+  view's own menu isn't used: for a photo it offers the camera, which would
+  close an app that has no permission for it. Someone with a signed form on
+  paper scans it in the Files app first. What passes through is deleted after
+  a minute.
 
 ```bash
 mise run ipad           # build it for a simulator
@@ -524,12 +534,16 @@ when a pull request changes the iPad's own files, and by hand.
 `tests/ipad/` is the test: with no connection it traces a letter by touch,
 turns the iPad, closes and opens the app and finds the progress again, in a
 folder with the mark. With one, it answers the grown-up check, asks the real
-API about an invitation code nobody has, and opens Safari. It checks the
-settings, the privacy manifest and the icon in the built app, and fails on a
+API about an invitation code nobody has, and opens Safari. Then a grown-up
+closes the sign-in sheet, signs in to a stand-in for Auth0 with Blue Eel's
+real API Worker on the same Mac, saves a copy of their data and sends in a
+signed form. It needs `curl`, `openssl`, `wrangler` and `worker-build` for
+that. It checks the settings, the privacy manifest and the icon in the built app, and fails on a
 crash. It can't share the screen with a second app, which takes a person's
 drag, or rest a palm.
 
-Its touches are the Mac's mouse in the simulator's window. It reads the page
+Its touches are the Mac's mouse in the simulator's window, and it finds
+iPadOS's own buttons by the names the Simulator tells macOS. It reads the page
 through `src/native/driven.rs`, which is only in a build with the `driven`
 feature; the test fails if the release has it. `tests/tablet/page.rs` is what
 the Android and iPad tests share.
