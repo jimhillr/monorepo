@@ -22,8 +22,6 @@ These are differences we intend. The comparer will report them until the
 first real run shows what they look like in the results; then each gets
 its rule above.
 
-- Two payment columns the original never made
-  ([to-do](../issues/payments-has-two-columns-the-original-never-made.md)).
 - Palm sync, sending an order to the company's web site, and FTP are
   left out of the port, so their menu entries and windows are too.
 - Settings are kept in the user's own settings folder, not the Windows

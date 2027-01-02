@@ -29,6 +29,24 @@ pub fn defaults(options: &mut Table, before: i64, answers: &Answers, notes: &mut
     if before < 9 {
         options.set_where_null("Options Paper Type", &text("U"));
     }
+    if before < 13 {
+        options.set_all("Options Baseline Price Update Flag", &text("N"));
+    }
+    if before < 18 {
+        for number in 1..=9 {
+            options.set_all(
+                &format!("Options Points Title{number}"),
+                &text(&format!("Points {number}")),
+            );
+        }
+        for column in [
+            "Options Rep State",
+            "Options Rep Zip",
+            "Options Rep Country",
+        ] {
+            options.set_all(column, &text(""));
+        }
+    }
 }
 
 /// Layout 4 moved the order print choices out of a settings file and

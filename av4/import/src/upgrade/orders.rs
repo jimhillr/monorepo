@@ -1,12 +1,13 @@
 //! What the original did to order rows as layouts went by
 //! (`Gfi_Upgrade_Orders_Table` and `Gs_Set_Defaults_Orders` in
-//! `Av4_Load.bas`).
+//! `Av4_Load.bas`; the steps after layout 13 from release 5.12.8).
 //!
 //! Saved order rows are kept as they are. Nothing here works an order
 //! out again.
 
 use std::collections::BTreeSet;
 
+use crate::report::Note;
 use crate::table::Table;
 use crate::value::Value;
 
@@ -18,6 +19,9 @@ const KEY: [&str; 5] = [
     "Orders Order Number",
     "Orders Sequence Number",
 ];
+
+/// Yes, as Visual Basic kept it.
+const YES: i64 = -1;
 
 /// Leaves out a row whose key an earlier row already has, as the
 /// original's copy did, and numbers the rows that stay from 1 (the
@@ -42,8 +46,9 @@ pub fn copy(orders: &mut Table) -> usize {
     before - orders.rows.len()
 }
 
-/// Applies each step the database's old layout had not had yet.
-pub fn defaults(orders: &mut Table, before: i64) {
+/// Applies each step the database's old layout had not had yet, and
+/// adds what the original told the person.
+pub fn defaults(orders: &mut Table, before: i64, notes: &mut Vec<Note>) {
     if before < 4 {
         dates_from_campaign_year(orders);
     }
@@ -55,6 +60,105 @@ pub fn defaults(orders: &mut Table, before: i64) {
     }
     if before < 12 {
         orders.set_all("Orders Discount Applied", &Value::Money(0));
+    }
+    if before < 13 {
+        delivered_from_payment_mark(orders);
+    }
+    if before < 14 && mark_the_rest_delivered(orders) {
+        notes.push(Note::OrdersMarkedDelivered);
+    }
+    if before < 15 {
+        summary_mark_for_whole_orders(orders);
+    }
+    if before < 16 {
+        clear_notes(orders);
+    }
+    if before < 18 {
+        orders.copy_column("Orders BO Message", "Orders BO Message Original");
+    }
+}
+
+/// Layout 13 moved the delivered mark off the payment: an order row is
+/// delivered where its payment mark was 1 and not where it was 0.
+fn delivered_from_payment_mark(orders: &mut Table) {
+    let (Some(mark), Some(delivered)) = (
+        orders.column("Orders Payment Delivered"),
+        orders.column("Orders Delivered"),
+    ) else {
+        return;
+    };
+    for row in &mut orders.rows {
+        match row[mark].as_int() {
+            Some(1) => row[delivered] = Value::Text("Y".to_owned()),
+            Some(0) => row[delivered] = Value::Text("N".to_owned()),
+            _ => {}
+        }
+    }
+}
+
+/// Layout 14 marked every row still without a Y or an N as delivered.
+/// Returns whether there were any. A database at layout 13 had no such
+/// column yet, so all its rows are.
+fn mark_the_rest_delivered(orders: &mut Table) -> bool {
+    let Some(delivered) = orders.column("Orders Delivered") else {
+        return false;
+    };
+    let mut any = false;
+    for row in &mut orders.rows {
+        let mark = row[delivered].text();
+        if !mark.eq_ignore_ascii_case("Y") && !mark.eq_ignore_ascii_case("N") {
+            row[delivered] = Value::Text("Y".to_owned());
+            any = true;
+        }
+    }
+    any
+}
+
+/// Layout 15 made the "on the order summary" mark the same on every row
+/// of an order: on when any of its item rows had it, off otherwise.
+fn summary_mark_for_whole_orders(orders: &mut Table) {
+    let (Some(flag), Some(printed)) = (
+        orders.column("Orders Internal Flag"),
+        orders.column("Orders Summary Printed"),
+    ) else {
+        return;
+    };
+    let key_columns: Vec<usize> = KEY[..4]
+        .iter()
+        .filter_map(|name| orders.column(name))
+        .collect();
+    let key = |row: &[Value]| -> Vec<i64> {
+        key_columns
+            .iter()
+            .map(|index| row[*index].as_int().unwrap_or(0))
+            .collect()
+    };
+    let marked: BTreeSet<Vec<i64>> = orders
+        .rows
+        .iter()
+        .filter(|row| {
+            row[flag].text().eq_ignore_ascii_case("DETAIL") && row[printed].as_int() == Some(YES)
+        })
+        .map(|row| key(row))
+        .collect();
+    for row in &mut orders.rows {
+        let on = marked.contains(&key(row));
+        row[printed] = Value::Int(if on { YES } else { 0 });
+    }
+}
+
+/// Layout 16 emptied the notes of rows with a special price of 0.
+fn clear_notes(orders: &mut Table) {
+    let (Some(notes), Some(special)) = (
+        orders.column("Orders Notes"),
+        orders.column("Orders Special Price"),
+    ) else {
+        return;
+    };
+    for row in &mut orders.rows {
+        if row[special].as_money() == Some(0) {
+            row[notes] = Value::Text(String::new());
+        }
     }
 }
 
@@ -99,15 +203,7 @@ fn first_of_january(year: i64) -> Option<f64> {
 
 /// Layout 6 added the regular price. Old rows got their unit price.
 fn regular_price_from_unit_price(orders: &mut Table) {
-    let (Some(unit), Some(regular)) = (
-        orders.column("Orders Unit Price"),
-        orders.column("Orders Reg Price"),
-    ) else {
-        return;
-    };
-    for row in &mut orders.rows {
-        row[regular] = row[unit].clone();
-    }
+    orders.copy_column("Orders Unit Price", "Orders Reg Price");
 }
 
 #[cfg(test)]

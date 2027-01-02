@@ -955,15 +955,18 @@ payments go too).
 - Why: A customer's file may have been last opened by an older release.
   5.12.8 changed its data in set ways when it upgraded it, and the port
   has to end up with the same data.
-- Accept: importing a database older than layout 18 marks each order
-  delivered where its payment-delivered mark was set and not delivered
-  where it was clear, and delivered where there was neither; moves every
-  product's stock on hand into an inventory row (catalog number,
-  description, shade, size, last price, quantity) and sets the product's
-  stock on hand to 0; copies each row's back order message into its
-  original back order message; gives every customer gender F, language
-  English and picture "NO Picture"; and gives Options the starting values
-  of AVF-125.
+- Accept: importing a database does each of 5.12.8's steps that belongs
+  to a layout above the file's own. 13: an order is delivered where its
+  payment-delivered mark was set and not delivered where it was clear. 14:
+  an order that still has neither is delivered, which is every order of a
+  layout 13 file, and the person is told. 15: an order counts as printed
+  on the order summary, on all its rows, when any of its items did. 16:
+  every product's stock on hand moves into an inventory row (catalog
+  number, description, shade, size, last price, quantity) and the
+  product's own becomes 0. 17: every customer gets gender F and language
+  English. 18: every customer gets the picture "NO Picture", each row's
+  back order message is copied into its original back order message, and
+  Options gets the starting values of AVF-125.
 
 ## AVF-127: Inventory can be kept, sold from and reported
 

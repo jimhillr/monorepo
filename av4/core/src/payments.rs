@@ -39,10 +39,6 @@ pub struct Payment {
     pub kind: String,
     /// The check's number, if it was a check.
     pub check_number: String,
-    /// The order has been delivered.
-    pub delivered: bool,
-    /// The money has been banked.
-    pub banked: bool,
 }
 
 /// The next payment sequence for a customer in a campaign: one past the
@@ -85,8 +81,8 @@ pub fn record(db: &Connection, key: OrderKey, payment: &Payment) -> Result<i64> 
     db.execute(
         "INSERT INTO payments (
             customer_number, campaign_year, campaign_number, order_number, sequence,
-            amount, date, type, check_number, delivered, banked
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+            amount, date, type, check_number
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             key.customer,
             key.campaign.year,
@@ -97,8 +93,6 @@ pub fn record(db: &Connection, key: OrderKey, payment: &Payment) -> Result<i64> 
             payment.date,
             payment.kind,
             payment.check_number,
-            payment.delivered,
-            payment.banked,
         ],
     )?;
     Ok(sequence)

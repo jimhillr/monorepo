@@ -6,15 +6,14 @@
 //!
 //! To add a later layout: raise [`NEWEST`], add the layout's new
 //! columns to `columns.rs`, and add its step to `upgrade/mod.rs` under
-//! `if before < N`. `issues/import-layouts-14-to-18.md` has the list
-//! for release 5.12.8.
+//! `if before < N`.
 
 use crate::error::Error;
 
 /// The oldest layout the import handles.
 pub const OLDEST: i64 = 2;
-/// The newest layout the import handles: the one v5.8.30 wrote.
-pub const NEWEST: i64 = 13;
+/// The newest layout the import handles: the one release 5.12.8 wrote.
+pub const NEWEST: i64 = 18;
 
 /// What a database says about its layout.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

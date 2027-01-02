@@ -66,6 +66,17 @@ impl Table {
         self.set_where(name, value, Value::is_null);
     }
 
+    /// Copies one column into another, row by row. Does nothing when the
+    /// table lacks either.
+    pub fn copy_column(&mut self, from: &str, to: &str) {
+        let (Some(from), Some(to)) = (self.column(from), self.column(to)) else {
+            return;
+        };
+        for row in &mut self.rows {
+            row[to] = row[from].clone();
+        }
+    }
+
     /// Sets a column to one value in the rows whose current value
     /// passes a test. Does nothing when the table has no such column.
     fn set_where(&mut self, name: &str, value: &Value, test: impl Fn(&Value) -> bool) {

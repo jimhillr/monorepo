@@ -58,7 +58,8 @@ stages = ["ci"]
 kind = "cargo"
 
 # AVF-007: A database from the original can be opened
-# Layouts 2 to 13. Layouts 14 to 18 are issues/import-layouts-14-to-18.md.
+# Layouts 2 to 18. Made-up databases only: no file saved by 5.12.8 was
+# there to try (issues/check-the-port-against-a-5-12-8-database.md).
 
 [[eval]]
 id = "a-database-from-the-original-can-be-opened"
@@ -350,8 +351,8 @@ stages = ["ci"]
 kind = "cargo"
 
 # AVF-055: Saving an order keeps the product list up to date
-# The product list is checked here. The points boxes come with the order
-# entry screen (issues/order-entry-screen.md).
+# The boxes themselves come with the order entry screen
+# (issues/order-entry-screen.md).
 
 [[eval]]
 id = "saving-an-order-keeps-the-product-list-up-to-date"
@@ -446,8 +447,7 @@ stages = ["ci"]
 kind = "cargo"
 
 # AVF-073: A product file can be imported
-# The rules are checked here on products already read from a file.
-# Reading the file itself: issues/read-product-files.md.
+# The screen that asks for the file is issues/remaining-screens.md.
 
 [[eval]]
 id = "a-product-file-can-be-imported"
@@ -523,6 +523,14 @@ kind = "cargo"
 [[eval]]
 id = "options-has-a-title-for-each-points-box-and-the-representatives-state-zip-and-country"
 requirement = "AVF-125"
+stages = ["ci"]
+kind = "cargo"
+
+# AVF-126: An older database is brought to layout 18 the way 5.12.8 did it
+
+[[eval]]
+id = "an-older-database-is-brought-to-layout-18-the-way-5-12-8-did-it"
+requirement = "AVF-126"
 stages = ["ci"]
 kind = "cargo"
 

@@ -9,5 +9,6 @@ workspace = true
 
 [dependencies]
 av4_core = { path = "../core" }
+flate2.workspace = true
 rusqlite.workspace = true
 thiserror.workspace = true

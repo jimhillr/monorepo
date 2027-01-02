@@ -7,8 +7,8 @@
 mod common;
 
 use av4_core::order::{
-    BackOrder, Item, OpenSettings, OrderInput, OrderRules, RowKind, build, change, copy_items,
-    open, save,
+    BackOrder, Item, OpenSettings, OrderInput, OrderRules, RowKind, Screen, build, change,
+    copy_items, open, save,
 };
 use common::{campaign, item, m, new_database, placement};
 use rusqlite::Connection;
@@ -67,6 +67,7 @@ fn avf_124_a_lines_note_and_special_price_come_back_as_typed() {
         &placement(5),
         &order(opened.clone()),
         &rules,
+        &Screen::default(),
     )
     .unwrap();
     assert_eq!(items(&db, 5, again), opened);
@@ -134,7 +135,15 @@ fn avf_124_a_line_keeps_its_first_back_order_message() {
     // stays beside it.
     opened[0].bo_message = "Came with campaign 6".to_owned();
     let rules = OrderRules::default();
-    let again = change(&mut db, number, &placement(5), &order(opened), &rules).unwrap();
+    let again = change(
+        &mut db,
+        number,
+        &placement(5),
+        &order(opened),
+        &rules,
+        &Screen::default(),
+    )
+    .unwrap();
     let reopened = items(&db, 5, again);
     assert_eq!(reopened[0].bo_message, "Came with campaign 6");
     assert_eq!(reopened[0].bo_message_original, first);
@@ -228,6 +237,14 @@ fn avf_130_every_row_of_an_order_says_whether_it_was_delivered() {
 
     place.delivered = false;
     let opened = items(&db, 5, number);
-    change(&mut db, number, &place, &order(opened), &rules).unwrap();
+    change(
+        &mut db,
+        number,
+        &place,
+        &order(opened),
+        &rules,
+        &Screen::default(),
+    )
+    .unwrap();
     assert_eq!(delivered_marks(&db, 5), ["N"]);
 }

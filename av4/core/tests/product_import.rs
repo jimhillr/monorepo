@@ -20,6 +20,8 @@ fn row(number: u16, catalog_number: &str, description: &str, price: &str) -> Fil
     FileProduct {
         product: product(number, catalog_number, description, price),
         reg_price: Some(m(price) + m("2.00")),
+        notes: None,
+        special_price: None,
     }
 }
 

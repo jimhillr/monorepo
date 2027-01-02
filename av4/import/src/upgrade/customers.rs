@@ -56,6 +56,13 @@ pub fn defaults(customers: &mut Table, before: i64) {
     if before < 13 {
         customers.set_all("Customers Delivered", &text("Y"));
     }
+    if before < 17 {
+        customers.set_all("Customers Gender", &text("F"));
+        customers.set_all("Customers Language", &text("English"));
+    }
+    if before < 18 {
+        customers.set_all("Customers Picture URL", &text("NO Picture"));
+    }
 }
 
 /// Business helpers get their invoice detail turned on, everyone else

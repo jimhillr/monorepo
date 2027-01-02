@@ -181,6 +181,7 @@ name = "av4_import"
 version = "6.0.0"
 dependencies = [
  "av4_core",
+ "flate2",
  "rusqlite",
  "thiserror 2.0.24",
 ]

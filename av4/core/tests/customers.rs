@@ -107,8 +107,6 @@ fn avf_022_deleting_a_customer_removes_everything_about_them() {
             date: NOW.to_owned(),
             kind: "Cash".to_owned(),
             check_number: String::new(),
-            delivered: false,
-            banked: false,
         };
         payments::record(&db, key, &payment).unwrap();
         db.execute(

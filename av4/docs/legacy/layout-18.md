@@ -23,6 +23,9 @@ program was not run. Everything here comes from the program file itself
   the same reading is trusted for the new ones.
 - **The layout number.** The program compares a database's number with
   18 before it offers to upgrade.
+- **The upgrade steps.** Each is behind a comparison of that number with
+  the layout the step belongs to. The same reading gives back the
+  5.8.30 source's own numbers for the steps up to 13.
 - **Starting values.** From the statements the upgrade runs
   (`Gs_Set_Defaults_...`), and from what the program gives a new customer
   and a new options row.
@@ -122,34 +125,32 @@ or `Payments Banked` field in either release: the lines that would make
 them are switched off in the 5.8.30 source, and 5.12.8 does not make them
 either. The marks live on the order's rows (`Orders Payment Delivered`,
 `Orders Payment Banked`) and, from layout 18, in `Orders Delivered`.
-`schema.sql` has the two `Payments` columns by mistake:
-[to-do](../../issues/payments-has-two-columns-the-original-never-made.md).
 
 ## What the upgrade to 18 does
 
-5.12.8 upgrades an older database the way 5.8.30 does (it asks, backs
-the file up, then rebuilds each table), with these steps added. An
-importer reading a layout 13 file has to do the same.
+5.12.8 upgrades an older database the way 5.8.30 does: it asks, backs
+the file up, cleans up empty values, rebuilds each table, then runs the
+steps the file has not had. Each step is under a test of the file's
+layout number, so the program itself says which layout brought which
+change. The port's [import](import.md) does the same steps.
 
-- **Delivered marks move to the order.** `Orders Delivered` becomes `Y`
-  where `Orders Payment Delivered` is 1 and `N` where it is 0. Any row
-  still without `Y` or `N` becomes `Y`, and the program says "Due to
-  upgrade requirements some or all delivery flags have been set to
-  DELIVERED."
-- **Stock moves from Products to Inventory.** Every product with
-  `Products Quanity On Hand` above 0 gets an `Inventory` row (catalog
-  number, description, shade, size, last price as the price, quantity on
-  hand as the quantity), and then every product's quantity on hand is
-  set to 0.
-- **The back order message is kept twice.** `Orders BO Message Original`
-  is set to `Orders BO Message`.
-- **Customers** get gender `F`, language `English` and picture
-  `NO Picture`.
-- **Options** get the nine points titles, an empty state, zip and
-  country, and baseline price update `N`.
-- **Products** get empty notes and a special price of 0. **Orders** get
-  empty notes.
-- **Translations** are filled in, and a "Version Data" step follows.
+| A file before layout | Gets |
+| --- | --- |
+| 13 | `Orders Delivered` becomes `Y` where `Orders Payment Delivered` is 1 and `N` where it is 0. Options get baseline price update `N` |
+| 14 | Any order row still without `Y` or `N` becomes `Y`, and if there were any the program says "Due to upgrade requirements some or all delivery flags have been set to DELIVERED." |
+| 15 | `Orders Summary Printed` becomes the same on every row of an order: on when any of its item rows had it on |
+| 16 | Stock moves from Products to Inventory: every product with `Products Quanity On Hand` above 0 gets an `Inventory` row (catalog number, description, shade, size, last price as the price, quantity on hand as the quantity), then every product's quantity on hand is set to 0. Products get empty notes and a special price of 0. Order rows with a special price of 0 get empty notes |
+| 17 | Customers get gender `F` and language `English`. The `Translations` words are filled in |
+| 18 | Customers get picture `NO Picture`. `Orders BO Message Original` is set to `Orders BO Message`. Options get the nine points titles and an empty state, zip and country |
+
+- **A layout 13 file has every order marked delivered.** That is the
+  layout v5.8.30 wrote. The step that reads the older mark is only for
+  files before 13, and a layout 13 file has no `Orders Delivered` yet, so
+  the step after it marks every row `Y`. v5.8.30 itself saved every order
+  as delivered, so little is lost.
+- **Stock moves before the baseline update.** That update is the last
+  thing the upgrade does, so a campaign product with stock gets an
+  inventory row of its own, at its own last price.
 - A database whose number is above 18 is refused: "Your current
   database was created with a later version of AV4." "Please uninstall
   AV4 and Download and Install the current version."
@@ -169,7 +170,6 @@ importer reading a layout 13 file has to do the same.
 - What `Inventory Delete Flag` and `ExeHistory`'s `Comments` hold in
   practice, and whether English rows are ever written to `Translations`
   (the program reads them, but only makes Spanish, French and Custom).
-- Layouts 14 to 17: which release made which change.
 
 A database saved by 5.12.8 would settle the first two:
 [to-do](../../issues/check-the-port-against-a-5-12-8-database.md).

@@ -7,8 +7,8 @@ mod common;
 use av4_core::Money;
 use av4_core::order::{
     BACK_ORDER_CAMPAIGN_MESSAGE, BackOrder, ChangeError, Item, OpenSettings, OrderInput,
-    OrderRules, PrintSequence, Switches, Warning, back_orders_present, build, change, copy_items,
-    delete, first_back_order_campaign, first_copy_campaign, open, order_numbers,
+    OrderRules, PrintSequence, Screen, Switches, Warning, back_orders_present, build, change,
+    copy_items, delete, first_back_order_campaign, first_copy_campaign, open, order_numbers,
     running_total_line, save, warning_line,
 };
 use common::{campaign, item, m, new_database, placement};
@@ -205,7 +205,10 @@ fn avf_053_a_changed_order_is_saved_again_under_the_lowest_unused_number() {
     let changed = order(vec![item("Lotion", 3, "9.99")]);
     let mut place = placement(5);
     place.modified = "2007-03-20T08:00:00".to_owned();
-    assert_eq!(change(&mut db, 2, &place, &changed, &rules).unwrap(), 2);
+    assert_eq!(
+        change(&mut db, 2, &place, &changed, &rules, &Screen::default()).unwrap(),
+        2
+    );
     let opened = open(&db, 1, campaign(5), 2, &settings()).unwrap();
     assert_eq!(opened.items[0].quantity, 3);
     assert_eq!(opened.entered.as_deref(), Some("2007-03-17T10:00:00"));
@@ -214,7 +217,10 @@ fn avf_053_a_changed_order_is_saved_again_under_the_lowest_unused_number() {
     // With order 1 gone, a changed order 2 takes number 1. Its payment
     // stays under number 2.
     assert!(delete(&db, 1, campaign(5), 1).unwrap() > 0);
-    assert_eq!(change(&mut db, 2, &place, &changed, &rules).unwrap(), 1);
+    assert_eq!(
+        change(&mut db, 2, &place, &changed, &rules, &Screen::default()).unwrap(),
+        1
+    );
     assert_eq!(order_numbers(&db, 1, campaign(5)).unwrap(), [1]);
     assert_eq!(
         count(&db, "SELECT COUNT(*) FROM payments WHERE order_number = 2"),
@@ -222,7 +228,10 @@ fn avf_053_a_changed_order_is_saved_again_under_the_lowest_unused_number() {
     );
 
     // A new order (opened as number 0) deletes nothing.
-    assert_eq!(change(&mut db, 0, &place, &changed, &rules).unwrap(), 2);
+    assert_eq!(
+        change(&mut db, 0, &place, &changed, &rules, &Screen::default()).unwrap(),
+        2
+    );
     assert_eq!(order_numbers(&db, 1, campaign(5)).unwrap(), [1, 2]);
 }
 
@@ -238,11 +247,11 @@ fn avf_053_a_changed_order_is_sorted_by_the_print_sequence() {
 
     let mut place = placement(5);
     place.print_sequence = PrintSequence::PageThenCatalogNumber;
-    let number = change(&mut db, 0, &place, &input, &rules).unwrap();
+    let number = change(&mut db, 0, &place, &input, &rules, &Screen::default()).unwrap();
     assert_eq!(products(&db, number), ["Balm", "Soap"]);
 
     place.print_sequence = PrintSequence::Entered;
-    let number = change(&mut db, number, &place, &input, &rules).unwrap();
+    let number = change(&mut db, number, &place, &input, &rules, &Screen::default()).unwrap();
     assert_eq!(products(&db, number), ["Soap", "Balm"]);
 }
 
@@ -304,7 +313,8 @@ fn avf_054_a_save_stops_unless_the_back_order_campaign_is_later() {
     for back in [campaign(5), campaign(4)] {
         let mut place = placement(5);
         place.back_order_campaign = back;
-        let stopped = change(&mut db, number, &place, &input, &rules).unwrap_err();
+        let stopped =
+            change(&mut db, number, &place, &input, &rules, &Screen::default()).unwrap_err();
         assert!(matches!(stopped, ChangeError::BackOrderCampaign));
         assert_eq!(
             stopped.to_string(),
@@ -320,13 +330,19 @@ fn avf_054_a_save_stops_unless_the_back_order_campaign_is_later() {
     let mut place = placement(5);
     place.back_order_campaign = campaign(4);
     let plain = order(vec![item("Lotion", 1, "9.99")]);
-    assert_eq!(change(&mut db, number, &place, &plain, &rules).unwrap(), 1);
+    assert_eq!(
+        change(&mut db, number, &place, &plain, &rules, &Screen::default()).unwrap(),
+        1
+    );
 
     // A later campaign lets the save through, and the back ordered item
     // is added to the order there even though the screen did not ask
     // for processing.
     let place = placement(5);
-    assert_eq!(change(&mut db, 1, &place, &input, &rules).unwrap(), 1);
+    assert_eq!(
+        change(&mut db, 1, &place, &input, &rules, &Screen::default()).unwrap(),
+        1
+    );
     assert_eq!(products(&db, 1), ["Perfume", "Lotion"]);
     let moved = open(&db, 1, campaign(6), 1, &settings()).unwrap();
     assert_eq!(moved.items.len(), 1);

@@ -11,8 +11,8 @@ use common::rows::{Cell, cents, text};
 use common::{count, import, import_with, text as one_text};
 
 #[test]
-fn avf_007_every_layout_from_2_to_13_is_imported() {
-    for layout in 2..=13 {
+fn avf_007_every_layout_from_2_to_18_is_imported() {
+    for layout in 2..=18 {
         let (db, report) = import(&MadeUp::at(layout));
         assert_eq!(report.layout, layout);
         assert_eq!(
@@ -61,7 +61,7 @@ fn avf_007_every_layout_from_2_to_13_is_imported() {
 
 #[test]
 fn avf_007_grand_totals_and_balances_are_the_same_before_and_after() {
-    for layout in 2..=13 {
+    for layout in 2..=18 {
         let (db, report) = import(&MadeUp::at(layout));
         assert_eq!(report.orders_checked, 6);
         assert_eq!(report.customers_checked, 3);
@@ -216,12 +216,10 @@ fn avf_007_layout_13_keeps_its_payments_and_order_rows_as_they_are() {
         4
     );
     assert_eq!(count(&db, "SELECT COUNT(*) FROM helper_percents"), 0);
-    assert!(
-        report
-            .notes
-            .iter()
-            .all(|note| matches!(note, Note::CardDetailsLeftOut(_)))
-    );
+    assert!(report.notes.iter().all(|note| matches!(
+        note,
+        Note::CardDetailsLeftOut(_) | Note::OrdersMarkedDelivered
+    )));
 }
 
 #[test]
@@ -442,11 +440,13 @@ fn avf_007_older_products_get_what_the_upgrade_gave_them() {
 
     // From layout 6 on, a campaign product marked for it brings the
     // baseline up to date: its price, and everything on hand.
-    for layout in [6, 13] {
+    for layout in [6, 13, 16] {
         let (db, report) = import(&MadeUp::at(layout));
         assert_eq!(product(&db, 0, "11111", "reg_price"), 40_000);
         assert_eq!(product(&db, 0, "11111", "last_price"), 40_000);
-        assert_eq!(product(&db, 0, "11111", "quantity_on_hand"), 2);
+        // Layout 16 had moved the stock into Inventory before that.
+        let on_hand = if layout < 16 { 0 } else { 2 };
+        assert_eq!(product(&db, 0, "11111", "quantity_on_hand"), on_hand);
         assert_eq!(product(&db, 2006, "11111", "quantity_on_hand"), 0);
         // A marked product with no baseline gets one.
         assert_eq!(product(&db, 0, "22222", "reg_price"), 45_000);

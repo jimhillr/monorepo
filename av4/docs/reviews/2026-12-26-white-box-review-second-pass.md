@@ -79,7 +79,7 @@ are new and are the first half of the
 - [Main window leftovers](../../issues/main-window-leftovers.md) gained
   four: starting by double-clicking a database, the opening picture, the
   decimal symbol warning, and an empty last-used entry.
-- [Read product files](../../issues/read-product-files.md): what 5.12.8
+- [Read product files](../legacy/products.md#importing-a-product-file): what 5.12.8
   does with a product file from before products had a campaign.
 - [Reports](../../issues/reports.md): the amount on the invoice's row of
   dashes.
@@ -101,7 +101,8 @@ are new and are the first half of the
 
 - An imported database is stamped with the newest layout while its rows
   are those of layout 13
-  ([import layouts 14 to 18](../../issues/import-layouts-14-to-18.md)).
+  ([the import](../legacy/import.md), which has since done the steps to
+  layout 18).
 - The original's database gave duplicate products back in no promised
   order, so which of two is "the second" can differ; and its row numbers
   skip one after a dropped duplicate where version 6's do not. Neither

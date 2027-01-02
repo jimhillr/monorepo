@@ -230,8 +230,6 @@ CREATE TABLE payments (
     deposited TEXT NOT NULL DEFAULT '', -- Payments Deposited (1)
     type TEXT NOT NULL DEFAULT '', -- Payments Type (20)
     check_number TEXT NOT NULL DEFAULT '', -- Payments Check Number (255)
-    delivered INTEGER NOT NULL DEFAULT 0, -- Payments Delivered
-    banked INTEGER NOT NULL DEFAULT 0, -- Payments Banked
     PRIMARY KEY (customer_number, campaign_year, campaign_number, order_number, sequence)
 ) STRICT;
 

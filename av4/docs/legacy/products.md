@@ -136,10 +136,35 @@ keep working.
 Customers, orders (apart from the spelling of catalog numbers) and
 payments are not touched.
 
-The import rules in `av4_core` work on products already read from a
-file. Reading `.AV4PD` and `.ZIP` files uses the reader that
-[importing a legacy database](import.md) has:
-[to-do](../../issues/read-product-files.md).
+The file is read by `av4_import::product_file`, with the reader that
+[importing a legacy database](import.md) has, and the import is one
+database step: if it fails, the catalog is as it was. What the file says
+decides what happens:
+
+| The file | What happens |
+| --- | --- |
+| Its name contains `.ZIP`, in any letter case | It is unpacked. More than one file in it: "This file contains more than 1 zipped file.  Action Cancelled." One that cannot be unpacked is tried as it is |
+| Not a database | "This is not a valid database." |
+| No `Products` table | "The Products table is missing." |
+| No catalog number column, or a campaign year without a campaign number | "Can Not import from an Old Version of an AV4 database." |
+| No campaign year column | The year and campaign typed are used for every row |
+| No regular price, notes or special price column | A product already in the catalog keeps its own |
+| The older Jet 3 file format, or damaged | Refused, as in [the import](import.md#what-it-accepts) |
+
+Differences from the original, on purpose:
+
+- A ZIP is unpacked in memory. The original unpacked it beside the ZIP,
+  asked before overwriting a file there, and deleted it afterwards.
+- A file from before products had campaigns is imported. In the 5.8.30
+  source the query that reads the file names the campaign columns, so it
+  should stop with an error
+  ([to check on the demo](../../issues/check-the-port-against-a-5-12-8-database.md)).
+- A row whose catalog number is empty is left out. The original's import
+  stopped there with an error, half done.
+- A file that unpacks to more than 256 MB is refused.
+
+The questions and messages around the import come with the
+[Utilities screen](../../issues/remaining-screens.md).
 
 ## What the port keeps on purpose
 
@@ -162,6 +187,4 @@ changing any is a to-do for after the port is in use.
 The Products screen (editing the list, copying a campaign's products to
 the next, moving stock) and the Utilities jobs beside the import (price
 updates, shorts, deleting old campaigns) come with
-[the remaining screens](../../issues/remaining-screens.md). Carrying a
-line's lookup marks through a saved order is
-[its own to-do](../../issues/order-lines-keep-their-lookup-marks.md).
+[the remaining screens](../../issues/remaining-screens.md).

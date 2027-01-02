@@ -11,8 +11,8 @@ use common::rows::{Cell, text};
 
 #[test]
 fn avf_006_a_database_from_a_later_version_is_refused() {
-    for layout in [14, 18, 19, 99] {
-        let mut database = MadeUp::at(13);
+    for layout in [19, 99] {
+        let mut database = MadeUp::at(18);
         database.state_layout(Some(layout));
         let error = refused(database.bytes());
         assert!(matches!(error, Error::Newer { found } if found == i64::from(layout)));

@@ -1,7 +1,8 @@
 //! Every column the import carries over: its name in the original's
 //! database, its name in SQLite and what kind of value it holds.
 //!
-//! This follows `av4_core`'s `schema.sql`, column for column. The test
+//! This follows `av4_core`'s `schema.sql` and `layout_18.sql`, column
+//! for column. The test
 //! `every_sqlite_column_has_a_legacy_column` fails when the two drift
 //! apart. The three card columns of Customers are not here on purpose:
 //! see [`CARD_COLUMNS`].
@@ -162,6 +163,9 @@ pub const TABLES: &[TableMap] = &[
             ("Customers Since Date", "since_date", Kind::Date),
             ("Customers Tax Exempt", "tax_exempt", Kind::Text),
             ("Customers Delivered", "delivered", Kind::Text),
+            ("Customers Gender", "gender", Kind::Text),
+            ("Customers Language", "language", Kind::Text),
+            ("Customers Picture URL", "picture_url", Kind::Text),
         ],
     },
     TableMap {
@@ -421,6 +425,23 @@ pub const TABLES: &[TableMap] = &[
                 Kind::Text,
             ),
             ("Options Paper Type", "paper_type", Kind::Text),
+            ("Options Rep State", "rep_state", Kind::Text),
+            ("Options Rep Zip", "rep_zip", Kind::Text),
+            ("Options Rep Country", "rep_country", Kind::Text),
+            ("Options Points Title1", "points_title1", Kind::Text),
+            ("Options Points Title2", "points_title2", Kind::Text),
+            ("Options Points Title3", "points_title3", Kind::Text),
+            ("Options Points Title4", "points_title4", Kind::Text),
+            ("Options Points Title5", "points_title5", Kind::Text),
+            ("Options Points Title6", "points_title6", Kind::Text),
+            ("Options Points Title7", "points_title7", Kind::Text),
+            ("Options Points Title8", "points_title8", Kind::Text),
+            ("Options Points Title9", "points_title9", Kind::Text),
+            (
+                "Options Baseline Price Update Flag",
+                "baseline_price_update_flag",
+                Kind::Text,
+            ),
         ],
     },
     TableMap {
@@ -437,8 +458,6 @@ pub const TABLES: &[TableMap] = &[
             ("Payments Deposited", "deposited", Kind::Text),
             ("Payments Type", "type", Kind::Text),
             ("Payments Check Number", "check_number", Kind::Text),
-            ("Payments Delivered", "delivered", Kind::Int),
-            ("Payments Banked", "banked", Kind::Int),
         ],
     },
     TableMap {
@@ -564,6 +583,14 @@ pub const TABLES: &[TableMap] = &[
             ("Orders Entered Date", "entered_date", Kind::Date),
             ("Orders Modified Date", "modified_date", Kind::Date),
             ("Orders Savings Message", "savings_message", Kind::Text),
+            ("Orders Notes", "notes", Kind::Text),
+            ("Orders Special Price", "special_price", Kind::Money),
+            (
+                "Orders BO Message Original",
+                "bo_message_original",
+                Kind::Text,
+            ),
+            ("Orders Delivered", "delivered", Kind::Text),
         ],
     },
     TableMap {
@@ -589,6 +616,8 @@ pub const TABLES: &[TableMap] = &[
             ("Products Earnings Flag", "earnings_flag", Kind::Text),
             ("Products Delete Flag", "delete_flag", Kind::Int),
             ("Products Baseline Update", "baseline_update", Kind::Text),
+            ("Products Notes", "notes", Kind::Text),
+            ("Products Special Price", "special_price", Kind::Money),
         ],
     },
     TableMap {
@@ -598,6 +627,59 @@ pub const TABLES: &[TableMap] = &[
             ("Totals Campaign Year", "campaign_year", Kind::Int),
             ("Totals Campaign Number", "campaign_number", Kind::Int),
             ("Totals Due", "due", Kind::Money),
+        ],
+    },
+    TableMap {
+        legacy: "Inventory",
+        sqlite: "inventory",
+        columns: &[
+            ("Inventory Catalog Number", "catalog_number", Kind::Text),
+            ("Inventory Description", "description", Kind::Text),
+            (
+                "Inventory Shade Color Fragrance",
+                "shade_color_fragrance",
+                Kind::Text,
+            ),
+            ("Inventory Size", "size", Kind::Text),
+            ("Inventory Notes", "notes", Kind::Text),
+            ("Inventory Category", "category", Kind::Text),
+            ("Inventory Price", "price", Kind::Money),
+            ("Inventory Qty", "qty", Kind::Int),
+            ("Inventory Storage Location", "storage_location", Kind::Text),
+            ("Inventory Sold To Name", "sold_to_name", Kind::Text),
+            ("Inventory Sold To Qty", "sold_to_qty", Kind::Int),
+            (
+                "Inventory Sold To Campaign Year",
+                "sold_to_campaign_year",
+                Kind::Int,
+            ),
+            (
+                "Inventory Sold to Campaign Number",
+                "sold_to_campaign_number",
+                Kind::Int,
+            ),
+            ("Inventory Delete Flag", "delete_flag", Kind::Int),
+        ],
+    },
+    TableMap {
+        legacy: "Translations",
+        sqlite: "translations",
+        columns: &[
+            ("Translations Language", "language", Kind::Text),
+            ("Translations Key", "key", Kind::Int),
+            ("Translations Description", "description", Kind::Text),
+            ("Translations Female", "female", Kind::Text),
+            ("Translations Male", "male", Kind::Text),
+        ],
+    },
+    TableMap {
+        legacy: "ExeHistory",
+        sqlite: "exe_history",
+        columns: &[
+            ("RunDate", "run_date", Kind::Date),
+            ("ExeVersion", "exe_version", Kind::Text),
+            ("DbVersion", "db_version", Kind::Text),
+            ("Comments", "comments", Kind::Text),
         ],
     },
 ];

@@ -32,12 +32,8 @@ fn avf_007_every_mapped_column_is_in_the_new_database() {
 }
 
 #[test]
-fn avf_007_every_column_of_layout_13_is_mapped() {
-    // A later layout adds columns the import does not fill until its
-    // own step is written (issues/import-layouts-14-to-18.md).
-    if av4_core::db::LAYOUT_VERSION != 13 {
-        return;
-    }
+fn avf_007_every_column_of_layout_18_is_mapped() {
+    assert_eq!(av4_core::db::LAYOUT_VERSION, av4_import::layout::NEWEST);
     for map in TABLES {
         let mapped: BTreeSet<String> = map
             .columns

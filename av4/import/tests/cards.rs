@@ -12,7 +12,7 @@ use rusqlite::types::ValueRef;
 
 #[test]
 fn avf_009_card_details_are_left_out_and_the_person_is_told() {
-    for layout in [2, 13] {
+    for layout in [2, 13, 18] {
         let (db, report) = import(&MadeUp::at(layout));
         assert!(report.notes.contains(&Note::CardDetailsLeftOut(2)));
         let message = Note::CardDetailsLeftOut(2).to_string();
@@ -47,7 +47,7 @@ fn avf_009_card_details_are_left_out_and_the_person_is_told() {
 
 #[test]
 fn avf_009_a_database_with_no_card_details_gets_no_message() {
-    let mut database = MadeUp::at(13);
+    let mut database = MadeUp::at(18);
     let customers = database.table("Customers");
     let card_columns: Vec<usize> = (0..customers.columns.len())
         .filter(|index| customers.columns[*index].0.contains(" CC "))

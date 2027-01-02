@@ -212,8 +212,8 @@ pub fn open(
         warnings: Vec::new(),
     };
     let mut statement = db.prepare(&format!(
-        "SELECT {ITEM_COLUMNS}, internal_flag, unit_total, summary_printed, payment_delivered,
-                entered_date, modified_date
+        "SELECT {ITEM_COLUMNS}, internal_flag, unit_total, summary_printed,
+                delivered = 'Y' COLLATE NOCASE, entered_date, modified_date
          FROM orders
          WHERE customer_number = ?1 AND campaign_year = ?2 AND campaign_number = ?3
            AND order_number = ?4

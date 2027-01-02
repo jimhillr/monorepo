@@ -63,5 +63,5 @@ any of them one step at a time. The big steps:
 - **18 (v5.12.8):** inventory, translations, order line notes and special
   prices, the delivered mark on the order: [layout 18](layout-18.md).
 
-The import does the same upgrade for layouts 2 to 13: see
+The import does the same upgrade for layouts 2 to 18: see
 [Importing a database from the original](import.md).

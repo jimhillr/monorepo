@@ -59,6 +59,21 @@ A save always works the same way, for a new order and an opened one:
    campaign, with the order date from the screen. That number can be
    the one just freed, or a lower one.
 
+Two more things happen around it, in `Ms_Save`'s order (AVF-055):
+
+- **Before step 1** the nine points boxes are saved to the customer. So
+  they are saved even when the save then stops at the back order
+  campaign.
+- **After step 3** each grid line, as it was typed, updates the
+  [product list](products.md). A line with a back order flag is skipped.
+
+A grid line remembers a little about how its product was found: whether
+the price came from the baseline catalog, and the price and page before a
+lower price was taken. The product list uses these during the save. The
+original does not keep them with the order: it writes `N` for the
+baseline mark and leaves the other three fields empty, so an opened order
+starts with none. The port does the same.
+
 Payments are kept in their own table under the order number they were
 taken against, so they stay where they were.
 
@@ -104,8 +119,8 @@ tests are `core/tests/order_line_notes.rs`.
 - A grid line holding a note or a special price and nothing else is
   still a blank line and is not saved, which is the v5.8.30 rule for a
   blank line. What 5.12.8 does with such a line is not known.
-- Opening an order still reads the older delivered mark, so a database
-  brought in from an older layout shows what it showed before.
+- Opening an order reads the new mark, which [the import](import.md)
+  fills for a database from an older layout.
 
 Each guess above is on the list to check against a database that
 release 5.12.8 saved
