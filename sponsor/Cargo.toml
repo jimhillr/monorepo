@@ -33,7 +33,7 @@ form_urlencoded = "1"
 # Who a sender is, so /go's limit counts one the same way as every other.
 pay_gate = { path = "../pay/gate" }
 pay_stripe = { path = "../pay/stripe" }
-worker = "0.9"
+worker = "0.10"
 
 [dev-dependencies]
 pollster = "1.0"
