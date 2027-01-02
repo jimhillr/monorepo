@@ -5,8 +5,9 @@ tags: [agent-generated]
 added: 2026-12-31
 ---
 
-Take away what only the retired email check needed, once Infra Apply has deleted its form, two Flows and vault connection. They must stay until then: a plan can't delete what its credential can't read.
+Take the last of the retired email check out of [docs/secrets.toml](../docs/secrets.toml), with the next change that needs an Infra Mint run anyway, so Jim has one run to approve and not two:
 
-- The `read:`, `create:`, `update:` and `delete:` scopes for `forms`, `flows` and `flows_vault_connections` in [docs/secrets.toml](../docs/secrets.toml), [src/scopes.rs](../src/scopes.rs), [scripts/tofu.sh](../scripts/tofu.sh) (with [its test](../tests/tofu_sh.test.sh)) and the [bootstrap runbook](../../standards/docs/runbooks/infra-credentials-environment.md). Infra Mint narrows `infra-read` itself.
-- `auth0_form`, `auth0_flow` and `auth0_flow_vault_connection` in the lists of [src/guard.rs](../src/guard.rs).
-- The `[[retired_app]]` entry in `docs/secrets.toml`, once a run has deleted the application, and the `deleted` dates in [resources.toml](../../standards/resources.toml).
+- `read:forms`, `read:flows` and `read:flows_vault_connections` of `auth0-infra-read`. Infra Mint narrows the app itself.
+- The `[[retired_app]]` entry: Infra Mint 53085577558 deleted the application on 2027-01-01.
+
+The bootstrap app `infra-credentials` keeps the scopes it had for forms and flows, since [scripts/tofu.sh](../scripts/tofu.sh) only adds missing ones. Infra Mint can set that grant to the exact list in the same change.

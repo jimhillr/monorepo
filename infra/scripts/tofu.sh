@@ -39,7 +39,7 @@ CF_API=${CF_API:-https://api.cloudflare.com/client/v4}
 GH_API=${GH_API:-https://api.github.com}
 AUTH0_SCHEME=${AUTH0_SCHEME:-https}
 infra_bin=${INFRA_BIN:-$here/target/debug/infra}
-AUTH0_CREDENTIALS_SCOPES='["read:clients","update:clients","create:clients","delete:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies","read:forms","create:forms","update:forms","delete:forms","read:flows","create:flows","update:flows","delete:flows","read:flows_vault_connections","create:flows_vault_connections","update:flows_vault_connections","delete:flows_vault_connections","read:connections","read:connections_options","update:connections","update:connections_options","read:prompts","update:prompts"]'
+AUTH0_CREDENTIALS_SCOPES='["read:clients","update:clients","create:clients","delete:clients","update:client_keys","read:client_grants","create:client_grants","update:client_grants","read:resource_servers","create:resource_servers","update:resource_servers","read:roles","create:roles","update:roles","read:actions","create:actions","update:actions","read:branding","update:branding","read:custom_domains","create:custom_domains","update:custom_domains","read:tenant_settings","update:tenant_settings","read:guardian_factors","update:guardian_factors","read:mfa_policies","update:mfa_policies","read:connections","read:connections_options","update:connections","update:connections_options","read:prompts","update:prompts"]'
 cf_ephemeral_token_id=""
 cf_cleanup() {
   if [ -n "$cf_ephemeral_token_id" ] && [ -n "${CLOUDFLARE_INFRA_CREDENTIALS_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
@@ -237,9 +237,6 @@ auth0_read_scope() {
     auth0_custom_domain | auth0_custom_domain_default) echo read:custom_domains ;;
     auth0_tenant) echo read:tenant_settings ;;
     auth0_guardian) echo read:guardian_factors ;;
-    auth0_form) echo read:forms ;;
-    auth0_flow) echo read:flows ;;
-    auth0_flow_vault_connection) echo read:flows_vault_connections ;;
     auth0_connection) echo read:connections ;;
     auth0_prompt) echo read:prompts ;;
   esac
