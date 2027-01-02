@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './app';
 import { mainNavLink, pageReady } from './nav';
 
 /**
@@ -22,18 +23,11 @@ test.describe('Authentication in Header', () => {
     const header = page.locator('#header');
     await expect(header).toBeVisible();
 
-    // The button shows while auth loads too (disabled), and after an error.
-    await expect(header.getByRole('button', { name: SIGN_IN })).toBeVisible();
-    // Its tooltip is the account hint, or the sign-in error when Auth0 can't
-    // be reached (see account-phone-header.spec.ts).
-    await expect(header.locator('.ds-account-sign-in[aria-busy="true"]')).toHaveCount(0, {
-      timeout: 15_000,
-    });
-    const error = header.locator('.ds-account-error');
-    const title = (await error.count()) > 0
-      ? ((await error.textContent()) ?? '').trim()
-      : 'One jimhillr account works in every jimhillr app.';
-    await expect(header.locator('.ds-account-sign-in')).toHaveAttribute('title', title);
+    await expect(header.getByRole('button', { name: SIGN_IN })).toBeEnabled();
+    await expect(header.locator('.ds-account-sign-in')).toHaveAttribute(
+      'title',
+      'One jimhillr account works in every jimhillr app.',
+    );
   });
 
   test('should display user-friendly error messages when auth fails', async ({ page }) => {
@@ -91,8 +85,6 @@ test.describe('Authentication in Header', () => {
     ];
     
     for (const path of pages) {
-      // Wait for the header itself, not 'networkidle': the Auth0 discovery
-      // request can keep the network busy past the test timeout on CI.
       await page.goto(path);
 
       // Verify header exists on each page
@@ -138,8 +130,7 @@ test.describe('Authentication in Header', () => {
     expect(hasAuth3).toBeTruthy();
   });
 
-  // The button only turns clickable once Auth0's own script has loaded.
-  test('should have proper styling on login button @network', async ({ page }) => {
+  test('should have proper styling on login button', async ({ page }) => {
     await page.goto('/');
     await pageReady(page);
     
@@ -150,10 +141,6 @@ test.describe('Authentication in Header', () => {
     const isVisible = await loginButton.isVisible().catch(() => false);
     
     if (isVisible) {
-      // While sign-in loads the button is busy and shows a progress cursor.
-      await expect(page.locator('.ds-account-sign-in[aria-busy="true"]')).toHaveCount(0, {
-        timeout: 15_000,
-      });
       // If button is visible, verify it has proper styling
       const buttonStyles = await loginButton.evaluate((el) => {
         const styles = window.getComputedStyle(el);

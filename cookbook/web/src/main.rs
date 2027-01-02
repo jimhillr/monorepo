@@ -2,10 +2,17 @@
 
 mod auth;
 mod components;
+mod content;
 mod curators;
+#[cfg(not(target_arch = "wasm32"))]
+mod files;
+mod first_paint;
+mod index;
 mod phone;
 mod replay;
 mod schedule;
+#[cfg(not(target_arch = "wasm32"))]
+mod site;
 
 use design_system_dioxus::ConsentProvider;
 use dioxus::prelude::*;
@@ -14,13 +21,9 @@ use components::PageHead;
 use replay::{PRIVACY_HREF, PRIVACY_MANIFEST, Replay};
 
 #[cfg(target_arch = "wasm32")]
-use auth::{AUTH0_DOMAIN, CLIENT_ID};
+use auth::Auth;
 #[cfg(target_arch = "wasm32")]
-use auth_sdk::provider::ProviderConfig;
-#[cfg(target_arch = "wasm32")]
-use auth_sdk::redirect::redirect_url_for_origin;
-#[cfg(target_arch = "wasm32")]
-use auth_sdk::web::{WebAuthProvider, fetch_origin_from_browser, fetch_query_from_browser};
+use auth_sdk::web::fetch_query_from_browser;
 
 // The page's own styles. `dx bundle` also links them from `index.html`'s head
 // (static head), as `design_system_dioxus`'s `static-head` feature does for
@@ -77,32 +80,24 @@ const DEFAULT_THEME: &str = "earthy";
 /// `Auth0Urls::origin` for `auth::AUTH0_DOMAIN`.
 const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://us-assets.i.posthog.com; connect-src 'self' https://account.jimhillr.com https://cookbook-manage.jimhillr.com https://us.i.posthog.com https://us-assets.i.posthog.com; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'";
 
+#[cfg(target_arch = "wasm32")]
 fn main() {
     dioxus::launch(App);
 }
 
+/// Built for this machine, the same code writes the site's files
+/// (`site.rs`).
+#[cfg(not(target_arch = "wasm32"))]
+fn main() -> std::process::ExitCode {
+    site::main()
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 #[component]
 fn App() -> Element {
+    // Read now, before the router below rewrites `/?code=...` to `/`.
     #[cfg(target_arch = "wasm32")]
-    {
-        // Read now, before the router below rewrites `/?code=...` to `/`.
-        let query = use_hook(|| fetch_query_from_browser().unwrap_or_default());
-        let auth = use_resource(move || {
-            let query = query.clone();
-            async move {
-                // Always the site root, so it matches Auth0's Allowed Callback
-                // URLs from any page; the header sends the user back after.
-                let redirect_url = fetch_origin_from_browser()
-                    .map(|origin| redirect_url_for_origin(&origin))
-                    .unwrap_or_default();
-                match ProviderConfig::auth0(AUTH0_DOMAIN, CLIENT_ID, redirect_url) {
-                    Ok(config) => WebAuthProvider::with_query(config, &query).await,
-                    Err(error) => Err(error),
-                }
-            }
-        });
-        use_context_provider(|| auth);
-    }
+    use_context_provider(|| Auth::start(&fetch_query_from_browser().unwrap_or_default()));
 
     // Also read now, for the same reason.
     #[cfg(target_arch = "wasm32")]
@@ -157,10 +152,6 @@ fn App() -> Element {
 // dioxus 0.7.10's Routable derive generates code that rustc 1.100 flags as
 // unreachable. The allow has to cover the generated impls, so the enum sits
 // in its own module.
-
-// dioxus 0.7.10's Routable derive generates code that rustc 1.100 flags as
-// unreachable. The allow has to cover the generated impls, so the enum sits
-// in its own module.
 mod route {
     #![allow(unreachable_code)]
     use crate::Canonical;
@@ -208,22 +199,25 @@ use route::Route;
 /// its address here (SUB-006, WEB rules in standards/docs/web.md).
 pub const CANONICAL_ORIGIN: &str = "https://cookbook.jimhillr.com";
 
-/// The canonical URL of a page: the canonical origin and its path.
-fn canonical_url(route: &Route) -> String {
-    format!("{CANONICAL_ORIGIN}{route}")
+/// The canonical URL of a page: the canonical origin and its path. `None`
+/// for the not-found page, which has no address of its own, and the
+/// curators' pages, which search engines are told to leave out.
+fn canonical_url(route: &Route) -> Option<String> {
+    match route {
+        Route::PageNotFound { .. } | Route::Curators {} => None,
+        // The viewer opens at page 1 either way.
+        Route::Book { page: 1 } => canonical_url(&Route::BookStart {}),
+        _ => Some(format!("{CANONICAL_ORIGIN}{route}")),
+    }
 }
 
-/// The layout around every page: its title, and a `rel="canonical"` link,
-/// except the not-found page, which has no address of its own, and the
-/// curators' pages, which search engines are told to leave out.
+/// The layout around every page: its title, description and address, and
+/// taking away the copy that stood in for it.
 #[component]
 fn Canonical() -> Element {
-    let route = use_route::<Route>();
+    use_effect(first_paint::done);
     rsx! {
         PageHead {}
-        if !matches!(route, Route::PageNotFound { .. } | Route::Curators {}) {
-            document::Link { rel: "canonical", href: canonical_url(&route) }
-        }
         Outlet::<Route> {}
     }
 }
@@ -259,13 +253,14 @@ mod tests {
     #[test]
     fn test_canonical_url_is_the_page_on_the_deploy_url() {
         assert_eq!(
-            super::canonical_url(&super::Route::Recipe { day: 200 }),
-            "https://cookbook.jimhillr.com/recipe/200"
+            super::canonical_url(&super::Route::Recipe { day: 200 }).as_deref(),
+            Some("https://cookbook.jimhillr.com/recipe/200")
         );
         assert_eq!(
-            super::canonical_url(&super::Route::Home {}),
-            "https://cookbook.jimhillr.com/"
+            super::canonical_url(&super::Route::Home {}).as_deref(),
+            Some("https://cookbook.jimhillr.com/")
         );
+        assert_eq!(super::canonical_url(&super::Route::Curators {}), None);
         let mise = include_str!("../../cloudflare/mise.toml");
         let deploy = format!("DEPLOY_URL = \"{}\"", super::CANONICAL_ORIGIN);
         assert!(mise.lines().any(|l| l.trim() == deploy), "{deploy}");
@@ -297,10 +292,15 @@ mod tests {
 
     /// The value of `name` in the `/*` rule of `_headers`.
     fn pages_header(name: &str) -> Option<&'static str> {
+        rule_header("/*", name)
+    }
+
+    /// The value of `name` in the rule for `path` of `_headers`.
+    fn rule_header(path: &str, name: &str) -> Option<&'static str> {
         let prefix = format!("{name}:");
         PAGES_HEADERS
             .lines()
-            .skip_while(|line| line.trim() != "/*")
+            .skip_while(|line| line.trim() != path)
             .skip(1)
             .take_while(|line| line.starts_with(char::is_whitespace))
             .find_map(|line| line.trim().strip_prefix(prefix.as_str()))
@@ -333,6 +333,47 @@ mod tests {
             pages_header("Strict-Transport-Security"),
             Some("max-age=31536000; includeSubDomains")
         );
+        assert_eq!(
+            pages_header("Permissions-Policy"),
+            Some("camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+        );
+        assert_eq!(
+            pages_header("Cross-Origin-Opener-Policy"),
+            Some("same-origin")
+        );
+    }
+
+    /// WEB-305: only a file whose name changes with its content may be kept.
+    #[test]
+    fn pages_headers_keep_hashed_files_a_year_and_check_the_rest() {
+        assert_eq!(
+            rule_header("/assets/*", "Cache-Control"),
+            Some("public, max-age=31536000, immutable")
+        );
+        // The fonts folder's names never change, so it gives up the year.
+        let fonts = "/assets/design-system-fonts/*";
+        assert!(PAGES_HEADERS.contains(&format!("{fonts}\n  ! Cache-Control\n")));
+        assert_eq!(
+            rule_header(fonts, "Cache-Control"),
+            Some("public, max-age=86400")
+        );
+        for path in [
+            "/",
+            "/recipe/*",
+            "/plan/*",
+            "/book*",
+            "/privacy",
+            "/theme.js",
+            "/posthog.js",
+        ] {
+            assert_eq!(
+                rule_header(path, "Cache-Control"),
+                Some("public, max-age=0, must-revalidate"),
+                "{path}"
+            );
+        }
+        // Two rules with the header would join their values.
+        assert_eq!(pages_header("Cache-Control"), None);
     }
 
     /// The PostHog loader, served from 'self' (decision 0001).

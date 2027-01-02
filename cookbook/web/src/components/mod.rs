@@ -2,7 +2,7 @@
 
 mod book;
 mod book_keys;
-mod head;
+pub mod head;
 mod header;
 mod home;
 mod markdown;
@@ -12,8 +12,10 @@ mod privacy;
 mod recipe;
 mod sidebar;
 #[cfg(test)]
-mod test_page;
+pub mod test_page;
 
+#[cfg(not(target_arch = "wasm32"))]
+pub use book::book_pages;
 pub use book::{Book, BookStart};
 pub use head::PageHead;
 pub use header::Header;

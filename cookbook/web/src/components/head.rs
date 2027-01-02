@@ -1,16 +1,17 @@
 //! Each page's title and description, so a browser tab, a bookmark and a
 //! search result say which page it is (WEB-101 in `standards/docs/web.md`).
 
-use cookbook_core::RecipeReader;
-use cookbook_data_md::embedded::EmbeddedRecipeStore;
+use cookbook_core::Recipe;
 use dioxus::prelude::*;
 
+use crate::canonical_url;
 use crate::curators;
+use crate::index::Index;
 use crate::route::Route;
 use crate::schedule::get_week_plan;
 
-/// The home page's title and description. `index.html` has the same, for the
-/// moment before the app starts.
+/// The home page's title and description. `index.html` has the same; release
+/// puts each page's own in its file (`site.rs`).
 const HOME: (&str, &str) = (
     "The Engineer's 365 Cookbook",
     "A recipe for every day of the year, and a meal plan with one shopping list for every week.",
@@ -23,9 +24,10 @@ const DESCRIPTION_MAX: usize = 160;
 
 /// A page's title and description.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Words {
-    title: String,
-    description: String,
+pub struct Words {
+    pub title: String,
+    /// `None` for a recipe, whose file says ([`recipe_description`]).
+    pub description: Option<String>,
 }
 
 impl Words {
@@ -38,7 +40,7 @@ impl Words {
             } else {
                 named
             },
-            description: shortened(description),
+            description: Some(shortened(description)),
         }
     }
 }
@@ -56,11 +58,11 @@ fn shortened(text: &str) -> String {
 }
 
 /// The title and description of `route`.
-fn words(route: &Route) -> Words {
+pub fn words(route: &Route) -> Words {
     match route {
         Route::Home {} => Words {
             title: HOME.0.to_string(),
-            description: HOME.1.to_string(),
+            description: Some(HOME.1.to_string()),
         },
         Route::Recipe { day } => recipe_words(*day),
         Route::Plan { week } => plan_words(*week),
@@ -83,13 +85,18 @@ fn not_found_words() -> Words {
 }
 
 fn recipe_words(day: u32) -> Words {
-    let Ok(recipe) = EmbeddedRecipeStore::global().get_by_id(&format!("day-{day}")) else {
-        return not_found_words();
-    };
-    let description = recipe
-        .description
-        .unwrap_or_else(|| format!("How to cook {}.", recipe.title));
-    Words::new(&recipe.title, &description)
+    Index::global()
+        .recipe(day)
+        .map_or_else(not_found_words, |recipe| Words {
+            description: None,
+            ..Words::new(&recipe.title, "")
+        })
+}
+
+/// What a search result says about `recipe`.
+pub fn recipe_description(recipe: &Recipe) -> String {
+    let description = recipe.description.as_deref();
+    description.map_or_else(|| format!("How to cook {}.", recipe.title), shortened)
 }
 
 fn plan_words(week: u32) -> Words {
@@ -113,38 +120,76 @@ fn book_words(page: usize) -> Words {
     )
 }
 
-/// Sets the title and description for the page on screen.
+/// Sets the title, the description and the canonical link for the page on
+/// screen.
 ///
 /// Not `document::Title`: Dioxus sets that through `eval`, which the site's
-/// CSP refuses, so the title would stay as it was. This writes to the page
-/// itself, each time the route changes.
+/// CSP refuses, so the title would stay as it was. Nor `document::Link`,
+/// which would add a second canonical link to the one in the page's file.
+/// This writes to the page itself, each time the route changes.
 #[component]
 pub fn PageHead() -> Element {
-    let words = words(&use_route::<Route>());
-    use_effect(use_reactive!(|words| set_head(&words)));
+    let route = use_route::<Route>();
+    let words = words(&route);
+    let canonical = canonical_url(&route);
+    use_effect(use_reactive!(|(words, canonical)| {
+        set_head(&words.title, canonical.as_deref());
+        if let Some(description) = &words.description {
+            set_description(description);
+        }
+    }));
     rsx! {}
 }
 
 #[cfg(target_arch = "wasm32")]
-fn set_head(words: &Words) {
+fn set_head(title: &str, canonical: Option<&str>) {
     let Some(document) = web_sys::window().and_then(|window| window.document()) else {
         return;
     };
-    document.set_title(&words.title);
+    document.set_title(title);
+
+    // A courtesy to search engines: the page works the same without it.
+    let link = document.query_selector("link[rel=\"canonical\"]");
+    match (link.ok().flatten(), canonical) {
+        (Some(link), Some(href)) => {
+            let _ = link.set_attribute("href", href);
+        }
+        (Some(link), None) => link.remove(),
+        (None, Some(href)) => {
+            if let (Some(head), Ok(link)) = (document.head(), document.create_element("link")) {
+                let _ = link.set_attribute("rel", "canonical");
+                let _ = link.set_attribute("href", href);
+                let _ = head.append_child(&link);
+            }
+        }
+        (None, None) => {}
+    }
+}
+
+/// Sets the page's description.
+#[cfg(target_arch = "wasm32")]
+pub fn set_description(description: &str) {
+    let document = web_sys::window().and_then(|window| window.document());
     // `index.html` always has the tag.
-    if let Ok(Some(meta)) = document.query_selector("meta[name=\"description\"]") {
-        // A courtesy to search engines: the page works the same without it.
-        let _ = meta.set_attribute("content", &words.description);
+    if let Some(Ok(Some(meta))) =
+        document.map(|document| document.query_selector("meta[name=\"description\"]"))
+    {
+        let _ = meta.set_attribute("content", description);
     }
 }
 
 /// Outside a browser there is no page to name.
 #[cfg(not(target_arch = "wasm32"))]
-fn set_head(_words: &Words) {}
+fn set_head(_title: &str, _canonical: Option<&str>) {}
+
+/// Outside a browser there is no page to describe.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn set_description(_description: &str) {}
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cookbook_core::RecipeReader;
 
     #[test]
     fn each_page_is_named_then_the_site() {
@@ -166,7 +211,8 @@ mod tests {
                 Some(title),
                 "{path}"
             );
-            assert!(words.is_some_and(|w| !w.description.is_empty()), "{path}");
+            let described = words.and_then(|w| w.description);
+            assert_eq!(described.is_none(), path == "/recipe/170", "{path}");
         }
     }
 
@@ -174,7 +220,10 @@ mod tests {
     fn every_recipe_has_its_own_title_and_description_of_a_length_search_shows() {
         let mut titles = std::collections::BTreeSet::new();
         for day in 1..=365 {
-            let Words { title, description } = recipe_words(day);
+            let title = recipe_words(day).title;
+            let store = cookbook_data_md::embedded::EmbeddedRecipeStore::global();
+            let description = recipe_description(&store.get_by_id(&format!("day-{day}")).unwrap());
+            assert!(!description.is_empty(), "{title}");
             assert!(title.chars().count() <= TITLE_MAX, "{title}");
             assert!(
                 description.chars().count() <= DESCRIPTION_MAX,
@@ -187,7 +236,7 @@ mod tests {
     #[test]
     fn a_plans_description_names_its_theme() {
         let plan = get_week_plan(48).and_then(|plan| plan.curated_theme().map(str::to_string));
-        let description = plan_words(48).description;
+        let description = plan_words(48).description.unwrap();
         assert!(plan.is_some_and(|theme| description.contains(&theme)));
     }
 

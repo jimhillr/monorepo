@@ -37,6 +37,7 @@ pub mod calendar;
 pub mod credit;
 pub mod duration;
 pub mod markdown;
+pub mod plan_sheet;
 pub mod safety;
 pub mod shopping;
 pub mod start_ahead;

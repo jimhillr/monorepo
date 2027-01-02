@@ -35,6 +35,17 @@ pub const RECIPE_DAYS: u32 = 365;
 /// The number of weekly plans: the most ISO weeks a year can have.
 pub const PLAN_WEEKS: u32 = 53;
 
+/// The days of a plan, in its order.
+pub const WEEKDAYS: [&str; 7] = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+];
+
 /// How many weeks the sidebar offers plans for, starting with this one.
 pub const UPCOMING_PLAN_WEEKS: usize = 4;
 

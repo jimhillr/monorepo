@@ -121,7 +121,7 @@ WEB-3xx and [performance rules](../../../performance/docs/rules.md).
    fetches `account.jimhillr.com/.well-known/openid-configuration`. It
    is a second origin in the first second, for every reader, and the
    account button shows an error when the fetch fails.
-   [web-sign-in-discovery-on-demand.md](../../issues/web-sign-in-discovery-on-demand.md)
+   `web-sign-in-discovery-on-demand` (done)
 4. **No budget is an eval** (todo). `evals.toml` has no size, Lighthouse
    or load eval (PERF-601), which is how the wasm grew 27% unnoticed.
    - The issue asks for a brotli size ratchet now.
@@ -158,15 +158,15 @@ WEB-3xx and [performance rules](../../../performance/docs/rules.md).
 
 ## Already tracked
 
-- [web-move-recipes-out-of-wasm.md](../../issues/web-move-recipes-out-of-wasm.md):
+- `web-move-recipes-out-of-wasm` (done):
   wasm size and LCP. Today 598 KB brotli wasm, LCP 4.9-5.6 s.
-- [web-paint-before-wasm.md](../../issues/web-paint-before-wasm.md):
+- `web-paint-before-wasm` (done):
   FCP 2.7-2.8 s, empty `div#main`.
 - [web-recipe-layout-shift-on-phones.md](../../issues/web-recipe-layout-shift-on-phones.md):
   the sidebar shift, still 0.146 after finding 1's fix.
-- [web-cache-headers.md](../../issues/web-cache-headers.md): `_headers`
+- `web-cache-headers` (done): `_headers`
   still sets no `Cache-Control` (WEB-305, PERF-705).
-- [web-standard-public-recipes.md](../../issues/web-standard-public-recipes.md):
+- `web-standard-public-recipes` (done):
   prerendering.
 - `web-duplicate-page-title` (done)
   and `web-one-h1-and-main-landmark` (done).

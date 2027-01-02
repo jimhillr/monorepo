@@ -12,6 +12,40 @@ use uuid::Uuid;
 pub mod embedded;
 mod parse;
 
+/// The recipe in `content`, the Markdown file of recipe `day` (1-365), as the
+/// site serves it at `/recipe/{day}.md`.
+///
+/// # Errors
+///
+/// When `content` isn't a recipe file, such as a server's own error page.
+pub fn recipe_for_day(content: &str, day: u32) -> RecipeResult<Recipe> {
+    parse::recipe(content, format!("day-{day}"), format!("Day {day} Recipe"))
+}
+
+/// Every recipe in `files`, recipe files one after another, as the site
+/// serves them at `/book.md`. Each keeps its day in its ID (`day-42`). One
+/// that can't be read is left out, with a warning in the log.
+#[must_use]
+pub fn recipes_in(files: &str) -> Vec<Recipe> {
+    let starts: Vec<usize> = files
+        .match_indices("# ")
+        .map(|(at, _)| at)
+        .filter(|&at| at == 0 || files[..at].ends_with('\n'))
+        .collect();
+    let ends = starts.iter().skip(1).copied().chain([files.len()]);
+    starts
+        .iter()
+        .zip(ends)
+        .filter_map(|(&start, end)| {
+            let file = &files[start..end];
+            let day = parse::day(file)?;
+            recipe_for_day(file, day)
+                .inspect_err(|error| tracing::warn!(day, %error, "Skipped recipe"))
+                .ok()
+        })
+        .collect()
+}
+
 /// A markdown-based implementation of RecipeReader and RecipeWriter
 /// that reads and writes recipe data from/to markdown files.
 ///

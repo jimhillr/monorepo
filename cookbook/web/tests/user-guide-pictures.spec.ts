@@ -1,4 +1,5 @@
-import { test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { test } from './app';
 
 /**
  * Takes the pictures in the reader guide (docs/user/README.md) from the

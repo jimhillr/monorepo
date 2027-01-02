@@ -162,3 +162,26 @@ body {
     min-width: 0;
   }
 }
+
+/* A page's words from before the app runs (src/first_paint.rs). While they
+ * are here, the page the app is drawing waits out of sight. */
+#first-paint:not(:empty) ~ #main {
+  display: none;
+}
+
+/* The app opens the menu on a wide window only; the words come with it. */
+@media (max-width: 768px) {
+  #first-paint #sidebar {
+    display: none;
+  }
+
+  #first-paint #content {
+    margin-left: 0;
+  }
+}
+
+/* Where a page's own words will be, while they are on their way. */
+.content-note {
+  min-height: 60vh;
+  color: var(--ds-color-text-muted);
+}

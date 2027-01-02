@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './app';
 import AxeBuilder from '@axe-core/playwright';
 import { pageReady } from './nav';
 import { pretendAuth0 } from './pretend-auth0';

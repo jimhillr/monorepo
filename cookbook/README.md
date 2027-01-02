@@ -141,6 +141,15 @@ further, and the 2026-11-25 deep review measured 3,432,336 bytes after it):
 
 That is 47% smaller (36% gzipped).
 
+On 2027-01-01 the recipes and plans moved out of the wasm into files each page
+fetches ([web/README.md](web/README.md#implementation-details)). As deployed,
+after wasm-opt, brotli compressed:
+
+| Build | Wasm | Wasm, brotli | JavaScript, brotli |
+| --- | --- | --- | --- |
+| With every recipe inside | 2,457,262 | 671,877 | 11,752 |
+| With an index of them | 1,869,342 | 560,206 | 11,818 |
+
 ## Running Tests
 
 To run all tests in the workspace:

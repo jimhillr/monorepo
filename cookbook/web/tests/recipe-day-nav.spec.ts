@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './app';
 
 /**
  * Each recipe links to the dinners the plans put on the day before and the day

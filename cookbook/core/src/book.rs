@@ -7,6 +7,7 @@
 //! the printed book. Placeholder recipes are left out, so the book grows as
 //! real recipes replace them.
 
+use crate::calendar::WEEKDAYS;
 use crate::{Recipe, RecipeStatus, duration, safety, start_ahead};
 
 /// The trim width of a printed page in inches: a standard 7 x 10 inch trim
@@ -99,16 +100,6 @@ impl BookRecipe<'_> {
         parts.join(" · ")
     }
 }
-
-const WEEKDAYS: [&str; 7] = [
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-    "Sunday",
-];
 
 /// One line of the index.
 #[derive(Debug, Clone, PartialEq, Eq)]

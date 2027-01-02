@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './app';
 import { pageReady } from './nav';
 import { readFileSync } from 'fs';
 import { join } from 'path';

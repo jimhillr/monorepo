@@ -37,17 +37,19 @@ pub fn Curators() -> Element {
 #[cfg(target_arch = "wasm32")]
 #[component]
 fn CuratorsPage() -> Element {
-    use auth_sdk::provider::{AuthError, AuthProvider};
-    use auth_sdk::web::WebAuthProvider;
+    use auth_sdk::provider::AuthProvider;
 
-    let auth = use_context::<Resource<Result<WebAuthProvider, AuthError>>>();
+    use crate::auth::{Auth, Stand};
+
+    let auth = use_context::<Auth>();
     // `None` until sign-in has loaded. The token stays in the provider, in
     // memory: a reload signs the curator in again (decision 0044 item 3).
     let access = use_resource(move || async move {
         let signed_in = match &*auth.read() {
-            None => return None,
-            Some(Err(error)) => return Some(Access::Unavailable(error.user_message().into())),
-            Some(Ok(provider)) => provider.access_token().zip(provider.user()),
+            Stand::NotAsked => None,
+            Stand::Finding => return None,
+            Stand::Failed(error) => return Some(Access::Unavailable(error.user_message().into())),
+            Stand::Found(provider) => provider.access_token().zip(provider.user()),
         };
         let Some((token, user)) = signed_in else {
             return Some(Access::SignedOut);
@@ -55,12 +57,7 @@ fn CuratorsPage() -> Element {
         let name = user.name.unwrap_or_default();
         Some(cookbook_manage::ask_server(SERVER, token.secret(), &user.sub, &name).await)
     });
-    let on_sign_in = move |()| {
-        // The provider redirects; an error leaves the page as it is.
-        if let Some(Ok(provider)) = &*auth.read() {
-            let _ = provider.login_to_api(cookbook_manage::AUDIENCE);
-        }
-    };
+    let on_sign_in = move |()| auth.sign_in(Some(cookbook_manage::AUDIENCE));
     let access = access.read().clone().flatten();
     rsx! { CuratorsView { access, on_sign_in } }
 }

@@ -24,7 +24,7 @@ whose issue is gone) and one is effectively done
 COOK-010 and COOK-012 now measure progress toward the book; it can be
 deleted). The other five are still open and still true:
 [cd-evals-cook-003-004](../../issues/cd-evals-cook-003-004.md),
-[live-http-evals-check-rendered-text](../../issues/live-http-evals-check-rendered-text.md)
+`live-http-evals-check-rendered-text` (done)
 (`plan-page-live` still looks for "Week 1 Plan", the raw title of
 `content/week-1.md`, while the page says "Meal Plan for Week 1"),
 [cook-006-this-week-tests](../../issues/cook-006-this-week-tests.md),
@@ -110,7 +110,7 @@ Progress toward the book itself has not moved: 0 of 365 recipes are
 - COOK-003 and COOK-004 in production:
   [cd-evals-cook-003-004](../../issues/cd-evals-cook-003-004.md).
 - `http` evals checking bundle text, not the page:
-  [live-http-evals-check-rendered-text](../../issues/live-http-evals-check-rendered-text.md).
+  `live-http-evals-check-rendered-text` (done).
 - COOK-006's "this week":
   [cook-006-this-week-tests](../../issues/cook-006-this-week-tests.md).
 - Requirement text drift (COOK-001 leap year, COOK-005 "every page",

@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './app';
 import { pageReady } from './nav';
 import { pretendAuth0 } from './pretend-auth0';
 

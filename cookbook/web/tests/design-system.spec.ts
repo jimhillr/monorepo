@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './app';
 import { animationsDone, pageReady } from './nav';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'fs';

@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './app';
 import { pageReady } from './nav';
 
 /**
@@ -19,6 +20,7 @@ test.describe('Account button with Auth0 unreachable', { tag: '@req:COOK-004' },
         await pageReady(page);
 
         const header = page.locator('#header');
+        await header.locator('.ds-account-sign-in').click();
         const error = header.locator('.ds-account-error');
         await expect(error).toHaveCount(1);
         const message = (await error.textContent())?.trim() ?? '';

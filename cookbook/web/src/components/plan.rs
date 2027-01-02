@@ -1,27 +1,28 @@
 //! A week's plan page: the weekly theme (once curated), kitchen staples,
 //! shopping list and recipes by date.
 
-use chrono::{Local, NaiveDate};
+use chrono::NaiveDate;
 use cookbook_core::Plan as WeekPlan;
-use cookbook_core::calendar::{PlanDay, format_recipe_day};
-use cookbook_core::shopping::{ShoppingList, staples_on_hand};
+use cookbook_core::calendar::{PlanDay, WEEKDAYS, format_recipe_day};
+use cookbook_core::plan_sheet::PlanSheet;
 use cookbook_core::start_ahead;
 use design_system_dioxus::{Icon, IconName};
 use dioxus::prelude::*;
 
+use crate::content::{Fetched, NotHere, use_plan_sheet};
 use crate::route::Route;
-use crate::schedule::{get_week_plan, get_week_plan_days, get_week_shopping_list};
+use crate::schedule::{get_week_plan, get_week_plan_days, today};
 
 #[component]
 pub fn Plan(week: u32) -> Element {
     rsx! {
-        PlanOn { week, today: Local::now().date_naive() }
+        PlanOn { week, today: today() }
     }
 }
 
-/// The plan for `week` as it reads on `today`.
+/// The plan for `week` as it reads on `today`, or on any day without one.
 #[component]
-fn PlanOn(week: u32, today: NaiveDate) -> Element {
+fn PlanOn(week: u32, today: Option<NaiveDate>) -> Element {
     if !(1..=53).contains(&week) {
         return rsx! {
             div {
@@ -36,13 +37,8 @@ fn PlanOn(week: u32, today: NaiveDate) -> Element {
     let plan = get_week_plan(week);
     // A generated placeholder theme is left off until a curator sets one.
     let theme = plan.as_ref().and_then(WeekPlan::curated_theme);
-    let plan_staples: &[String] = plan.as_ref().map_or(&[], |p| p.staples.as_slice());
     let recipes = get_week_plan_days(week, today);
     let placeholders = recipes.iter().filter(|d| d.placeholder).count();
-    let shopping_list = get_week_shopping_list(week);
-    // One staples list: the amounts the recipes use, then anything else the
-    // plan assumes. The shopping list then holds only what to buy.
-    let staples = staples_on_hand(plan_staples, &shopping_list.staples);
 
     rsx! {
         div {
@@ -61,11 +57,30 @@ fn PlanOn(week: u32, today: NaiveDate) -> Element {
             // The dinners first: they are what the reader came for, and what
             // the staples and the shopping list are for.
             {render_plan_recipes(&recipes, today)}
-            {render_plan_staples(&staples)}
-            {render_shopping_list(&shopping_list, placeholders, recipes.len())}
+            Shopping { week, placeholders, days: recipes.len() }
 
             Link { to: Route::Home {}, class: "back-link", Icon { name: IconName::ArrowLeft } " Back to Home" }
         }
+    }
+}
+
+/// The week's staples and shopping list, which come as a file: working them
+/// out takes the seven recipes.
+#[component]
+fn Shopping(week: u32, placeholders: usize, days: usize) -> Element {
+    let sheet = use_plan_sheet(week);
+    match &sheet.fetched {
+        Fetched::Ready(sheet) => rsx! {
+            {render_plan_staples(&sheet.staples)}
+            {render_shopping_list(sheet, placeholders, days)}
+        },
+        other => rsx! {
+            NotHere {
+                what: "the shopping list",
+                waiting: *other == Fetched::Waiting,
+                try_again: sheet.try_again,
+            }
+        },
     }
 }
 
@@ -128,7 +143,7 @@ fn render_plan_staples(staples: &[String]) -> Element {
     }
 }
 
-fn render_shopping_list(shopping_list: &ShoppingList, placeholders: usize, days: usize) -> Element {
+fn render_shopping_list(sheet: &PlanSheet, placeholders: usize, days: usize) -> Element {
     let empty = if placeholders >= days && days > 0 {
         "Nothing to buy yet: none of this week's recipes are real yet."
     } else {
@@ -140,10 +155,10 @@ fn render_shopping_list(shopping_list: &ShoppingList, placeholders: usize, days:
             class: "plan-shopping-list",
             h2 { "Shopping List" }
 
-            if shopping_list.items.is_empty() {
+            if sheet.aisles.is_empty() {
                 p { "{empty}" }
             } else {
-                for (aisle, lines) in shopping_list.by_aisle() {
+                for (aisle, lines) in &sheet.aisles {
                     section {
                         class: "shopping-aisle",
                         h3 { "{aisle}" }
@@ -163,7 +178,7 @@ fn render_shopping_list(shopping_list: &ShoppingList, placeholders: usize, days:
     }
 }
 
-fn render_plan_recipes(recipes: &[PlanDay], today: NaiveDate) -> Element {
+fn render_plan_recipes(recipes: &[PlanDay], today: Option<NaiveDate>) -> Element {
     rsx! {
         div {
             class: "plan-recipes",
@@ -174,8 +189,8 @@ fn render_plan_recipes(recipes: &[PlanDay], today: NaiveDate) -> Element {
             } else {
                 ul {
                     class: "recipe-list",
-                    for recipe in recipes {
-                        {render_plan_recipe(recipe, today)}
+                    for (recipe, weekday) in recipes.iter().zip(WEEKDAYS) {
+                        {render_plan_recipe(recipe, weekday, today)}
                     }
                 }
             }
@@ -183,14 +198,15 @@ fn render_plan_recipes(recipes: &[PlanDay], today: NaiveDate) -> Element {
     }
 }
 
-/// One day in the plan's recipe list; `today`'s is marked, and a placeholder
-/// says it isn't real yet.
-fn render_plan_recipe(recipe: &PlanDay, today: NaiveDate) -> Element {
+/// One day in the plan's recipe list, by its date, or by its `weekday`
+/// without one; `today`'s is marked, and a placeholder says it isn't real
+/// yet.
+fn render_plan_recipe(recipe: &PlanDay, weekday: &str, today: Option<NaiveDate>) -> Element {
     let day = recipe.day;
     let when = recipe
         .date
-        .map_or_else(|| format!("Day {day}"), format_recipe_day);
-    let is_today = recipe.date == Some(today);
+        .map_or_else(|| weekday.to_string(), format_recipe_day);
+    let is_today = today.is_some() && recipe.date == today;
     let class = if recipe.placeholder {
         "recipe-item placeholder"
     } else if is_today {
@@ -229,7 +245,7 @@ mod tests {
     /// Week 48 of 2026, seen on Saturday 28 November and the week before.
     fn week_48(day: u32) -> Element {
         let today = NaiveDate::from_ymd_opt(2026, 11, day).unwrap();
-        rsx! { PlanOn { week: 48, today } }
+        rsx! { PlanOn { week: 48, today: Some(today) } }
     }
 
     #[test]
@@ -259,7 +275,7 @@ mod tests {
     fn a_dinner_that_waits_overnight_names_the_night_to_start() {
         let page = test_page::render(|| {
             let today = NaiveDate::from_ymd_opt(2027, 6, 21).unwrap_or_default();
-            rsx! { PlanOn { week: 25, today } }
+            rsx! { PlanOn { week: 25, today: Some(today) } }
         });
         let items: Vec<&str> = page.split("<li class=\"recipe-item").skip(1).collect();
         let starts = |dish: &str| {

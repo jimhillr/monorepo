@@ -6,16 +6,18 @@
 
 use std::sync::OnceLock;
 
+use cookbook_core::Recipe;
 use cookbook_core::book::{Book as BookLayout, BookRecipe, IndexLine, Page};
-use cookbook_core::{PlanReader, Recipe, RecipeReader};
-use cookbook_data_md::embedded::{EmbeddedPlanStore, EmbeddedRecipeStore};
 use design_system_dioxus::{Icon, IconName};
 use dioxus::prelude::*;
 
 use crate::components::MarkdownBlocks;
 use crate::components::book_keys::{page_for_key, use_document_keys};
 use crate::components::home::INTRO_MD;
+use crate::content::{BOOK_PATH, Fetched, NotHere, use_file};
+use crate::first_paint;
 use crate::route::Route;
+use crate::schedule::{get_week_plan, recipe_weekday_in_plan, written_ahead};
 
 /// The book's title, as printed on its title page.
 pub const BOOK_TITLE: &str = "The Engineer's 365 Cookbook";
@@ -31,55 +33,66 @@ struct Placed {
     theme: Option<String>,
 }
 
-/// Every day's recipe with its week, weekday and theme, read once.
-fn placed_recipes() -> &'static [Placed] {
-    static PLACED: OnceLock<Vec<Placed>> = OnceLock::new();
-    PLACED.get_or_init(|| {
-        let recipes = EmbeddedRecipeStore::global();
-        let plans = EmbeddedPlanStore::global();
-        let plans: Vec<_> = (1..=53)
-            .filter_map(|week| plans.get_by_week(week).ok())
-            .collect();
-        (1..=365)
-            .filter_map(|day| {
-                let recipe = recipes.get_by_id(&format!("day-{day}")).ok()?;
-                let slot = plans.iter().find_map(|plan| {
-                    let weekday = plan.recipe_uuids.iter().position(|u| *u == recipe.uuid)?;
-                    Some((plan.week, weekday, plan.curated_theme().map(str::to_string)))
-                });
-                let (week, weekday, theme) = match slot {
-                    Some((week, weekday, theme)) => (Some(week), Some(weekday), theme),
-                    None => (None, None, None),
-                };
-                Some(Placed {
-                    day,
-                    recipe,
-                    week,
-                    weekday,
-                    theme,
-                })
-            })
-            .collect()
-    })
+impl Placed {
+    /// `recipe` where the year's plans put it, or `None` without a day.
+    fn new(recipe: Recipe) -> Option<Self> {
+        let day = recipe.id.strip_prefix("day-")?.parse().ok()?;
+        let (week, weekday) = recipe_weekday_in_plan(day).unzip();
+        let plan = week.and_then(get_week_plan);
+        Some(Self {
+            day,
+            recipe,
+            week,
+            weekday,
+            theme: plan.and_then(|plan| plan.curated_theme().map(str::to_string)),
+        })
+    }
 }
 
-/// The book laid out from the embedded content, once.
-pub fn book() -> &'static BookLayout<'static> {
-    static BOOK: OnceLock<BookLayout<'static>> = OnceLock::new();
-    BOOK.get_or_init(|| {
-        BookLayout::new(
-            placed_recipes()
-                .iter()
-                .map(|p| BookRecipe {
-                    recipe: &p.recipe,
-                    day: p.day,
-                    week: p.week,
-                    weekday: p.weekday,
-                    theme: p.theme.as_deref(),
-                })
-                .collect(),
-        )
-    })
+/// The book, laid out once and kept until the page closes.
+#[derive(Clone, Copy)]
+pub struct LaidOut(&'static BookLayout<'static>);
+
+/// There is only ever one, so none needs reading to compare.
+impl PartialEq for LaidOut {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self.0, other.0)
+    }
+}
+
+static PLACED: OnceLock<Vec<Placed>> = OnceLock::new();
+static BOOK: OnceLock<BookLayout<'static>> = OnceLock::new();
+
+/// The book made of the recipes in `files` ([`BOOK_PATH`]'s text), or
+/// `None` when it holds none.
+fn lay_out(files: &str) -> Option<LaidOut> {
+    let placed = PLACED.get_or_init(|| {
+        cookbook_data_md::recipes_in(files)
+            .into_iter()
+            .filter_map(Placed::new)
+            .collect()
+    });
+    if placed.is_empty() {
+        return None;
+    }
+    let recipes = placed.iter().map(|p| BookRecipe {
+        recipe: &p.recipe,
+        day: p.day,
+        week: p.week,
+        weekday: p.weekday,
+        theme: p.theme.as_deref(),
+    });
+    Some(LaidOut(
+        BOOK.get_or_init(|| BookLayout::new(recipes.collect())),
+    ))
+}
+
+/// How many pages the book has, for writing each one's file.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn book_pages() -> usize {
+    crate::files::at(BOOK_PATH)
+        .and_then(|files| lay_out(&files))
+        .map_or(0, |book| book.0.len())
 }
 
 /// `/book`: the viewer at the title page.
@@ -88,18 +101,48 @@ pub fn BookStart() -> Element {
     rsx! { Book { page: 1 } }
 }
 
-/// `/book/:page`: the viewer at one page.
+/// `/book/:page`: the viewer at one page, once the recipes have arrived.
 #[component]
 pub fn Book(page: usize) -> Element {
-    let book = book();
+    let file = use_file(BOOK_PATH.to_string(), lay_out);
+    // Turning back to the book needs no second wait.
+    let here = BOOK.get().map(LaidOut);
+    match (here, &file.fetched) {
+        (Some(book), _) | (None, &Fetched::Ready(book)) => rsx! { BookPages { book, page } },
+        (None, other) => rsx! {
+            div {
+                class: "book-viewer",
+                nav {
+                    class: "book-toolbar",
+                    "aria-label": "Book pages",
+                    Link { class: "book-back", to: Route::Home {}, Icon { name: IconName::ArrowLeft } " Cookbook" }
+                }
+                main {
+                    NotHere {
+                        what: "the book",
+                        waiting: *other == Fetched::Waiting,
+                        try_again: file.try_again,
+                    }
+                }
+            }
+        },
+    }
+}
+
+#[component]
+fn BookPages(book: LaidOut, page: usize) -> Element {
+    let book = book.0;
     let page = book.clamp_page(page);
     let last = book.len();
     let mut overflows = use_signal(|| false);
     let nav = navigator();
+    // A page written ahead holds the sheet on screen, not the whole book.
+    let whole = !written_ahead();
 
     // Measure the page on screen: a page whose content runs past its bottom
     // edge would be cut off in print, so say so above it.
     use_effect(use_reactive!(|page| {
+        first_paint::done();
         overflows.set(page_overflows(page));
     }));
 
@@ -154,7 +197,7 @@ pub fn Book(page: usize) -> Element {
             }
             main {
                 class: "book-stage",
-                for (i, content) in book.pages().iter().enumerate() {
+                for (i, content) in book.pages().iter().enumerate().filter(|(i, _)| whole || i + 1 == page) {
                     section {
                         key: "{i}",
                         class: if i + 1 == page { "book-sheet is-current" } else { "book-sheet" },
@@ -308,13 +351,24 @@ fn print() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cookbook_core::RecipeStatus;
+
+    fn book() -> &'static BookLayout<'static> {
+        lay_out(&crate::files::at(BOOK_PATH).unwrap()).unwrap().0
+    }
+
+    fn placed_recipes() -> &'static [Placed] {
+        book();
+        PLACED.get().unwrap()
+    }
 
     #[test]
     fn the_book_holds_every_written_recipe_and_no_placeholders() {
         let book = book();
-        let written = placed_recipes()
-            .iter()
-            .filter(|p| p.recipe.status != cookbook_core::RecipeStatus::Placeholder)
+        let written = cookbook_data_md::embedded::recipe_files()
+            .into_iter()
+            .filter_map(|(day, file)| cookbook_data_md::recipe_for_day(file, day).ok())
+            .filter(|recipe| recipe.status != RecipeStatus::Placeholder)
             .count();
         assert_eq!(book.recipe_count(), written);
         assert!(book.recipe_count() > 0, "some real recipes are written");
@@ -347,14 +401,12 @@ mod tests {
     #[test]
     fn written_recipes_have_their_week_from_the_plans() {
         for placed in placed_recipes() {
-            if placed.recipe.status != cookbook_core::RecipeStatus::Placeholder {
-                assert!(
-                    placed.week.is_some(),
-                    "day {} ({}) is in no week's plan",
-                    placed.day,
-                    placed.recipe.title
-                );
-            }
+            assert!(
+                placed.week.is_some(),
+                "day {} ({}) is in no week's plan",
+                placed.day,
+                placed.recipe.title
+            );
         }
     }
 }
