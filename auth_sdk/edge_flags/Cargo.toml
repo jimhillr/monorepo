@@ -30,7 +30,7 @@ rewrite = ["dep:lol_html"]
 # The Worker glue, KV and WebCrypto only build for wasm, so `cargo test`
 # checks the flag, rewrite and Access rules natively without them.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-worker = "0.9"
+worker = "0.10"
 js-sys = "0.3"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
