@@ -77,15 +77,15 @@ behind it. Triage can't fix this one: it asks Jim, with the runbook.
 | Threats: Dependabot | Dependabot's schedule | Dependabot couldn't update a manifest |
 | Free tiers | Daily | a free allowance or Cloudflare's bill is at its limit, or a check couldn't read something or didn't run. The light names it |
 | Secrets in history | Weekly | a commit holds a secret (the light names its rule, file and commit, never the secret: [replace it](security.md#secrets)), or the scan couldn't finish or hasn't run for 2 weeks |
-| Live threats | Weekly | private vulnerability reporting is off, or the live threat check found a deployment that doesn't match its threat model |
-| Threats: public surfaces | Weekly, and within a day of a change on `main` to what is exposed | a public host no threat model claims, a Worker that leaves workers.dev or preview URLs to Cloudflare's open defaults, or a live Worker, Pages domain or Access application the IaC doesn't define (the light names the first few), or the check couldn't read something or didn't run |
+| Resource sweep | Weekly | something live that nothing claims, a keep past its review date, or something retired that is still live. The run's summary names it |
+| Threats: public surfaces | Weekly, and within a day of a change on `main` to what is exposed | a public host no threat model claims, a Worker that leaves workers.dev or preview URLs to Cloudflare's open defaults, or a live Worker, Pages domain or Access application the IaC doesn't define, or a live site that doesn't answer as its threat model says (the light names the first few), or the check couldn't read something or didn't run |
 
 ### Infrastructure
 
 | Area | Runs | Red means |
 | --- | --- | --- |
 | Infra apply | Push to `main` | a plan guard (IAC-001 to IAC-006) failed, or the plan or apply failed |
-| Infra drift | Weekly | a live setting differs from OpenTofu state (the light names it), a stack couldn't be checked, or No report: it hasn't run for 2 weeks, so look at the [job runner](../../operate/docs/runbooks/infra-drift.md), not at the settings |
+| Infra drift | Weekly | a live setting differs from OpenTofu state or private vulnerability reporting is off (the light names it), a stack couldn't be checked, or No report: it hasn't run for 2 weeks, so look at the [job runner](../../operate/docs/runbooks/infra-drift.md), not at the settings |
 | Infra mint | Quarterly, after Jim approves | a rotation run failed, so a minted password or token may be past its rotation date |
 | Temporary resources | Daily | the cleanup couldn't read or delete something, so old deployments pile up (the light says what), or it didn't run |
 | Retired resources | Weekly | something due to be deleted is still live, or branches of closed PRs pile up. The run's summary names it |
@@ -144,7 +144,7 @@ names the workflow or the failing check, or an issue file in `issues/` or
 | Needs a person: an expired or missing secret or token, a dashboard or account setting, billing, a credential change, a GitHub ruleset or environment | Add an `issues/human/` file with its runbook in `standards/docs/runbooks/` (AGENTS.md "Every human task has a runbook") in a PR, unless one exists, and list it under "Needs a human" in the report. |
 | Infra drift | Never apply to make it go away. Compare with `infra/` and git history: if `main` already describes the wanted state, it is a hand change to undo, so file a human issue; if the live change was intended, open a PR that updates the `infra` stack to match and label it `needs-human`. |
 | A free-tier budget reached | Stop what uses it if automation caused it, never raise a limit or turn on a paid plan, and report it under "Needs a human". |
-| The live threat check failed | Download the run's `threat-live` artifact (`gh run download <id> -n threat-live`). Commit each issue file in its `issues/` (an unclaimed Pages project or Worker) to `infra/issues/` in one PR, unless a file about it exists. For any other finding (Access, a token check, headers) add a `kind: fix` issue file to the project's `issues/`, or fix it in the one fix PR. Never delete a Cloudflare project yourself. |
+| Threats: public surfaces names a live site | A `mismatches` entry in the light: a site that doesn't answer as its threat model says (Access, a token check, headers, security.txt). Add a `kind: fix` issue file to the project's `issues/`, or fix it in the one fix PR ([Live check](security.md#live-check)). Never delete a Cloudflare project yourself. |
 | A secret found in history | Report it under "Needs a human" at once: the secret must be rotated by a person. Never paste it into a PR, issue or report. |
 | Too big for one PR, or unclear | Add an issue file (`kind: fix`, `priority: priority`, `tags: [agent-generated]`) describing the failure and the run link, in a PR, and report it. |
 

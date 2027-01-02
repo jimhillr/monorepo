@@ -18,9 +18,14 @@ reached only over a service binding.
   so it has a light on pane and no **Run now**. Retired projects, Workers and
   Containers are [still to move](../issues/jobs-retire-resources.md).
 - **Public surfaces:** compares the live account with the code
-  ([rules](../../standards/docs/security.md#public-surfaces)). Its cron
+  ([rules](../../standards/docs/security.md#public-surfaces)), then asks
+  each live site whether it answers as its threat model says
+  ([rules](../../standards/docs/security.md#live-check)): about 60 requests
+  with no credential, as a stranger would make them
+  (`global_fetch_strictly_public` in `wrangler.toml`). Its cron
   fires daily at 14:20 UTC, and it runs when its last report is a week old,
-  couldn't read everything, or was made from other files. `build.rs` builds
+  couldn't read everything, or was made from other files or by an older
+  version of the job. `build.rs` builds
   the files in, so a change to one redeploys this Worker.
 - **By hand:** a bound Worker sends `POST /run/<job>` for a job in
   `STARTABLE` ([`src/run.rs`](src/run.rs)); pane's **Run now** buttons do

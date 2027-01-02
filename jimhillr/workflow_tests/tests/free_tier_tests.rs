@@ -1016,9 +1016,9 @@ fn test_usage_turns_red_when_the_repo_goes_private() {
 }
 
 /// The CI minutes check is daily, off the busy start of the hour; the
-/// security scans stay weekly in their own workflow.
+/// resource sweep stays weekly in their own workflow.
 #[test]
-fn test_ci_minutes_run_daily_and_the_security_scans_weekly() {
+fn test_ci_minutes_run_daily_and_the_resource_sweep_weekly() {
     let read = |name: &str| -> serde_yaml::Value {
         let content = fs::read_to_string(get_workflow_path(name)).expect("read workflow");
         serde_yaml::from_str(&content).expect("parse workflow")
@@ -1027,9 +1027,7 @@ fn test_ci_minutes_run_daily_and_the_security_scans_weekly() {
     assert_eq!(minutes["on"]["schedule"][0]["cron"], "10 7 * * *");
     let security = read("all-security-scans.yml");
     assert_eq!(security["on"]["schedule"][0]["cron"], "0 15 * * 1");
-    for job in ["repo-security", "threat-live"] {
-        assert!(security["jobs"][job].is_mapping(), "{job} runs weekly");
-    }
+    assert!(security["jobs"]["resource-sweep"].is_mapping());
 }
 
 fn run_guard(dir: &Path, path: &str, args: &[&str], envs: &[(&str, &str)]) -> Output {

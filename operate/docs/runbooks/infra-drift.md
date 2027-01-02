@@ -12,7 +12,8 @@ its `infra-drift` step once for each stack in `infra/out/` (auth0,
 cloudflare, github): OpenTofu's refresh-only plan of `main`'s code against
 the live settings, reading only. A setting someone changed by hand is drift.
 What counts is [infra/plan_rules](../../../infra/plan_rules/README.md), the
-same rules Infra Plan uses.
+same rules Infra Plan uses. The `github` stack also asks GitHub whether
+private vulnerability reporting is on, because no OpenTofu resource holds it.
 
 The report is `reports/infra-drift.json` in operate's private bucket, and
 pane's Health page shows it as **Infra drift**:
@@ -21,6 +22,7 @@ pane's Health page shows it as **Infra drift**:
 | --- | --- | --- |
 | Green | No live setting differs | Nothing |
 | Red, "live settings differ" | The light names the resources | Put the change into `infra/src/stacks` by PR, or run Infra Apply to set it back |
+| Red, "private vulnerability reporting is off" | Nobody can report a hole to us privately | Jim turns it back on ([runbook](../../../standards/docs/runbooks/github-code-security.md)) |
 | Red, "couldn't check" | One stack's check broke; the light says why | "isn't set yet" is a missing credential (below); anything else is in the run's log in R2, `runs/<id>/log.txt` |
 | Red, no report | It hasn't run for two weeks | Look at the job runner's self-test and deploy |
 

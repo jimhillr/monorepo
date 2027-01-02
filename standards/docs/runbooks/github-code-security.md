@@ -48,9 +48,9 @@ None.
 
 The page shows each one as enabled, and the Security tab lists Dependabot
 and Secret scanning. The `github-dependabot` settings check covers the
-Dependabot part every 90 days, and the weekly **GitHub security settings**
-job of `all-security-scans.yml` fails if private vulnerability reporting
-is turned off.
+Dependabot part every 90 days, and the weekly
+[infra drift check](../../../operate/docs/runbooks/infra-drift.md) turns its
+light red if private vulnerability reporting is turned off.
 
 ## Undo or rotate
 

@@ -1,21 +1,14 @@
 name: All Security Scans
 
-# Weekly security checks of what is deployed. The scan of the whole git
-# history for secrets (SEC-001) runs on our own job runner
-# (operate/job_runner/README.md).
+# The weekly resource sweep (standards/scripts/resources.sh sweep,
+# standards/docs/resources.md): every live Pages project, Worker, Cron
+# Trigger, D1, KV, Queue, DNS record, branch, release and Actions cache
+# sorted into claimed, kept, retired, temporary or orphan. It only reads.
 #
-# A `repo-security` job fails if private vulnerability reporting is turned
-# off; the `github` infra stack holds the other code security settings.
-#
-# A `threat-live` job compares what is deployed on Cloudflare with the
-# threat models (standards/scripts/threat-live.sh, "Live check" in
-# standards/docs/security.md): unclaimed Pages projects or Workers, sites
-# behind Access that aren't, APIs that answer without a token and public
-# sites missing security headers. It only reads. The same job runs the resource sweep first
-# (standards/scripts/resources.sh sweep, standards/docs/resources.md):
-# every live Pages project, Worker, Cron Trigger, D1, KV, Queue, DNS
-# record, branch, release and Actions cache sorted into claimed, kept,
-# retired, temporary or orphan.
+# The other weekly security checks run on our own job runner (secrets in
+# history, GitHub's settings) and job engine (live sites against their
+# threat models); the sweep follows them
+# (operate/issues/jobs-security-scans.md).
 on:
   schedule:
     # Mondays at 3 PM UTC (7 AM Pacific)
@@ -37,29 +30,8 @@ env:
   WRANGLER_SEND_METRICS: "false"
 
 jobs:
-  # Private vulnerability reporting has no OpenTofu resource, so the
-  # `github` infra stack can't hold it on. Anyone can read it on a public
-  # repo, so this needs no admin token ("GitHub security settings" in
-  # standards/docs/security.md).
-  repo-security:
-    name: GitHub security settings
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - name: Private vulnerability reporting is on
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          enabled=$(gh api "repos/$REPO/private-vulnerability-reporting" --jq .enabled)
-          if [ "$enabled" != "true" ]; then
-            echo "::error::Private vulnerability reporting is off; turn it on (standards/docs/runbooks/github-code-security.md)"
-            exit 1
-          fi
-          echo "Private vulnerability reporting is on." >>"$GITHUB_STEP_SUMMARY"
-
-  threat-live:
-    name: Live threat check
+  resource-sweep:
+    name: Resource sweep
     runs-on: ubuntu-latest
     # The Cloudflare deploy token is a secret of `production` only, which
     # only main may use; deployment: false keeps this read off the
@@ -70,7 +42,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      actions: read        # Actions caches, for the resource sweep
+      actions: read        # Actions caches
       pull-requests: read  # which branches have an open or closed PR
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,24 +61,12 @@ jobs:
           RESOURCES_OUT: ${{ runner.temp }}/resource-sweep
         run: bash standards/scripts/resources.sh sweep
 
-      - name: Deployed sites against their threat models
-        if: ${{ !cancelled() }}
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          THREAT_LIVE_OUT: ${{ runner.temp }}/threat-live
-        run: bash standards/scripts/threat-live.sh
-
-      # The issue files for unclaimed deployments, for PR triage to commit
-      # (standards/docs/repo-health.md); CI never pushes to main.
-      - name: Keep the report and issue files
+      - name: Keep the report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: threat-live
+          name: resource-sweep
           path: |
-            ${{ runner.temp }}/threat-live/report.md
-            ${{ runner.temp }}/threat-live/issues/
             ${{ runner.temp }}/resource-sweep/report.md
             ${{ runner.temp }}/resource-sweep/report.json
             ${{ runner.temp }}/resource-sweep/live.json

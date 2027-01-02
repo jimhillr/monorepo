@@ -82,6 +82,11 @@ pub struct TofuAsk {
     /// The repository's rulesets, for the `github` stack only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rulesets: Option<Vec<Ruleset>>,
+    /// Whether people can report a vulnerability privately, for the `github`
+    /// stack only: the provider has no resource for the setting, so no plan
+    /// shows it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub private_reporting: Option<bool>,
 }
 
 // Hand-written so a credential never reaches a log through `{:?}`.
@@ -92,6 +97,7 @@ impl fmt::Debug for TofuAsk {
             .field("written_at", &self.written_at)
             .field("env", &self.env.keys().collect::<Vec<_>>())
             .field("rulesets", &self.rulesets.as_ref().map(Vec::len))
+            .field("private_reporting", &self.private_reporting)
             .finish()
     }
 }
@@ -117,6 +123,11 @@ impl TofuAsk {
         if self.rulesets.is_some() != (stack == Stack::Github) {
             return Err("the rulesets go with the github stack, and only with it".to_string());
         }
+        if self.private_reporting.is_some() != (stack == Stack::Github) {
+            return Err(
+                "private reporting goes with the github stack, and only with it".to_string(),
+            );
+        }
         Ok(())
     }
 }
@@ -138,6 +149,7 @@ pub(crate) mod tests {
                 .map(|name| (name.to_string(), format!("{name}-value")))
                 .collect(),
             rulesets: (stack == Stack::Github).then(Vec::new),
+            private_reporting: (stack == Stack::Github).then_some(true),
         }
     }
 
@@ -177,13 +189,16 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_missing_state_or_ruleset_list_is_refused() {
+    fn a_missing_state_or_github_setting_is_refused() {
         let mut empty = ask(Stack::Auth0);
         empty.state.clear();
         assert!(empty.check(Stack::Auth0).is_err());
         let mut blind = ask(Stack::Github);
         blind.rulesets = None;
         assert!(blind.check(Stack::Github).is_err());
+        let mut unread = ask(Stack::Github);
+        unread.private_reporting = None;
+        assert!(unread.check(Stack::Github).is_err());
     }
 
     #[test]

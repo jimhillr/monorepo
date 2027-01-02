@@ -77,7 +77,7 @@ flowchart LR
 | Licenses | Job runner, since 2026-12-29 | Its move |
 | Public surfaces | Job engine, since 2026-12-29 | Its move |
 | Old Pages deployments | Job engine, since 2026-12-29 | Nothing: it deletes, so it has a light and no button (decision point 4) |
-| Security scans | GitHub | [Their move](../../../operate/issues/jobs-security-scans.md) |
+| Security scans | Secrets in history and private vulnerability reporting: job runner; live sites: job engine; the resource sweep: GitHub | [Its move](../../../operate/issues/jobs-security-scans.md) |
 | Pull request checks, weekly CI, coverage | GitHub | The [Containers CI seat](../../../forge/issues/private-github-containers-seat.md), which Jim chose to keep off until there is cash flow (2026-12-23) |
 
 ## Amendment 2026-12-27: the lights, and checks still on GitHub

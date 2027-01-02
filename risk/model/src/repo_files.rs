@@ -18,7 +18,7 @@ const INFRA_OUT: &str = "infra/out/";
 /// One file per domain name held.
 const DOMAINS: &str = "infra/docs/domains/";
 /// Resources kept by hand or retired (standards/docs/resources.md).
-const RESOURCES: &str = "standards/resources.toml";
+pub(crate) const RESOURCES: &str = "standards/resources.toml";
 
 /// `OpenTofu` resource types that make a host public or put one behind
 /// Access, with the attribute holding the host.
@@ -40,7 +40,7 @@ pub fn inventory_reads(path: &str) -> bool {
         || path == RESOURCES
 }
 
-fn is_wrangler(path: &str) -> bool {
+pub(crate) fn is_wrangler(path: &str) -> bool {
     path.rsplit('/').next() == Some("wrangler.toml")
 }
 
@@ -111,7 +111,7 @@ pub fn inventory_of(
 }
 
 /// Each project's threat model that parses.
-fn models_in(files: &BTreeMap<String, String>) -> Vec<(String, ThreatFile)> {
+pub(crate) fn models_in(files: &BTreeMap<String, String>) -> Vec<(String, ThreatFile)> {
     let projects: BTreeSet<&str> = files
         .keys()
         .filter(|path| is_model_file(path))

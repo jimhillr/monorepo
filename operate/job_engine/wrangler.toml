@@ -5,6 +5,9 @@
 name = "jimhillr-operate-jobs"
 main = "build/worker/shim.mjs"
 compatibility_date = "2026-11-01"
+# The live check asks our own sites as a stranger would, so its requests go
+# through the front door (Access, the firewall) like anybody's.
+compatibility_flags = ["global_fetch_strictly_public"]
 workers_dev = false
 preview_urls = false
 

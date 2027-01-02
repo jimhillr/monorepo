@@ -124,7 +124,9 @@ The answer, also kept at `runs/<id>/result.json`:
 - **Infra drift.** Every Monday at 15:43 UTC it runs `infra-drift` for each
   stack in `infra/out/` and writes `reports/infra-drift.json`
   ([src/infra_drift.rs](src/infra_drift.rs)): the resources whose live
-  settings differ, by name, and why if a stack couldn't be checked. Pane's
+  settings differ, by name, and why if a stack couldn't be checked. The
+  `github` stack also reads whether private vulnerability reporting is on,
+  which OpenTofu can't hold. Pane's
   Infra drift light reads it
   ([runbook](../docs/runbooks/infra-drift.md)).
 - **Health.** `/livez`, `/readyz`, `/healthz`, `/startupz`, `/infoz` and

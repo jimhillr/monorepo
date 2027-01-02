@@ -403,12 +403,13 @@ Tests: `jimhillr/workflow_tests/tests/free_tier_tests.rs`.
 
 ## all-security-scans.yml
 
-Weekly (Mondays, 7 AM Pacific) or by hand. **GitHub
-security settings** fails if private vulnerability reporting is off.
-**Live threat check** compares what is deployed on Cloudflare with the
-threat models (`standards/scripts/threat-live.sh`). They have their
-own badge. The scan of the whole history for secrets runs on our
-[job runner](../../operate/job_runner/README.md).
+Weekly (Mondays, 7 AM Pacific) or by hand: the **resource sweep**
+([resources.md](../../standards/docs/resources.md#the-weekly-sweep)), with
+its own badge. The other security checks moved to our
+[job runner](../../operate/job_runner/README.md) (secrets in history,
+private vulnerability reporting) and [job engine](../../operate/job_engine/README.md)
+(live sites against their threat models); the sweep
+[follows](../../operate/issues/jobs-security-scans.md).
 
 ## all-codeql.yml
 

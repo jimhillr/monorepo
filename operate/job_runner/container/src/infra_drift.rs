@@ -97,6 +97,14 @@ pub fn run(
     if let Some(live) = &with.rulesets {
         edited(&code, live, &with.written_at, &mut said)?;
     }
+    if with.private_reporting == Some(false) {
+        said.log.push_str(
+            "private vulnerability reporting is off: nobody can report a hole privately\n",
+        );
+        said.exit_code = DRIFTED;
+        said.found
+            .push("private vulnerability reporting is off".to_string());
+    }
     Ok(said)
 }
 

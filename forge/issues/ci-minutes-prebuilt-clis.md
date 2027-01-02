@@ -9,7 +9,7 @@ added: 2026-12-06
 
 These steps still compile a Rust CLI at run time instead of running a prebuilt one (inventory refreshed 2026-12-15; warm-cache cost per run measured on GitHub that day):
 
-- **Read-only jobs:** pull-request-human-review.yml (`chores gate`, 24 s per PR event), mise-projects.yml `envs` (`chores deploy-envs`, 22 s per deploy), push-main.yml `decide` (`chores`, 19 s), standards/scripts/evals.sh in every project job and evals-fire-drill.yml (`evals_cli`, `cost_cli`), threat-live.sh (`risk_cli`), bear-down-gameday.yml (`bear_down_cli`), and cloudflare-worker.toml's `cargo install worker-build` on every Worker deploy.
+- **Read-only jobs:** pull-request-human-review.yml (`chores gate`, 24 s per PR event), mise-projects.yml `envs` (`chores deploy-envs`, 22 s per deploy), push-main.yml `decide` (`chores`, 19 s), standards/scripts/evals.sh in every project job and evals-fire-drill.yml (`evals_cli`, `cost_cli`), bear-down-gameday.yml (`bear_down_cli`), and cloudflare-worker.toml's `cargo install worker-build` on every Worker deploy.
 - **Jobs that hold write keys:** infra-mint.yml (the `infra` CLI, 59 s for "What is due"), push-main.yml's deploy steps and all-retire-resources.yml (`chores`). These stay compiled from main until `forge/ci/tools.lock` exists (forge decision 0006 amendment).
 
 Switch them in the order of [prebuilt-binaries-off-github](prebuilt-binaries-off-github.md): publish `bear_down_cli` and `infra` like the others, then move each read-only call site, then the jobs with write keys ([CI minutes](../docs/research/2026-12-ci-minutes.md)).
