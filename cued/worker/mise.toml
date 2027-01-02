@@ -24,9 +24,12 @@ node = "24"
 "cargo:worker-build" = "0.9.0"
 
 [env]
-# It deploys with no public address, so its database is made and nobody can
-# reach it yet: ../issues/mvp-go-live.md opens it.
+# Until its address has been checked once, its deploys have no live test:
+# ../issues/mvp-go-live.md sets DEPLOY_URL.
 DEPLOY_PRIVATE = "1"
+# The deploy gives it the owner's email, whose account may open the help inbox
+# (src/glue.rs).
+AUTHZ_IN_APP_ADMINS = "1"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker-assets.toml"]

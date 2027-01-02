@@ -7,15 +7,12 @@ they watched, and two people who keep saying "we should watch that".
 
 ## Getting started
 
-1. Open Cued and press **Sign in with jimhillr**. You can make an account
+1. Open [Cued](https://cued.jimhillr.com) and press **Sign in with jimhillr**. You can make an account
    there if you have none.
 2. Read what you agree to, and press **I agree**.
 3. On **Watchlist**, search for a movie or show and press **Add**.
 4. After you watch something, open its page and tick it. **Up next** then
    shows what is left of it.
-
-Cued isn't open to everyone yet. Until it is, only the people building it
-can reach it.
 
 ## How to add a movie or show
 

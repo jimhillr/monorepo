@@ -771,7 +771,7 @@ jobs:
           # mise.toml sets AUTHZ_IN_APP_ADMINS (cloudflare-worker-assets.toml)
           # or names it in WORKER_SECRETS (cloudflare-worker.toml).
           AUTHZ_BOOTSTRAP_ADMIN: >-
-            ${{ contains(fromJSON('["sparkhill/blue_eel_manage_worker", "cookbook/manage_worker", "bear_down/live"]'), matrix.project)
+            ${{ contains(fromJSON('["sparkhill/blue_eel_manage_worker", "cookbook/manage_worker", "bear_down/live", "cued/worker"]'), matrix.project)
             && secrets.AUTHZ_BOOTSTRAP_ADMIN || '' }}
           PROJECT: ${{ matrix.project }}
           DEPLOY_URL: ${{ fromJSON(needs.plan.outputs.deploy_urls)[matrix.project] }}

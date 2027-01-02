@@ -10,10 +10,10 @@ use dioxus::prelude::*;
 #[cfg(any(target_arch = "wasm32", test))]
 pub const AUTH0_DOMAIN: &str = "account.jimhillr.com";
 
-/// Cued's application at Auth0. Not made yet: infra makes it when Cued goes
-/// live and its ID goes here (../../issues/mvp-go-live.md).
+/// Cued's application at Auth0, which infra makes (`cued_client_id`). It is
+/// public: every browser that signs in sends it.
 #[cfg(target_arch = "wasm32")]
-const CLIENT_ID: &str = "cued-has-no-client-yet";
+const CLIENT_ID: &str = "ne7NXeiXnVCQr1uFglP22E5uYCpfQ9rM";
 
 /// The API a token must be for, as the Worker's (both `build.rs` files).
 #[cfg(target_arch = "wasm32")]

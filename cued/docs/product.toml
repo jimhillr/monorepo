@@ -2,7 +2,6 @@
 # mail and look are written down (standards/docs/product-identity.md,
 # standards decision 0055 item 2). A move to another address starts here.
 name = "Cued"
-# Not live yet: issues/mvp-go-live.md makes the address.
 site_host = "cued.jimhillr.com"
 # Cued's mail sits on jimhillr.com until it has its own domain.
 mail_domain = "jimhillr.com"

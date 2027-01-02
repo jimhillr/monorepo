@@ -27,15 +27,20 @@ crons = ["17 * * * *"]
 # PRODUCTS lists the products that take part (src/registry.rs). To add one,
 # add its entry here and its [[services]] binding below in the same change
 # (docs/user/README.md in auth_sdk). Blue Eel's audience and client are
-# AUDIENCE and CLIENT_ID in sparkhill/blue_eel/src/learner_session.rs.
+# AUDIENCE and CLIENT_ID in sparkhill/blue_eel/src/learner_session.rs; Cued's
+# are in cued/web (build.rs and src/session.rs).
 [vars]
 AUTH0_ISSUER = "https://account.jimhillr.com/"
 AUTH0_ACCOUNT_DOMAIN = "dev-jdadpn4pckxevrv5.us.auth0.com"
-PRODUCTS = '[{"name":"blue_eel","binding":"BLUE_EEL","audience":"https://jimhillr-blue-eel-manage.pages.dev/api","clients":["n9xLJ1kQfqMVt7KJknTYv0FfMRf67qfE"]}]'
+PRODUCTS = '[{"name":"blue_eel","binding":"BLUE_EEL","audience":"https://jimhillr-blue-eel-manage.pages.dev/api","clients":["n9xLJ1kQfqMVt7KJknTYv0FfMRf67qfE"]},{"name":"cued","binding":"CUED","audience":"https://cued.jimhillr.com/api","clients":["ne7NXeiXnVCQr1uFglP22E5uYCpfQ9rM"]}]'
 
 [[services]]
 binding = "BLUE_EEL"
 service = "jimhillr-blue-eel-api"
+
+[[services]]
+binding = "CUED"
+service = "jhr-sv-p1-tf0wmm6e"
 
 # The account records: who is being deleted and what each product has done.
 # The deploy finds or creates it within the free D1 budget, writes its ID in
