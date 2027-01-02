@@ -23,8 +23,12 @@
   come first")
 - First case: Bear Down's live scores, `POST /v1/live/first` on
   `api.bear-down.jimhillr.com`
-- Built: `POST /v1/live/first` ([live/README.md](../../../bear_down/live/README.md));
-  left: [first-score-timed-live](../../../bear_down/issues/first-score-timed-live.md)
+- Built: `POST /v1/live/first` ([live/README.md](../../../bear_down/live/README.md)),
+  live since 2026-12-30 ([PR 2411](https://github.com/jimhillr/monorepo/pull/2411))
+- Measured: on the live page during a game (2027-01-01 01:35 UTC), three
+  first visits on a simulated slow phone showed the score in 1.3 to 1.4 s;
+  the check started at about 4.7 s. Jim, the same evening: "The scores seem
+  basically instantly on page load..happy with it."
 
 Not legal advice.
 
