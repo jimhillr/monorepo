@@ -1,0 +1,20 @@
+# forge/oidc: rust library, the CI identity token check our Workers share.
+# Standard tasks: ci, fix, build, test, dev, release, deploy.
+# Run with: mise run <task>
+
+[tools]
+rust = { version = "stable", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+
+[task_config]
+includes = ["../../standards/tasks/rust.toml"]
+
+# The signature check builds only for Workers, so ci lints it for wasm32 too.
+[tasks.ci]
+description = "Everything CI checks, plus clippy for wasm32"
+depends = ["ci:deps"]
+run = [
+  "cargo fmt --all --check",
+  "cargo clippy --all-targets -- -D warnings",
+  "bash \"$(git rev-parse --show-toplevel)/standards/scripts/evals.sh\" report cargo-test cargo test",
+  "cargo clippy --target wasm32-unknown-unknown -- -D warnings",
+]

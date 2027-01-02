@@ -50,6 +50,8 @@ Called by the three workflows below.
    release` in a step with no secrets, then `mise run deploy`, which only
    uploads what release built (SEC-008: nothing compiles while the
    Cloudflare token is set).
+   A project with a `DEPLOY_BUNDLE` in its mise.toml `[env]` skips that
+   release step and deploys what the next job built.
    The Rust cache follows the Cargo workspace, since that is where a member
    compiles. A deploying project whose release compiles other folders too
    names them in `RELEASE_BUILDS` in its mise.toml `[env]`, paths apart by
@@ -67,6 +69,10 @@ Called by the three workflows below.
    refreshes only its data (Bear Down's game-day runs). A project with no
    Playwright of its own restores the Playwright cache of its `SMOKE_DIR`
    for its smoke tests, and never saves it.
+3. **bundle (&lt;project&gt;)** runs before a deploying project's job when it
+   sets `DEPLOY_BUNDLE`: `mise run release` with no secret, no environment
+   and no identity token, kept with its SHA-256 as an artifact for one day
+   ([standards/docs/mise.md](../../standards/docs/mise.md#bundles)).
 
 ### evals-store.yml (reusable)
 
@@ -168,6 +174,11 @@ build their web app and publish it with `wrangler pages deploy`, which needs
 main may use, and the `CLOUDFLARE_ACCOUNT_ID` repository secret.
 Runs have no concurrency group, so every push gets its own CI and deploy;
 a group would let GitHub cancel queued runs and skip them.
+
+The **hand-over** job then sends each `bundle` artifact to the
+[deploy service](../../deploy/service/README.md) with the job's GitHub
+identity token. It is the only job here that may ask for one, so it checks
+nothing out and runs no project code.
 
 Every deploy job runs in the `production` environment, the only place the
 deploy token is, and GitHub hands it only to runs on main, so a branch's

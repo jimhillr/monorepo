@@ -8,7 +8,7 @@ added: 2026-12-25
 blocked_by: [forge/issues/deploys-2-keep-the-checked-bundle.md, forge/issues/deploys-3-deploy-credential-for-our-runner.md]
 ---
 
-Deploy one low-risk Worker from our side instead of Push Main: `operate/events`, which is private and serves no customer. Needs [deploys-2](deploys-2-keep-the-checked-bundle.md), [deploys-3](deploys-3-deploy-credential-for-our-runner.md) and the lease ([deploy/service](../../deploy/service/README.md), built and local only).
+Deploy one low-risk Worker from our side instead of Push Main: `operate/events`, which is private and serves no customer. Needs [deploys-2](deploys-2-keep-the-checked-bundle.md), [deploys-3](deploys-3-deploy-credential-for-our-runner.md) and the lease ([deploy/service](../../deploy/service/README.md), built, and live only to keep bundles).
 
 1. Start from the gate's merged event on the event hub (operate decision 0004), with a sweep of `main` for a missed event. Refuse a commit that isn't on `main`.
 2. Take the target's lease, so an older landing never replaces a newer one and two deploys of one target never overlap. Different targets deploy at the same time; the job runner's one-run-at-a-time rule is too strict for this.

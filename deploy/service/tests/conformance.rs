@@ -1,6 +1,8 @@
-//! Conformance cases 1 to 7 of the multi-forge deploys plan (section 8),
+//! Conformance cases 1 to 7 of the multi-forge deploys plan (section 8), and
+//! case 8, a bundle handed over by a job with its GitHub identity token,
 //! against the real Worker and Durable Objects under `wrangler dev`, with a
-//! stand-in for Cloudflare's API. Nothing here reaches Cloudflare.
+//! stand-in for Cloudflare's API and GitHub's keys. Nothing here reaches
+//! either.
 //!
 //! Ignored by plain `cargo test` because it needs worker-build and
 //! wrangler; `mise run conformance` runs it with `-- --ignored`. Each case
@@ -16,6 +18,7 @@ use events_envelope::webhook::Secret;
 use events_envelope::{Branch, CommitId, Event, Link, Paths, Time};
 use serde_json::{Value, json};
 use support::cloud::Cloud;
+use support::github::GitHub;
 use support::http;
 use support::worker::Worker;
 
@@ -25,6 +28,7 @@ const LEASE_SECONDS: u64 = 6;
 struct Lab {
     worker: Worker,
     cloud: Cloud,
+    github: GitHub,
     signing: String,
 }
 
@@ -217,10 +221,47 @@ fn case_7_an_event_the_hub_did_not_sign_is_refused(lab: &Lab) {
     );
 }
 
+fn case_8_a_landings_bundle_is_kept_once_and_only_from_push_main(lab: &Lab) {
+    let commit = "8".repeat(40);
+    let path = format!("/bundles/{commit}/operate/events");
+    let put = |token: &str, sha: &str, body: &str| {
+        let token = format!("Bearer {token}");
+        let headers = [("authorization", &*token), ("x-bundle-sha256", sha)];
+        http::send(lab.worker.port, "PUT", &path, &headers, body).unwrap()
+    };
+    let (first, second) = ("the bundle", "built again");
+    let sha = GitHub::sha256(first).unwrap();
+    let good = lab.github.token(&commit, "push-main.yml").unwrap();
+
+    let forged = GitHub::start().unwrap().token(&commit, "push-main.yml");
+    let builder = lab.github.token(&commit, "mise-projects.yml");
+    for refused in [String::new(), forged.unwrap(), builder.unwrap()] {
+        assert_eq!(put(&refused, &sha, first).0, 401);
+    }
+    let other = lab.github.token(&"9".repeat(40), "push-main.yml").unwrap();
+    assert_eq!(put(&other, &sha, first).0, 403);
+    // The bucket itself checks the hash.
+    assert_eq!(put(&good, &sha, second).0, 422);
+
+    let (status, kept) = put(&good, &sha, first);
+    assert_eq!(status, 201, "{kept}");
+    let kept: Value = serde_json::from_str(&kept).unwrap();
+    assert_eq!(kept["key"], format!("operate/events/{commit}.tar.gz"));
+    assert_eq!(
+        (&kept["sha256"], &kept["bytes"]),
+        (&json!(sha), &json!(first.len()))
+    );
+    // Another build of the same commit changes nothing.
+    let (status, held) = put(&good, &GitHub::sha256(second).unwrap(), second);
+    assert_eq!(status, 200, "{held}");
+    assert_eq!(serde_json::from_str::<Value>(&held).unwrap(), kept);
+}
+
 #[test]
 #[ignore = "needs worker-build and wrangler; `mise run conformance` runs it"]
-fn cases_1_to_7() {
-    let cloud = Cloud::start().unwrap();
+fn cases_1_to_8() {
+    let github = GitHub::start().unwrap();
+    let cloud = Cloud::start(github.keys().unwrap()).unwrap();
     let signing = format!("whsec_{}", "A".repeat(44));
     let vars = [
         ("CONFORMANCE", "1".to_owned()),
@@ -233,6 +274,7 @@ fn cases_1_to_7() {
     let lab = Lab {
         worker: Worker::start(&vars).unwrap(),
         cloud,
+        github,
         signing,
     };
     let cases = [
@@ -243,6 +285,7 @@ fn cases_1_to_7() {
         case_5_a_pinned_target_stays_until_unpinned,
         case_6_a_failed_smoke_test_rolls_back_and_pins,
         case_7_an_event_the_hub_did_not_sign_is_refused,
+        case_8_a_landings_bundle_is_kept_once_and_only_from_push_main,
     ];
     std::thread::scope(|s| {
         for case in cases {

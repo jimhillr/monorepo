@@ -214,6 +214,14 @@ pub fn zones() -> Vec<Zone> {
                 target: Target::Worker(FORGE_LFS_WORKER),
                 existing_record: None,
             },
+            // The deploy service (deploy/service, deploy decision 0001),
+            // where Push Main's job hands over what it built. Its Worker is
+            // a resource ID (NAM-202) too.
+            Host {
+                label: "deploy",
+                target: Target::Worker(DEPLOY_WORKER),
+                existing_record: None,
+            },
             worker_host("tofu-state"),
             worker_host("pane"),
             // cookbook's public site (SUB-001), Jim 2026-12-13: "move
@@ -308,6 +316,10 @@ const BEAR_DOWN_LIVE_WORKER: &str = "jhr-sv-p1-q190wfq5";
 /// forge's Git LFS store Worker, a resource ID (NAM-202,
 /// forge/docs/resources/), served on `forge-lfs`.
 const FORGE_LFS_WORKER: &str = "jhr-sv-p1-9f4h12dt";
+
+/// The deploy service's Worker, a resource ID (NAM-202,
+/// deploy/docs/resources/), served on `deploy`.
+const DEPLOY_WORKER: &str = "jhr-sv-p1-j3a4ysq6";
 
 /// A Worker on a second-level host `<role>.<site>` (SUB-002, sparkhill
 /// decision 0003): `api.blue-eel` serves `jimhillr-blue-eel-api`, and

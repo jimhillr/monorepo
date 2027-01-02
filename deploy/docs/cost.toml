@@ -1,0 +1,16 @@
+# deploy: cost analysis. Format and rules: standards/docs/cost.md
+reviewed = "2026-12-31"
+summary = "One Cloudflare Worker (the deploy service) and one private R2 bucket that keeps each deployed bundle for 30 days, and for 3 before other projects join. $0 a month; about $0 to $1 once every project's bundle is kept."
+
+[[service]]
+blip = "Cloudflare Workers"
+plan = "free"
+why = "deploy/service takes one bundle for each landing that deploys operate/events, a few a week, with one request to GitHub for its signing keys each, and answers status checks. At all projects about 60 bundles a day. Its Durable Object (SQLite-backed) is read only by /readyz and /healthz until deploy phase 2. 0 cron triggers."
+[service.usage]
+workers = 1
+cron_triggers = 0
+
+[[service]]
+blip = "Cloudflare R2"
+plan = "free"
+why = "Bundles in jhr-os-p1-5jhyn77f, deleted after 30 days: under 100 MB for operate/events alone. Before every project joins it becomes 3 days (forge/issues/deploys-2-keep-the-checked-bundle.md), so 60 or so a day stay near 1 GB (sizes measured in forge/docs/research/2026-12-deploy-builds.md), inside R2's free 10 GB. One write a bundle, and nothing reads them yet."

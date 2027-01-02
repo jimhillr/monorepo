@@ -1,0 +1,3 @@
+[project]
+name = "forge/oidc"
+description = "Checks the short-lived identity token a CI job gets from its forge, so a job proves itself to our Workers with no shared secret."

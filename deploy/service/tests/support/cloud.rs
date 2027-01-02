@@ -1,5 +1,5 @@
 //! What stands in for Cloudflare: it keeps each target's versions, which
-//! one is live, and every switch.
+//! one is live, and every switch. For GitHub, it serves the signing keys.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -32,10 +32,14 @@ fn lock(sites: &Mutex<Sites>) -> MutexGuard<'_, Sites> {
 }
 
 impl Cloud {
-    pub fn start() -> Result<Self> {
+    /// `keys` is what GitHub would publish to check its tokens with.
+    pub fn start(keys: String) -> Result<Self> {
         let sites = Arc::new(Mutex::new(Sites::default()));
         let theirs = Arc::clone(&sites);
-        let port = http::serve(move |_, path| answer(&theirs, path))?;
+        let port = http::serve(move |_, path| match path {
+            "/keys/github" => (200, keys.clone()),
+            _ => answer(&theirs, path),
+        })?;
         Ok(Self { port, sites })
     }
 

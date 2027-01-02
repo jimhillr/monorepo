@@ -299,6 +299,60 @@ jobs:
       AUTH0_ACCOUNT_CLIENT_SECRET: ${{ secrets.AUTH0_ACCOUNT_CLIENT_SECRET }}
       AUTHZ_BOOTSTRAP_ADMIN: ${{ secrets.AUTHZ_BOOTSTRAP_ADMIN }}
 
+  # Hand each bundle this landing deployed to the deploy service, which
+  # keeps it by project and commit for the deploy that will leave GitHub
+  # (forge/issues/deploys-4-first-target-from-our-runner.md). This job runs
+  # no project code and checks nothing out, because it is the one that can
+  # ask for an identity token. The service takes a bundle only from this
+  # file on main, for the commit GitHub signed (deploy/service/src/
+  # bundle.rs), so no key for it exists. A deploy doesn't wait for it.
+  hand-over:
+    needs: ci-cd
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+      && needs.ci-cd.result == 'success' && needs.ci-cd.outputs.bundles != '{}' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - name: Get the bundles
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: bundle-*
+          path: bundles
+
+      - name: Hand them to the deploy service
+        env:
+          BUNDLES: ${{ needs.ci-cd.outputs.bundles }}
+          SERVICE: https://deploy.jimhillr.com
+        run: |
+          set -euo pipefail
+          # Until infra's cloudflare stack has made the address, there is
+          # nobody to hand them to.
+          if ! getent hosts "${SERVICE#https://}" >/dev/null; then
+            echo "::warning::$SERVICE has no address yet, so no bundle was handed over (forge/issues/deploys-2-keep-the-checked-bundle.md)"
+            exit 0
+          fi
+          failed=0
+          while IFS=$'\t' read -r project slug; do
+            bundle=bundles/bundle-$slug/bundle.tar.gz
+            sha=$(sha256sum "$bundle" | cut -d' ' -f1)
+            [ "$sha" = "$(jq -r .sha256 "bundles/bundle-$slug/bundle.json")" ] || { echo "::error::the bundle of $project isn't what was built"; exit 1; }
+            token=$(curl -fsS --retry 3 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jimhillr-deploy" | jq -r .value)
+            status=$(curl -sS --retry 3 --max-time 120 -o answer.txt -w '%{http_code}' \
+              -T "$bundle" -K - "$SERVICE/bundles/$GITHUB_SHA/$project" \
+              <<<"header = \"Authorization: Bearer $token\"
+          header = \"X-Bundle-Sha256: $sha\"") || true
+            echo "$project $sha: HTTP $status $(head -c 500 answer.txt)" | tee -a "$GITHUB_STEP_SUMMARY"
+            case "$status" in
+              200 | 201) ;;
+              *) echo "::error::the deploy service didn't keep the bundle of $project (HTTP $status)"; failed=1 ;;
+            esac
+          done < <(jq -r 'to_entries[] | [.key, .value] | @tsv' <<<"$BUNDLES")
+          exit "$failed"
+
   # Commit the eval results to the evals-results branch, even when a
   # project failed, so failing evals are kept too. A landing that deploys
   # nothing skips ci-cd but still stores what its PR's checks found.

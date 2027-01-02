@@ -103,8 +103,11 @@ fn only_a_run_that_builds_the_release_saves_a_deploying_projects_cache() {
         .expect("a builds step");
     assert_eq!(
         step["env"]["RELEASES"].as_str(),
-        Some("${{ inputs.deploy && !inputs.reuse_release }}"),
-        "a reused release compiles nothing"
+        Some(concat!(
+            "${{ inputs.deploy && !inputs.reuse_release && (github.job == 'bundle' ",
+            "|| !contains(fromJSON(needs.plan.outputs.bundled), matrix.project)) }}"
+        )),
+        "a reused release compiles nothing, and a bundled project's `bundle` job builds its"
     );
 }
 

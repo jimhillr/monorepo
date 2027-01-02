@@ -1,7 +1,0 @@
-# Resource record (standards/docs/name-mutability.md, NAM-203).
-id = "jhr-sv-l1-4r41kkpq"
-type = "sv"
-lifecycle = "l1"
-purpose = "The deploy service Worker (deploy/service, deploy decision 0001) as it runs under `wrangler dev` in its conformance test. Never deployed: the live one gets its own `p1` resource ID in phase 2."
-created = "2026-12-28"
-bound_in = ["deploy/service/wrangler.toml"]

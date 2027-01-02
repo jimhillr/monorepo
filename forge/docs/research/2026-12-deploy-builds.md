@@ -149,3 +149,33 @@ And the browser tests' debug builds without debug info (`[profile.wasm-dev]`,
 | `cahokia/web` | 73 s | 53 s | 72 MB | 2 MB |
 | `cookbook/web` | 77 s | 56 s | 82 MB | 4 MB |
 | `bear_down/web` (had line tables only) | 68 s | 61 s | 32 MB | 4 MB |
+
+## Can a bundle be handed over (checked 2026-12-31)
+
+What deploys-2 asked to know before the build.
+
+**Size.** Cloudflare refuses a request over 100 MB on the Free plan, so the
+deploy service takes at most 95 MB, as our LFS store does. A Worker streams
+the body straight into R2, so its 128 MB of memory doesn't matter.
+
+| Bundle, as `.tar.gz` | Size | How it was read |
+| --- | ---: | --- |
+| `operate/events` (a plain Worker, like most of the others) | 0.2 MB | Built here |
+| `deploy/service` | 0.3 MB | Built here |
+| `bear_down/web`, without the guides `deploy:data` writes | 0.9 MB | Built here |
+| `pane/web`, without its review decks and snapshot | 1.4 MB | Built here; the decks' PDFs and the snapshot are still to be measured, when its row in deploys-5 is picked up |
+| Blue Eel | about 4 MB | The live files, compressed: 0.5 MB for the app's first file, 2.8 MB for the Bevy screen, and the split parts estimated |
+
+All of these fit with room to spare. Two things don't belong in a bundle: a
+Container's image, which goes to a registry, and the Psy-Ents' pictures and
+PDFs, 102 MB that `deploy:data` brings from the LFS store.
+
+**Identity tokens in a private repository on GitHub Free.** GitHub's docs name
+no plan limit, and the token has a `repository_visibility` claim that can say
+`private`. They don't promise it for GitHub Free either, and we can't try it
+while the repository is public. The first landing after it goes private shows
+it: the `hand-over` job fails if no token comes.
+
+**Minutes.** The compile moves from one job to another, so it isn't counted
+twice. The two extra jobs are a runner's set-up, about 1 to 2 minutes for each
+landing that deploys a bundled project, on top of the compile.

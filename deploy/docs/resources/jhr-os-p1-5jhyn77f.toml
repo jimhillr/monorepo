@@ -1,0 +1,7 @@
+# Resource record (standards/docs/name-mutability.md, NAM-203).
+id = "jhr-os-p1-5jhyn77f"
+type = "os"
+lifecycle = "p1"
+purpose = "The bundles Push Main builds for each landing, keyed <project>/<commit>.tar.gz (forge issue deploys-2): written only by the deploy service, bound to nothing else, each deleted after 30 days."
+created = "2026-12-31"
+bound_in = ["deploy/service/wrangler.toml"]

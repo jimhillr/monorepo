@@ -139,6 +139,26 @@ dependency's build script or proc macro runs while the Cloudflare token
 is set. A Pages site whose data needs the token (Bear Down's D1 reads)
 writes it in a `deploy:data` task with those binaries.
 
+#### Bundles
+
+A project whose deploy uploads only files its release built can name them,
+with its `wrangler.toml`, in `DEPLOY_BUNDLE` in the same table (paths apart by
+spaces, inside the project):
+
+```toml
+DEPLOY_BUNDLE = "wrangler.toml build"
+```
+
+Then the `bundle` job of `mise-projects.yml` runs `mise run release`, with no
+secret, no environment and no identity token. The job that deploys unpacks
+what it built, after checking the hash, instead of building it beside the
+deploy token. On a landing, Push Main's `hand-over` job also gives the bundle
+to the [deploy service](../../deploy/service/README.md), whose limit is 95 MB.
+Today only `operate/events` does this
+([the rest](../../forge/issues/deploys-5-every-other-deploy.md)).
+
+#### Addresses and order
+
 A Cloudflare Pages project is named `jimhillr-<project>`, so its
 `DEPLOY_URL` is `https://jimhillr-<project>.pages.dev` (see "Cloudflare
 Pages projects" in [naming.md](naming.md)). If Cloudflare still gives

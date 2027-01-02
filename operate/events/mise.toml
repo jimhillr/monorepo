@@ -18,6 +18,9 @@ node = "24"
 # No public address, so no DEPLOY_URL; this deploys it all the same
 # (standards/docs/mise.md, "Deploys").
 DEPLOY_PRIVATE = "1"
+# What a deploy uploads. Its own job builds it, with no secret, and Push Main
+# hands it to the deploy service (standards/docs/mise.md, "Bundles").
+DEPLOY_BUNDLE = "wrangler.toml build"
 
 [task_config]
 includes = ["../../standards/tasks/cloudflare-worker.toml"]

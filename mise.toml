@@ -60,6 +60,7 @@ config_roots = [
   "forge/lfs",
   "forge/lfs_worker",
   "forge/merger",
+  "forge/oidc",
   "forge/probe",
   "forge/reviewer",
   "genai",

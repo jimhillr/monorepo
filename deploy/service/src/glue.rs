@@ -1,10 +1,15 @@
-//! The Worker: the status paths, the event hub's deliveries, and for the
-//! conformance cases on this machine, calls straight to one target.
+//! The Worker: the status paths, Push Main's bundles, the event hub's
+//! deliveries, and for the conformance cases on this machine, calls
+//! straight to one target.
 
 use events_envelope::webhook::{ID_HEADER, SIGNATURE_HEADER, Secret, TIMESTAMP_HEADER};
 use serde::{Deserialize, Serialize};
-use worker::{Context, Date, Env, Error, Method, Request, RequestInit, Response, Result, event};
+use worker::{
+    Context, Date, Env, Error, Method, Request, RequestInit, Response, Result, console_log, event,
+};
 
+use crate::bundle;
+use crate::keep;
 use crate::landed::{self, MAX_BODY, Refused, Signed};
 use crate::name::{Holder, Millis, TargetName, Token, VersionId};
 use crate::status;
@@ -54,6 +59,7 @@ pub async fn ask(env: &Env, target: &TargetName, ask: &Ask) -> Result<String> {
 async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let path = req.path();
     match (req.method(), path.as_str()) {
+        (Method::Put, path) if bundle::is_path(path) => keep::keep(&req, &env).await,
         (Method::Post, "/events") => events(&mut req, &env).await,
         (Method::Post, _) if env.var("CONFORMANCE").is_ok() => conformance(&mut req, &env).await,
         (Method::Get | Method::Head, _) => health(&env, &path).await,
@@ -69,12 +75,16 @@ async fn events(req: &mut Request, env: &Env) -> Result<Response> {
         .ok()
         .and_then(|s| Secret::parse(&s.to_string()).ok())
     else {
-        return Response::error("no signing secret, so no event can be checked", 503);
+        console_log!("events: no signing secret, so no event can be checked");
+        return Response::error("unavailable", 503);
     };
     let map = env.var("TARGET_MAP").map(|v| v.to_string());
     let targets = match Targets::parse(&map.unwrap_or_default()) {
         Ok(targets) => targets,
-        Err(why) => return Response::error(format!("no target map: {why}"), 503),
+        Err(why) => {
+            console_log!("events: no target map: {why}");
+            return Response::error("unavailable", 503);
+        }
     };
     let body = req.text().await?;
     if body.len() > MAX_BODY {
@@ -120,10 +130,14 @@ async fn health(env: &Env, path: &str) -> Result<Response> {
     let asks_target = matches!(path, "/readyz" | "/healthz");
     // A target nobody deploys, read only to see that one answers.
     let ok = asks_target
+        && env.bucket(keep::BUCKET).is_ok()
         && match TargetName::try_from("health".to_owned()) {
             Ok(target) => ask(env, &target, &Ask::Show).await.is_ok(),
             Err(_) => false,
         };
+    if asks_target && !ok {
+        console_log!("status: degraded: no bucket binding, or no target answers");
+    }
     let var = |name: &str| env.var(name).ok().map(|v| v.to_string());
     let Some(answer) = status::answer(path, ok, var) else {
         return Response::error("not found", 404);
