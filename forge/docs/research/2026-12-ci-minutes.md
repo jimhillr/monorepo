@@ -69,7 +69,7 @@ The daily job now keeps every day, so these groups of days replace the gaps abov
 - **It went up again on Dec 30:** 89 minutes a pull request, against 29 to 44 on
   Dec 25 to 29, and back to 39 on Dec 31. Blue Eel's check averaged 21 minutes
   after its fix, and [Bear Down's](../../issues/bear-down-check-under-five-minutes.md)
-  became as slow.
+  was as slow until #2474 landed late that day; it takes about 10 since.
 - **Runtime cuts alone don't reach a private repository's 2,000 minutes a
   month.** That is about 66 a day, so at 40 landings a day each could use
   under 2 billed minutes. Cuts make our own runner cheap; the checks still

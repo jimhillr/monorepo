@@ -7,9 +7,9 @@ order: 21
 added: 2027-01-02
 ---
 
-Find what makes Bear Down's pull request check slow, and cut it. The `bear_down` job used 1,831 billed minutes in the 7 days to 2027-01-01, second only to Blue Eel's: the 7-day median was 335 seconds when read on 2026-12-30 and 809 on 2027-01-01, when the p90 was 1,610 ([how the minutes are trending](../docs/research/2026-12-ci-minutes.md#how-the-minutes-are-trending)).
+Cut Bear Down's pull request check further. #2474 (2026-12-30) fixed the main cause, tests that redrew each other's sample seasons: successful runs took 22 minutes on average on 2026-12-30 and 7 to 13 since (9 runs sampled, 2026-12-31 to 2027-01-02, median 574 seconds). The 7-day figures in the [trend](../docs/research/2026-12-ci-minutes.md#how-the-minutes-are-trending) still include the slow runs for a few days.
 
-1. Read where the time goes. `chores creds runs --run <id>` times each step, but nearly all of it is one step, `mise run ci`, so time its tasks in a sandbox. The cause is not known yet; the calculator's season tests are a guess.
+1. Time the tasks of `mise run ci` in a sandbox: `chores creds runs --run <id>` shows it only as one step.
 2. Move work that proves nothing about the change, such as long season runs, to a schedule, or make it faster. Never drop a check to save time.
 
 $0. Done when the daily CI minutes check shows the job's median under 300 seconds for a week.
