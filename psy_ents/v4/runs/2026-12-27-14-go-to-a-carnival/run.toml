@@ -65,8 +65,8 @@ note = "Looked at beside its drawing: same people, clothes and colors, natural b
 number = 2
 seat = "person-flow"
 verdict = "pass"
-note = "Mended here: the sound waves painted back. Looked at beside its drawing: the same people in the same places."
 result_sha256 = "056b849cf504a3025c11817cec20b8594896915776a8abb1c973d3cfb079ad22"
+note = "Mended here: the sound waves painted back. Looked at beside its drawing: the same people in the same places."
 
 [[item]]
 id = "spread-04"
@@ -112,8 +112,8 @@ note = "Looked at beside its drawing: same people, clothes and colors, natural b
 number = 2
 seat = "person-flow"
 verdict = "pass"
-note = "Mended here: the wash ends under the words, and the ladybug is back. Looked at beside its drawing."
 result_sha256 = "6e8f8129d2adc60aaabf529cad949312181e495cf7c1c491175b761efdf1c329"
+note = "Mended here: the wash ends under the words, and the ladybug is back. Looked at beside its drawing."
 
 [[item]]
 id = "spread-06"
@@ -273,6 +273,13 @@ number = 2
 seat = "person-flow"
 verdict = "refused"
 note = "Flow left this page out: no picture came back."
+
+[[item.try]]
+number = 3
+seat = "person-flow"
+verdict = "pass"
+result_sha256 = "07dac6d3123ba37065a479d7db2230bf5ce7ff466675077ed9dc06a6150b51c4"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "cover-front"

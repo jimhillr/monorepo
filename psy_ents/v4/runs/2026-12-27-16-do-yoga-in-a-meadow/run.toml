@@ -24,7 +24,9 @@ note = "Wren and Ollie had no arms; paint both arms of each: Wren holds her palm
 [[item.try]]
 number = 2
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "ceaa86c1a957c37cc1b050dccc2c19e488e20ea03258b50a75a31704e7a2546f"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "spread-02"
@@ -257,7 +259,9 @@ note = "Ollie's eyes were closed; his eyes are open and he looks at the rock, hi
 [[item.try]]
 number = 2
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "52e55b61e2b7852b8ae338aa2e7fc7aa9552ad82dae9c1725c6730ffbf0f4401"
+note = "Overturned: Ollie stands in the same place, eyes open, palms together at his chest."
 
 [[item]]
 id = "spread-12"
@@ -282,7 +286,9 @@ note = "the rolled mats were painted as skateboards; each is a rolled-up soft yo
 [[item.try]]
 number = 2
 seat = "person-flow"
-verdict = "waiting"
+verdict = "pass"
+result_sha256 = "c200d0bfc3b897afebae102e157fa6d06fb59176b4e7a31654576c889f55c7de"
+note = "Looked at beside its drawing: same people, clothes and colors, natural bodies, no letters."
 
 [[item]]
 id = "cover-front"

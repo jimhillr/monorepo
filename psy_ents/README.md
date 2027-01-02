@@ -31,7 +31,7 @@ and pictures are Git LFS files:
   rules, the PDF kinds and what has been checked.
 - [Version 2 brainstorm](docs/plans/2026-12-series-v2-brainstorm.md): new
   adventures with geology, real stories and Easter eggs that Jim picked from.
-- [Version 4 books](v4/books/README.md): the painted books so far, as a PDF
+- [Version 4 books](v4/books/README.md): the twenty painted books, each as a PDF
   to read and a booklet to print.
 - [Version 3 books](v3/books/README.md): the twenty final books as print,
   review and booklet PDFs, with [the pictures alone](v3/art/README.md).

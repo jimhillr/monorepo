@@ -93,7 +93,7 @@ blurb = "On the longest night of the year, Noel and Ivy light up the house so Gr
 [[book]]
 n = 14
 slug = "carnival"
-editions = ["v3", "v2"]
+editions = ["v4", "v3", "v2"]
 blurb = "Mina has one ticket left and a wish to ride the big wheel once it's lit."
 
 [[book]]
@@ -105,7 +105,7 @@ blurb = "Ada and Lee build a robot to carry apples across the lawn to Grandpa."
 [[book]]
 n = 16
 slug = "yoga"
-editions = ["v3", "v2"]
+editions = ["v4", "v3", "v2"]
 blurb = "Ollie can't stop wobbling, and the meadow is full of tiny things to look at."
 
 [[book]]

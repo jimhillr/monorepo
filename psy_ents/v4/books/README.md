@@ -1,6 +1,6 @@
 # Version 4 books
 
-The painted books, finished one round at a time. Each folder holds two files:
+The twenty painted books. Each folder holds two files:
 
 | File | For | Shape |
 | --- | --- | --- |
