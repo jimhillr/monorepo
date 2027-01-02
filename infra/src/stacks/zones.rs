@@ -234,6 +234,14 @@ pub fn zones() -> Vec<Zone> {
                 existing_record: None,
             },
             worker_host("cookbook-manage"),
+            // Cued (SUB-001): its Worker serves the app and its API on one
+            // address (cued/docs/product.toml). Jim, 2026-12-31: build the
+            // plan that opens it here.
+            Host {
+                label: "cued",
+                target: Target::Worker(CUED_WORKER),
+                existing_record: None,
+            },
             // Bear Down (standards decision 0031, jimhillr.com phase 4;
             // Jim, 2026-12-13: "Lets move everything"). Its pages.dev
             // address keeps serving the same deployment.
@@ -304,6 +312,10 @@ const fn worker_host(name: &'static str) -> Host {
 /// Bear Down's live Worker, a resource ID (NAM-202,
 /// bear_down/docs/resources/), served on `api.bear-down`.
 const BEAR_DOWN_LIVE_WORKER: &str = "jhr-sv-p1-q190wfq5";
+
+/// Cued's Worker, a resource ID (NAM-202, cued/docs/resources/), served on
+/// `cued`.
+const CUED_WORKER: &str = "jhr-sv-p1-tf0wmm6e";
 
 /// forge's Git LFS store Worker, a resource ID (NAM-202,
 /// forge/docs/resources/), served on `forge-lfs`.
