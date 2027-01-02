@@ -22,7 +22,7 @@ base64 = { version = "0.23", default-features = false, features = ["alloc"] }
 
 # The signature check needs WebCrypto and the issuer's keys.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-worker = "0.9.0"
+worker = "0.10.0"
 wasm-bindgen = "0.2.130"
 js-sys = "0.3.107"
 wasm-bindgen-futures = "0.4.80"
