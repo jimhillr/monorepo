@@ -142,7 +142,6 @@ pub(crate) struct GrantRow {
     pub(crate) learner_id: String,
     pub(crate) grantee_sub: String,
     pub(crate) label: Option<String>,
-    pub(crate) email: String,
     pub(crate) kind: String,
     pub(crate) scopes: String,
     pub(crate) approved_at: i64,
@@ -152,14 +151,19 @@ pub(crate) struct GrantRow {
 impl GrantRow {
     /// What a guardian is told the grantee is called.
     pub(crate) fn called(&self) -> &str {
-        called(self.label.as_deref(), &self.email)
+        called(self.label.as_deref(), &self.kind)
     }
 }
 
-/// A label, or for someone who has none yet, the email Blue Eel still
-/// keeps (`sparkhill/issues/blue-eel-emails-2-stop.md`).
-pub(crate) fn called<'a>(label: Option<&'a str>, email: &'a str) -> &'a str {
-    label.filter(|l| !l.is_empty()).unwrap_or(email)
+/// A label, or for someone who has none, what they are (`kind` as kept):
+/// never their email.
+pub(crate) fn called<'a>(label: Option<&'a str>, kind: &str) -> &'a str {
+    label
+        .filter(|l| !l.is_empty())
+        .unwrap_or(match kind_of(kind) {
+            Kind::Expert => "an expert",
+            Kind::Educator => "an educator",
+        })
 }
 
 /// One request or link as kept.
@@ -205,12 +209,11 @@ pub fn grant_id(learner: &str, grantee: &str) -> String {
     crate::guardians::check::hash(&format!("grant {learner} {grantee}"))
 }
 
-const GRANT_COLUMNS: [&str; 10] = [
+const GRANT_COLUMNS: [&str; 9] = [
     "grant_id",
     "learner_id",
     "grantee_sub",
     "label",
-    "email",
     "kind",
     "scopes",
     "approved_by",
@@ -385,7 +388,9 @@ pub(crate) fn name(typed: &str) -> Result<Option<String>, ApiResponse> {
 }
 
 /// A grant approved (or approved again) at `now`, with its history row,
-/// whose detail is `detail`.
+/// whose detail is `detail`. The email on the request stays behind: the
+/// column still has to be named, and gets an empty string
+/// (`sparkhill/issues/blue-eel-emails-2-stop.md`).
 pub(crate) fn approve(
     row: RequestFields<'_>,
     approved_by: &str,
@@ -402,7 +407,7 @@ pub(crate) fn approve(
             .value("learner_id", row.learner)
             .value("grantee_sub", row.grantee)
             .value("label", row.name)
-            .value("email", row.email)
+            .value("email", "")
             .value("kind", check::kind_name(row.kind))
             .value("scopes", check::kept(row.scopes))
             .value("approved_by", approved_by)
@@ -634,7 +639,7 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64, once: Once) -> Result<GrantsPa
                     learner: learner.clone(),
                     nickname: row.nickname.clone(),
                     label: g.label,
-                    email: g.email,
+                    email: String::new(),
                     kind: kind_of(&g.kind),
                     scopes: check::read(&g.scopes),
                     approved_at: seconds(g.approved_at),

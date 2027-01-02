@@ -435,8 +435,8 @@ fn a_guardian_picks_between_their_program_and_each_educators() {
             "id": "l-robin", "nickname": "Robin", "avatar": "otter", "via": "guardian",
             "program": program("p1", "At home", &["b", "d"]),
             "from_educators": [
-                { "email": "tea@example.com", "program": program("p2", "Vowels", &["a", "e"]) },
-                { "email": "ot@example.com", "program": program("p3", "Short words", &["hi"]) },
+                { "label": "Ms. Rivera", "email": "", "program": program("p2", "Vowels", &["a", "e"]) },
+                { "email": "", "program": program("p3", "Short words", &["hi"]) },
             ],
         }],
     });
@@ -462,13 +462,10 @@ fn a_guardian_picks_between_their_program_and_each_educators() {
     screen.pick("session-program", "1");
     assert_has(
         &screen.html(),
-        &[
-            "Their program: Vowels, from tea@example.com.",
-            "value=\"a, e\"",
-        ],
+        &["Their program: Vowels, from Ms. Rivera.", "value=\"a, e\""],
     );
     screen.pick("session-program", "2");
-    assert_has(&screen.html(), &["from ot@example.com", "value=\"hi\""]);
+    assert_has(&screen.html(), &["from an educator", "value=\"hi\""]);
 }
 
 /// A drawing on the canvas, as the page reads it at Done.

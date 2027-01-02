@@ -141,12 +141,11 @@ struct HeldRow {
     grant_id: String,
     learner_id: String,
     label: Option<String>,
-    email: String,
     kind: String,
     scopes: String,
 }
 
-const HELD_COLUMNS: [&str; 6] = ["grant_id", "learner_id", "label", "email", "kind", "scopes"];
+const HELD_COLUMNS: [&str; 5] = ["grant_id", "learner_id", "label", "kind", "scopes"];
 
 impl HeldRow {
     /// Whether it lets the educator it names set a program.
@@ -555,13 +554,13 @@ async fn programs_of<D: Db>(
     Ok(programs)
 }
 
-/// The label and email of each educator whose live grant on one of
+/// The label of each educator whose live grant on one of
 /// `learners` lets them set a program, by grant.
 async fn educators_of<D: Db>(
     db: &D,
     learners: &[&str],
     now: u64,
-) -> Result<HashMap<String, (Option<String>, String)>, ApiResponse> {
+) -> Result<HashMap<String, Option<String>>, ApiResponse> {
     let rows: Vec<HeldRow> = db
         .all_of(
             &Select::all(&GRANTS)
@@ -575,7 +574,7 @@ async fn educators_of<D: Db>(
     Ok(rows
         .into_iter()
         .filter(HeldRow::sets_programs)
-        .map(|r| (r.grant_id, (r.label, r.email)))
+        .map(|r| (r.grant_id, r.label))
         .collect())
 }
 
@@ -637,10 +636,9 @@ async fn page<D: Db>(db: &D, sub: &str, now: u64) -> Result<ProgramsPage, ApiRes
                         .iter()
                         .filter(theirs)
                         .filter_map(|s| {
-                            let (label, email) = educators.get(&s.grant_id)?.clone();
                             Some(EducatorProgram {
-                                label,
-                                email,
+                                label: educators.get(&s.grant_id)?.clone(),
+                                email: String::new(),
                                 program: read(s)?,
                             })
                         })

@@ -745,7 +745,7 @@ mod tests {
 
     #[test]
     fn the_admin_is_named_by_their_role_and_sees_who_is_waiting() {
-        let access = load(ADMIN, MemoryStore::moving()).unwrap();
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
         run(access.ask("auth0|parent", "", "pat@example.com", NOW)).unwrap();
         let response = me_of(Ok(user("auth0|owner")), &access);
         assert_eq!(response.status, 200);
@@ -768,7 +768,7 @@ mod tests {
 
     #[test]
     fn a_signed_in_adult_nobody_appointed_holds_no_role() {
-        let access = load(ADMIN, MemoryStore::moving()).unwrap();
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
         let response = me_of(Ok(user("auth0|parent")), &access);
         assert_eq!(response.status, 200);
         assert!(response.body.contains(r#""roles":[]"#), "{}", response.body);
@@ -776,7 +776,7 @@ mod tests {
 
     #[test]
     fn with_no_admin_nobody_is_the_admin() {
-        let access = load("", MemoryStore::moving()).unwrap();
+        let access = load("", MemoryStore::new()).unwrap();
         let response = me_of(Ok(user("auth0|owner")), &access);
         assert!(response.body.contains(r#""roles":[]"#), "{}", response.body);
     }
@@ -796,10 +796,10 @@ mod tests {
         let page = ask(get(Route::Access), "auth0|owner", Some(&access));
         assert_eq!(page.status, 200);
         let page: wire::AccessPage = serde_json::from_str(&page.body).unwrap();
-        // The admin is on the list too, by no email: nobody typed theirs in.
+        // The admin is on the list too, and nobody is there by an email.
         let emails: Vec<_> = page.people.iter().map(|p| p.email.as_deref()).collect();
         assert_eq!(emails.len(), 2);
-        assert!(emails.contains(&Some("ana@example.com")));
+        assert!(emails.iter().all(Option::is_none));
         let levels: Vec<_> = page.levels.iter().map(|l| l.name.as_str()).collect();
         assert_eq!(levels, ["Admin", "Domain expert", "Tester"]);
         for sub in ["auth0|expert", "auth0|parent"] {
@@ -872,7 +872,7 @@ mod tests {
 
     #[test]
     fn asking_without_a_verified_email_records_nothing() {
-        let access = load(ADMIN, MemoryStore::moving()).unwrap();
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
         let db = Sqlite::new();
         let asked = run(answer(
             call(
@@ -891,7 +891,7 @@ mod tests {
 
     #[test]
     fn someone_asks_with_their_verified_email_and_the_admin_approves() {
-        let access = load(ADMIN, MemoryStore::moving()).unwrap();
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
         let db = Sqlite::new();
         let pat = || Ok(with_email("auth0|parent", "pat@example.com"));
         let on_db = |c: Call<'_>, who: Result<User, Rejection>| {

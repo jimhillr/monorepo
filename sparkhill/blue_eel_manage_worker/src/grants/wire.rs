@@ -197,8 +197,8 @@ pub struct Given {
     /// What a guardian calls them, or the name they gave.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
-    /// Shown only without a label. Still sent with one, for a Blue Eel from
-    /// before labels (`sparkhill/issues/blue-eel-emails-2-stop.md`).
+    /// The email on the request, while the share waits for its form. Empty
+    /// once it is live: Blue Eel keeps no email with a share.
     pub email: String,
     pub kind: Kind,
     pub scopes: Vec<Scope>,

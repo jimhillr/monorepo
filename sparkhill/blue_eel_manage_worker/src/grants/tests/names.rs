@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::grants::give::{EMAILS_AN_HOUR, NO_LOOKUP, TOO_MANY_EMAILS};
-use crate::grants::rules::{NOT_AN_EXPERT, WRONG_EMAILS};
+use crate::grants::rules::{NOT_AN_EXPERT, TRY_AGAIN, WRONG_EMAILS};
 use crate::retention;
 
 const RIVERA: &str = "Ms. Rivera";
@@ -109,8 +109,9 @@ fn a_guardians_label_starts_from_the_name_and_can_be_changed() {
     let grant = live(&db, "");
     let given = |db: &Sqlite| get(&access(&Sqlite::new()), db, PAT, NOW).given.remove(0);
     assert_eq!(given(&db).label.as_deref(), Some(RIVERA));
-    // The version before reads the email, so it is still there.
-    assert_eq!(given(&db).email, "tea@example.com");
+    // The email went with the request.
+    assert_eq!(given(&db).email, "");
+    assert!(!db.dump("blue_eel_access_grants").contains('@'));
 
     let set = |label: &str| GrantsAction::SetLabel {
         grant: grant.clone(),
@@ -124,9 +125,24 @@ fn a_guardians_label_starts_from_the_name_and_can_be_changed() {
     for sub in [TEA, SAM] {
         assert_eq!(post_as(&db, &accounts(), sub, &set("Me")).0, 404, "{sub}");
     }
-    // Emptied, the kept email is all there is.
+    // Emptied, nothing names her, and an email about it says what she is.
     let after = done(post_as(&db, &accounts(), PAT, &set(" ")));
     assert_eq!(after.given[0].label, None);
+    done(post_as(
+        &db,
+        &accounts(),
+        TEA,
+        &GrantsAction::Revoke { grant },
+    ));
+    let told = db.dump("blue_eel_mail_outbox");
+    assert!(
+        told.contains("an educator") && !told.contains('@'),
+        "{told}"
+    );
+    assert!(
+        told.contains("an educator") && !told.contains('@'),
+        "{told}"
+    );
 }
 
 #[test]
@@ -249,8 +265,11 @@ fn an_expert_is_found_by_the_email_they_have_now() {
     assert!(!db.dump("blue_eel_learner_history").contains('@'));
     let page = done(post_as(&db, &accounts(), PAT, &to(" Ana@New.example ")));
     assert_eq!(page.given[0].label.as_deref(), Some("Ana"));
-    // While the account service can't say, the kept email finds her.
-    done(post_after(&db, &Accounts::default(), PAT, &to(ANA), 1));
+    // While the account service can't say, she isn't found and it is no
+    // wrong try.
+    let (status, body) = post_as(&db, &Accounts::default(), PAT, &to("ana@new.example"));
+    assert_eq!(status, 503);
+    assert!(body.contains(TRY_AGAIN), "{body}");
 
     for _ in 3..WRONG_EMAILS {
         assert_eq!(post_as(&db, &accounts(), PAT, &to(ANA)).0, 404);
@@ -260,8 +279,8 @@ fn an_expert_is_found_by_the_email_they_have_now() {
     assert!(asked.asked.borrow().is_empty());
 }
 
-/// Zero downtime (ZDD-001): a row the version before wrote has no name or
-/// label, and its email is what the guardian sees.
+/// Zero downtime (ZDD-001): a request from before labels has no name. Its
+/// email stays on it, and never reaches the share or a notice.
 #[test]
 fn rows_from_before_labels_still_work() {
     let db = Sqlite::new();
@@ -276,10 +295,13 @@ fn rows_from_before_labels_still_work() {
     ));
     done(post_as(&db, &accounts(), TEA, &confirm_form(&wait)));
     let told = db.dump("blue_eel_mail_outbox");
-    assert!(told.contains("tea@example.com"), "{told}");
+    assert!(
+        told.contains("an educator") && !told.contains('@'),
+        "{told}"
+    );
     let given = get(&access(&Sqlite::new()), &db, PAT, NOW).given;
     assert_eq!(
         (given[0].label.as_deref(), given[0].email.as_str()),
-        (None, "tea@example.com")
+        (None, "")
     );
 }

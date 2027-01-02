@@ -107,7 +107,7 @@ fn expert(db: &Sqlite) {
     db.batch(&format!(
         "INSERT INTO blue_eel_expert_asks (sub, asked_at, agreed_at) VALUES ('{PAT}', 5, 6);
          INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
-           VALUES ('{PAT}', 'domain_expert', 'pat@example.com', 'auth0|owner', 5);
+           VALUES ('{PAT}', 'domain_expert', '', 'auth0|owner', 5);
          INSERT INTO blue_eel_flag_users (sub, flag, choice, expires_at, set_by, set_at, why)
            VALUES ('{PAT}', 'learner_sharing', 'on', NULL, 'auth0|owner', 5, 'tries it');
          INSERT INTO blue_eel_feedback (id, version, aligned, letter, tags, body, author_sub, author_name, at, state, keep_out_of_repo)
@@ -423,7 +423,7 @@ fn admins(db: &Sqlite, subs: &[&str]) {
     for sub in subs {
         db.batch(&format!(
             "INSERT OR REPLACE INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
-             VALUES ('{sub}', 'admin', '{sub}@example.com', '{sub}', 5)"
+             VALUES ('{sub}', 'admin', '', '{sub}', 5)"
         ));
     }
 }
@@ -734,46 +734,66 @@ fn the_migration_deletes_what_schools_kept_and_no_guardians_learner() {
     assert_eq!(db.events(), ["learner_deleted", "school_link_ended"]);
 }
 
-/// The label an admin gave comes back with the account, and so does the
-/// name on a request; deleting withdraws the request and forgets both.
+/// The label an admin gave comes back with the account, without an email.
+/// An open request closed with the account, so it and its note don't
+/// (standards decision 0056).
 #[test]
-fn a_label_and_a_name_are_set_aside_and_erased_with_the_account() {
+fn a_label_comes_back_with_the_account_and_a_request_does_not() {
     let db = Sqlite::with_personas();
     db.batch(&format!(
         "INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at, label)
            VALUES ('{PAT}', 'domain_expert', 'pat@example.com', 'auth0|owner', 5, 'Pat, therapist');
          INSERT INTO blue_eel_access_requests (sub, email, requested_at, name)
-           VALUES ('{TEA}', 'tea@example.com', {NOW}, 'Ms. Rivera');"
+           VALUES ('{TEA}', 'tea@example.com', {NOW}, 'Ms. Rivera');
+         INSERT INTO blue_eel_expert_asks (sub, note, asked_at) VALUES ('{TEA}', 'I teach', {NOW});"
     ));
     let tables = ["blue_eel_appointments", "blue_eel_access_requests"];
-    let before = tables.map(|t| db.dump(t));
     let close_one = |sub: &str, record: &str| {
         run(Closing::new(&db, record, NOW).close(sub)).unwrap();
     };
     close_one(PAT, "record-pat");
     close_one(TEA, "record-tea");
     assert_eq!(tables.map(|t| db.count(t)), [0, 0]);
+    let everywhere = || -> String { everything(&db).into_iter().map(|(_, rows)| rows).collect() };
+    for gone in ["Ms. Rivera", "I teach", "@example.com"] {
+        assert!(!everywhere().contains(gone), "{gone}");
+    }
     open(&db, PAT);
     open(&db, TEA);
-    assert_eq!(tables.map(|t| db.dump(t)), before);
+    assert_eq!(tables.map(|t| db.count(t)), [1, 0]);
+    assert!(db.dump("blue_eel_appointments").contains("Pat, therapist"));
+    assert!(!everywhere().contains("@example.com"));
 
     run(db.write(&expert_rows(PAT))).unwrap();
     run(db.write(&expert_rows(TEA))).unwrap();
-    let left: String = everything(&db).into_iter().map(|(_, rows)| rows).collect();
-    for gone in ["Pat, therapist", "Ms. Rivera", "@example.com"] {
-        assert!(!left.contains(gone), "{gone}");
-    }
+    assert!(!everywhere().contains("Pat, therapist"));
 }
 
-/// What the version before set aside has no label, and still comes back.
+/// What earlier versions set aside may have no label, an email or a request.
+/// The appointment comes back without the email, and the request doesn't.
 #[test]
-fn an_appointment_set_aside_before_labels_comes_back() {
+fn rows_an_earlier_version_set_aside_come_back_without_an_email() {
     let db = Sqlite::with_personas();
     close(&db, PAT);
     db.batch(&format!(
         r#"INSERT INTO blue_eel_parked_access (id, sub, row) VALUES ('old', '{PAT}',
-           '{{"kind":"appointment","relation":"domain_expert","email":"pat@example.com","appointed_by":"auth0|owner","appointed_at":5}}');"#
+           '{{"kind":"appointment","relation":"domain_expert","email":"pat@example.com","appointed_by":"auth0|owner","appointed_at":5}}'),
+           ('asked', '{PAT}', '{{"kind":"request","name":"Pat","email":"pat@example.com","requested_at":5}}');"#
     ));
     open(&db, PAT);
-    assert!(db.dump("blue_eel_appointments").contains("pat@example.com"));
+    assert!(db.dump("blue_eel_appointments").contains("domain_expert"));
+    assert_eq!(db.count("blue_eel_access_requests"), 0);
+    let left: String = everything(&db).into_iter().map(|(_, rows)| rows).collect();
+    assert!(!left.contains("@example.com"), "{left}");
+}
+
+/// Zero downtime: until every server runs this version, one from before
+/// still reads what it sets aside, and needs an `email` there.
+#[test]
+fn the_version_before_reads_what_is_set_aside() {
+    let db = a_full_house();
+    close(&db, PAT);
+    let kept = "SELECT COUNT(*) FROM blue_eel_parked_access
+        WHERE row ->> 'kind' = 'appointment' AND row ->> 'email' = ''";
+    assert_eq!(db.query_i64(kept), 1);
 }

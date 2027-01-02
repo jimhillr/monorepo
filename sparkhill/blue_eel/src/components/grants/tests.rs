@@ -113,6 +113,32 @@ fn each_grant_says_what_with_whom_until_when_with_renew_and_stop() {
     assert!(html.contains(">Renew</button>") && html.contains(">Stop sharing</button>"));
 }
 
+/// Standards decision 0056: a live share holds no email to fall back on.
+#[test]
+fn someone_with_no_name_is_shown_by_what_they_are() {
+    let mut page = grants_page();
+    let mut given = page.given[0].clone();
+    given.label = None;
+    given.email = String::new();
+    given.waiting_for_form = false;
+    page.signs_in_with = Some(SignsInWith {
+        grant: given.id.clone(),
+        email: Some("ana@new.example".into()),
+    });
+    given.kind = Kind::Expert;
+    page.given = vec![given.clone()];
+    let html = render(page);
+    assert!(html.contains(" with an expert, since "), "{html}");
+    assert!(
+        html.contains("An expert signs in with ana@new.example now."),
+        "{html}"
+    );
+    given.kind = Kind::Educator;
+    let mut page = grants_page();
+    page.given = vec![given];
+    assert!(render(page).contains(" with an educator, since "));
+}
+
 #[test]
 fn a_link_just_made_shows_once_with_its_qr_code() {
     let html = render(grants_page());

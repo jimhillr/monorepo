@@ -15,7 +15,7 @@ use crate::grants::consent_form::{self, Share};
 use crate::grants::wire::{
     Given, GrantCode, GrantsAction, GrantsPage, Kind, MAX_GRANTS, Scope, SignsInWith, Waiting,
 };
-use crate::grants::{self, called, kind_word, scope_list, scope_words, scopes_for};
+use crate::grants::{self, called, called_as, kind_word, scope_list, scope_words, scopes_for};
 use crate::guardian_mode::invitation;
 use crate::guardian_mode::wire::{InvitationKind, LearnerProfile, NoticeItem};
 use crate::guardian_mode::{self};
@@ -234,7 +234,7 @@ fn WaitingCard(
             p { class: "eel-plain",
                 "{waiting.email}, as an {kind}, asks to see {waiting.nickname}'s {scopes}. It ends by itself on {ends}."
             }
-            CallThem { label, hint: "Optional, such as Ana, school therapist. Blue Eel shows it instead of their email." }
+            CallThem { label, hint: "Optional, such as Ana, school therapist. Without it, Blue Eel shows only that they are an expert or educator." }
             div { class: "eel-row",
                 button {
                     r#type: "button",
@@ -304,11 +304,12 @@ fn GivenCard(
         return rsx! { WaitingForForm { grant, busy, on_action } };
     }
     let mut renaming = use_signal(|| false);
-    let who = called(grant.label.as_deref(), &grant.email).to_owned();
+    let kind = kind_word(grant.kind);
+    let who = called(grant.label.as_deref(), &grant.email, kind).to_owned();
+    let who_as = called_as(grant.label.as_deref(), &grant.email, kind);
     let show = grant.id.clone();
     let renew = grant.id.clone();
     let stop = grant.id.clone();
-    let kind = kind_word(grant.kind);
     let scopes = scope_list(&grant.scopes);
     let since = date(grant.approved_at);
     let ends = date(grant.expires_at);
@@ -316,7 +317,7 @@ fn GivenCard(
         article { class: "grant-given eel-share",
             p { class: "eel-plain",
                 strong { "{grant.nickname}" }
-                " shares {scopes} with {who}, an {kind}, since {since}, until {ends}."
+                " shares {scopes} with {who_as}, since {since}, until {ends}."
             }
             if let Some(shown) = shown {
                 p { class: "eel-plain eel-wrap", role: "status", "{signs_in(&who, shown.email.as_deref())}" }
@@ -371,6 +372,10 @@ fn GivenCard(
 
 /// The words for the email just looked up for `who`.
 fn signs_in(who: &str, email: Option<&str>) -> String {
+    // It starts the sentence: "An expert signs in with".
+    let who = who
+        .strip_prefix("an ")
+        .map_or_else(|| who.to_owned(), |kind| format!("An {kind}"));
     match email {
         Some(email) => format!("{who} signs in with {email} now."),
         None => format!("{who} has no confirmed email now."),
@@ -408,9 +413,9 @@ fn Rename(
 /// it to the expert or educator, who uploads it. Nothing is shared before.
 #[component]
 fn WaitingForForm(grant: Given, busy: bool, on_action: EventHandler<GrantsAction>) -> Element {
-    let who = called(grant.label.as_deref(), &grant.email).to_owned();
-    let stop = grant.id.clone();
     let kind = kind_word(grant.kind);
+    let who = called(grant.label.as_deref(), &grant.email, kind).to_owned();
+    let stop = grant.id.clone();
     let scopes = scope_list(&grant.scopes);
     let ends = date(grant.expires_at);
     // The request still holds the email, so the guardian can check it is
@@ -616,7 +621,7 @@ fn ShareByEmail(
                     oninput: move |e| email.set(e.value()),
                 }
             }
-            CallThem { label, hint: "Optional, such as Ana, school therapist. Blue Eel shows it instead of their email." }
+            CallThem { label, hint: "Optional, such as Ana, school therapist. Without it, Blue Eel shows only that they are an expert." }
             PickScopes { offered: scopes_for(Kind::Expert).to_vec(), scopes }
             Agree { notice_items, agreed }
             button { r#type: "submit", class: "eel-button", disabled: busy || !ready, "Share" }

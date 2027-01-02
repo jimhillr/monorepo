@@ -9,6 +9,7 @@ use super::{
 use crate::agreements::{newest, newest_for};
 use crate::api::ApiResponse;
 use crate::guardians::tries;
+use crate::lookup::Unknown;
 
 /// What a guardian is told when the expert hasn't accepted the expert
 /// agreement as it is now.
@@ -132,8 +133,13 @@ pub const WRONG_EMAILS: usize = 10;
 /// What one more answers.
 pub const TOO_MANY_EMAILS: &str = "that's a lot of emails that aren't an expert's; check it with the expert, and try again in an hour";
 
+/// What the guardian is told while the account service can't say whose
+/// email it is.
+pub const TRY_AGAIN: &str =
+    "Blue Eel can't look up that email right now; try again in a few minutes";
+
 /// The appointed expert who signs in with `email` now, as the account
-/// service says. While it can't say, the one whose kept email it is.
+/// service says. While it can't say, nobody is found and no try is counted.
 pub(crate) async fn expert_by_email<S: AccessStore, D: Db, L: Lookup>(
     access: &Access<S>,
     db: &D,
@@ -146,21 +152,18 @@ pub(crate) async fn expert_by_email<S: AccessStore, D: Db, L: Lookup>(
     if wrong >= WRONG_EMAILS {
         return Err(ApiResponse::error(429, TOO_MANY_EMAILS));
     }
-    let found = lookup.account_with(&email).await;
+    let found = lookup
+        .account_with(&email)
+        .await
+        .map_err(|Unknown| ApiResponse::error(503, TRY_AGAIN))?;
     let appointed = access
         .store()
         .appointments()
         .await
         .map_err(|_| unreadable())?;
-    let expert = appointed.into_iter().find(|a| {
-        let theirs = if let Ok(sub) = &found {
-            sub.as_ref() == Some(&a.sub)
-        } else {
-            let kept = a.email.as_deref().unwrap_or_default();
-            kept.trim().to_lowercase() == email
-        };
-        a.relation == DOMAIN_EXPERT && theirs
-    });
+    let expert = appointed
+        .into_iter()
+        .find(|a| a.relation == DOMAIN_EXPERT && found.as_ref() == Some(&a.sub));
     if let Some(expert) = expert {
         return Ok(expert.sub);
     }

@@ -61,7 +61,7 @@ static PARTS: [Part; 17] = [
         "sign_in",
         &SEEN,
         "sub",
-        &["email", "seen_at", "opened_at", "warned_at"],
+        &["seen_at", "opened_at", "warned_at"],
     ),
     part(
         "programs",
@@ -73,14 +73,7 @@ static PARTS: [Part; 17] = [
         "shares_with_you",
         &GRANTS,
         "grantee_sub",
-        &[
-            "kind",
-            "scopes",
-            "label",
-            "email",
-            "expires_at",
-            "approved_at",
-        ],
+        &["kind", "scopes", "label", "expires_at", "approved_at"],
     ),
     part(
         "share_requests_for_you",
@@ -145,7 +138,7 @@ static PARTS: [Part; 17] = [
         "appointment",
         &APPOINTMENTS,
         "sub",
-        &["relation", "label", "email", "appointed_at"],
+        &["relation", "label", "appointed_at"],
     ),
     part(
         "features_chosen_for_you",

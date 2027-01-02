@@ -334,8 +334,8 @@ once you open **Questions** and **Feedback**.
   note, name and email. A request nobody answers is deleted after 30 days.
 - **People with access** lists every admin and every expert by what you
   call them, which you can change, never by email. **Show current email**
-  looks up the one they sign in with now. Someone appointed before
-  30 December 2026 shows by email until you name them. Pick another
+  looks up the one they sign in with now. Someone you haven't
+  named shows by their level and the day they got access. Pick another
   level to move someone, or **Remove** to take their access away; it stops
   working on their next click. The last admin can't be moved or removed:
   Blue Eel always has one.

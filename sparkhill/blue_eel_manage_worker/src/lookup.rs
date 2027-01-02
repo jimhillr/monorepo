@@ -3,10 +3,8 @@
 //! 0056](../../../standards/docs/decisions/0056-account-ids-not-emails.md)).
 //! Each answer is used once and dropped: never stored, never logged.
 //!
-//! Until `sparkhill/issues/blue-eel-emails-2-stop.md`, Blue Eel also keeps
-//! the emails it always kept, so a caller that hears [`Unknown`] falls back
-//! to those. An answer of "nobody" is an answer, and never falls back: the
-//! stored address may be someone else's by now.
+//! Blue Eel keeps no email to fall back on. A caller that hears [`Unknown`]
+//! waits or says to try again, and never treats it as "nobody".
 
 pub use auth_sdk_account::wire::Why;
 

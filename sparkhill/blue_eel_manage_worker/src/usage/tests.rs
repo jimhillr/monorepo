@@ -180,13 +180,7 @@ fn an_adult_is_seen_again_each_day() {
         (midnight - 30, midnight - 60),
         (midnight + 60, midnight + 60),
     ] {
-        run(crate::retention::signed_in(
-            &real,
-            "auth0|pat",
-            Some("pat@example.com"),
-            at,
-        ))
-        .unwrap();
+        run(crate::retention::signed_in(&real, "auth0|pat", at)).unwrap();
         assert_eq!(seen(), i64::try_from(kept).unwrap());
     }
 }

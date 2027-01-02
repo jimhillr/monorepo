@@ -103,20 +103,19 @@ fn the_history_delete_stays_clear_of_its_trigger() {
 }
 
 #[test]
-fn signing_in_is_recorded_once_a_day_with_the_newest_email() {
+fn signing_in_is_recorded_once_a_day_with_no_email() {
     let db = family(30 * DAY);
-    run(seen(&db, PAT, Some(" Pat@Example.com "), NOW));
+    run(seen(&db, PAT, NOW));
     assert_eq!(
         db.query_i64(&format!(
             "SELECT seen_at FROM blue_eel_adult_seen WHERE sub = '{PAT}'"
         )),
         i64::try_from(NOW).unwrap()
     );
-    run(seen(&db, PAT, None, NOW + 2 * DAY));
-    // The email is kept when the token carries none.
-    assert!(db.dump("blue_eel_adult_seen").contains("pat@example.com"));
+    // The one an earlier version kept is gone.
+    assert!(!db.dump("blue_eel_adult_seen").contains("pat@example.com"));
     // Someone who never answered the adult question isn't tracked.
-    run(seen(&db, "auth0|stranger", Some("x@example.com"), NOW));
+    run(seen(&db, "auth0|stranger", NOW));
     assert!(!db.dump("blue_eel_adult_seen").contains("stranger"));
 }
 
@@ -271,12 +270,7 @@ fn a_warning_from_the_rule_before_this_one_is_never_sent() {
          VALUES ('old', '{PAT}', 'inactive', '', '', '', {NOW}, {NOW})"
     ));
     let sender = Outbox::default();
-    assert_eq!(
-        run(drain(&db, &sender, &Accounts::default(), NOW))
-            .unwrap()
-            .dropped,
-        1
-    );
+    assert_eq!(run(drain(&db, &sender, &both(), NOW)).unwrap().dropped, 1);
     assert!(sender.0.borrow().is_empty());
 }
 
@@ -338,16 +332,16 @@ fn waiting_mail_is_sent_within_the_daily_cap() {
     }
     assert_eq!(db.count("blue_eel_mail_outbox"), 60);
     let sender = Outbox::default();
-    let first = run(drain(&db, &sender, &Accounts::default(), NOW + DAY)).unwrap();
+    let first = run(drain(&db, &sender, &both(), NOW + DAY)).unwrap();
     assert_eq!(first.sent, usize::try_from(mail::PER_RUN).unwrap());
     let sent = sender.0.borrow();
     assert!(sent.iter().all(Mail::names_robin));
     drop(sent);
-    run(drain(&db, &sender, &Accounts::default(), NOW + DAY)).unwrap();
-    run(drain(&db, &sender, &Accounts::default(), NOW + DAY)).unwrap();
+    run(drain(&db, &sender, &both(), NOW + DAY)).unwrap();
+    run(drain(&db, &sender, &both(), NOW + DAY)).unwrap();
     // 60 a day, then nothing until tomorrow.
     assert_eq!(
-        run(drain(&db, &sender, &Accounts::default(), NOW + DAY)).unwrap(),
+        run(drain(&db, &sender, &both(), NOW + DAY)).unwrap(),
         Drained::default()
     );
     assert_eq!(db.count("blue_eel_mail_outbox"), 0);
@@ -357,9 +351,6 @@ fn waiting_mail_is_sent_within_the_daily_cap() {
 #[test]
 fn mail_with_no_address_is_dropped_and_a_refused_send_waits() {
     let db = family(DAY);
-    db.batch(&format!(
-        "UPDATE blue_eel_adult_seen SET email = '' WHERE sub = '{PAT}'"
-    ));
     let about = About {
         notice: Notice::Shared,
         learner: ROBIN,
@@ -369,10 +360,10 @@ fn mail_with_no_address_is_dropped_and_a_refused_send_waits() {
     let writes = run(mail::queue_for_guardians(&db, "", about, NOW)).unwrap();
     run(crate::feedback::store::FeedbackDb::write(&db, &writes)).unwrap();
     let refusing = Outbox(RefCell::default(), true);
-    // Nobody can say where Pat's goes yet, so it waits; Sam's kept email is
-    // used, and the send refuses it.
+    // Nobody can say where they go yet, so both wait: the emails an earlier
+    // version kept are never used.
     let drained = run(drain(&db, &refusing, &Accounts::default(), NOW)).unwrap();
-    assert_eq!((drained.waiting, drained.failed), (1, 1));
+    assert_eq!((drained.waiting, drained.failed), (2, 0));
     assert_eq!(db.count("blue_eel_mail_outbox"), 2);
     // Pat has no email now; Sam does.
     let accounts = Accounts::with(&[(SAM, "sam@new.example")]);
@@ -410,6 +401,11 @@ fn every_notice_reads_plainly() {
         }
         assert_eq!(Notice::parse(notice.name()), Some(notice));
     }
+}
+
+/// What the account service answers for Pat and Sam.
+fn both() -> Accounts {
+    Accounts::with(&[(PAT, "pat@example.com"), (SAM, "sam@example.com")])
 }
 
 impl Mail {

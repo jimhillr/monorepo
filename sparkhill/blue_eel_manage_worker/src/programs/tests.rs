@@ -291,7 +291,7 @@ fn an_educator_sets_a_program_only_while_a_live_grant_with_programs_names_them()
     let theirs = &robin_seen.from_educators[0];
     assert_eq!(theirs.program.name, "With Tea");
     assert!(!theirs.program.mine);
-    assert!(theirs.email.contains(TEA));
+    assert_eq!((theirs.label.as_deref(), theirs.email.as_str()), (None, ""));
     assert_eq!(data(&db, PAT, &robin).programs[0].set_by, "an educator");
     // The guardian can't assign the educator's program, only their own.
     assert_eq!(post(&db, PAT, &assign(&kit, Some(&week.id))).0, 404);

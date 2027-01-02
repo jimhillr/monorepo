@@ -260,7 +260,7 @@ fn call(db: &Sqlite, sub: &str, route: crate::api::Route, method: &str, body: &s
     let access = if sub == "auth0|expert" {
         with_expert()
     } else {
-        load(ADMIN, MemoryStore::moving()).unwrap()
+        load(ADMIN, MemoryStore::new()).unwrap()
     };
     run(crate::api::answer(
         crate::api::Call {

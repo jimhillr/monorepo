@@ -38,7 +38,7 @@ pub async fn for_data<D: Db>(db: &D, learner: &str) -> Result<Vec<DataGrant>, Ap
             expires_at: seconds(g.expires_at),
             id: g.grant_id,
             label: g.label,
-            email: g.email,
+            email: String::new(),
             approved_at: seconds(g.approved_at),
         })
         .collect())

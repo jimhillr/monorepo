@@ -112,7 +112,7 @@ pub fn Approve(token: String, code: String) -> Element {
                 } else if let Some(l) = page.learners.first() {
                     p { class: "eel-plain", "For {l.nickname}." }
                 }
-                CallThem { label, hint: "Leave it empty to use the name they gave. Blue Eel shows it instead of their email, and you can change it under Sharing." }
+                CallThem { label, hint: "Leave it empty to use the name they gave. You can change it later under Sharing." }
                 SharingKeeps { items: page.notice_items.clone() }
                 label { class: "eel-check",
                     input {

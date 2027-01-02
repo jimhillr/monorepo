@@ -29,12 +29,10 @@ use auth_sdk_access_ui::server;
 use auth_sdk_access_ui::wire::HistoryLine;
 use auth_sdk_authz::access::{Access, AccessStore};
 use auth_sdk_token_check::User;
-use product_db::{Op, Update};
 use serde::{Deserialize, Serialize};
 
 use crate::access::permissions;
 use crate::api::ApiResponse;
-use crate::closing::tables::APPOINTMENTS;
 use crate::feedback::store::FeedbackDb as Db;
 use crate::guardians::adult_of;
 
@@ -135,12 +133,6 @@ pub async fn answer<S: AccessStore, D: Db>(
     let Some(db) = db else {
         return ApiResponse::error(503, UNREADABLE);
     };
-    // Keeps an appointee's row on their current verified email, so the
-    // Experts page names them as they sign in now. A store error only
-    // leaves the old email.
-    if let Some(email) = &user.email {
-        refresh_email(access, db, &user.sub, email).await;
-    }
     let Ok(adult) = adult_of(db, &user.sub).await else {
         return ApiResponse::error(503, UNREADABLE);
     };
@@ -174,11 +166,10 @@ pub async fn answer<S: AccessStore, D: Db>(
         }
     }
     if let Some(adult) = adult.filter(|a| a.blocked == 0) {
-        // Every sign-in asks this route, so it keeps the email their notices
-        // go to current, and it keeps their account from being deleted as one
-        // nobody opens. A persona's sample account isn't one.
+        // Every sign-in asks this route, so it keeps their account from being
+        // deleted as one nobody opens. A persona's sample account isn't one.
         if !crate::persona::is_sample_sub(&user.sub)
-            && crate::retention::signed_in(db, &user.sub, user.email.as_deref(), now)
+            && crate::retention::signed_in(db, &user.sub, now)
                 .await
                 .is_err()
         {
@@ -202,26 +193,6 @@ pub async fn answer<S: AccessStore, D: Db>(
         waiting,
     };
     ApiResponse::json(200, &serde_json::json!(account))
-}
-
-/// Writes `email` on `sub`'s appointment when it holds another. Blue Eel's
-/// own, since only Blue Eel still keeps emails there: it goes with them
-/// (`sparkhill/issues/blue-eel-emails-2-stop.md`).
-async fn refresh_email<S: AccessStore, D: Db>(access: &Access<S>, db: &D, sub: &str, email: &str) {
-    let Ok(Some(row)) = access.store().appointment(sub).await else {
-        return;
-    };
-    // The first admin's row never held one, and doesn't start to.
-    if row
-        .email
-        .is_none_or(|kept| kept.is_empty() || kept == email)
-    {
-        return;
-    }
-    let refresh = Update::rows(&APPOINTMENTS)
-        .set("email", email)
-        .filter("sub", Op::Eq, sub);
-    let _ = db.write(&[refresh.into()]).await;
 }
 
 #[cfg(test)]
@@ -287,7 +258,7 @@ mod tests {
 
     #[test]
     fn a_new_account_holds_no_role_and_nothing_waits() {
-        let access = load(ADMIN, MemoryStore::moving()).unwrap();
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
         let db = Sqlite::new();
         let pat = account("auth0|pat", &access, &db);
         assert_eq!(pat.roles, Vec::<Role>::new());
@@ -302,7 +273,7 @@ mod tests {
 
     #[test]
     fn the_admin_is_listed_once_and_sees_who_is_waiting() {
-        let access = load(ADMIN, MemoryStore::moving()).unwrap();
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
         run(access.ask("auth0|pat", "", "pat@example.com", NOW)).unwrap();
         let db = Sqlite::new();
         let owner = account("auth0|owner", &access, &db);
@@ -335,7 +306,7 @@ mod tests {
 
     #[test]
     fn somebody_warned_is_not_told_all_is_well_when_their_visit_is_not_kept() {
-        let access = load(ADMIN, MemoryStore::moving()).unwrap();
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
         let db = Sqlite::new();
         confirm(&db, "auth0|pat", "guardian", 1980);
         db.batch(
@@ -353,8 +324,8 @@ mod tests {
     }
 
     #[test]
-    fn every_sign_in_keeps_the_email_current_whatever_it_opens() {
-        let access = load(ADMIN, MemoryStore::moving()).unwrap();
+    fn every_sign_in_counts_whatever_it_opens_and_keeps_no_email() {
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
         let db = Sqlite::new();
         let (pat, sample) = ("auth0|pat", crate::persona::sample_sub("auth0|pat"));
         for sub in [pat, sample.as_str()] {
@@ -372,7 +343,9 @@ mod tests {
         // Pat never opens My learners: this is the only call.
         account(pat, &access, &db);
         assert_eq!(kept(pat, "seen_at"), i64::try_from(NOW).unwrap());
-        assert!(db.dump("blue_eel_adult_seen").contains("pat@example.com"));
+        // The email an earlier version kept is gone from Pat's row alone.
+        let emptied = "SELECT COUNT(*) FROM blue_eel_adult_seen WHERE email = ''";
+        assert_eq!(db.query_i64(emptied), 1);
         // A tester's persona is nobody's sign-in.
         account(&sample, &access, &db);
         assert_eq!(kept(&sample, "seen_at"), 5);
@@ -382,28 +355,21 @@ mod tests {
     }
 
     #[test]
-    fn an_experts_row_follows_their_verified_email() {
+    fn signing_in_leaves_an_experts_row_as_it_was() {
         let access = with_expert();
         let db = Sqlite::new();
-        let row = |email: &str| {
-            db.batch(&format!(
-                "INSERT OR REPLACE INTO blue_eel_appointments
-                 (sub, relation, email, appointed_by, appointed_at)
-                 VALUES ('auth0|expert', 'domain_expert', '{email}', 'x', 1)"
-            ));
-        };
-        row("old@example.com");
+        db.batch(
+            "INSERT INTO blue_eel_appointments (sub, relation, email, appointed_by, appointed_at)
+               VALUES ('auth0|expert', 'domain_expert', '', 'x', 1)",
+        );
         account("auth0|expert", &access, &db);
         let kept = db.dump("blue_eel_appointments");
-        assert!(kept.contains("expert@example.com"), "{kept}");
-        // Someone with no row gets none.
-        account("auth0|pat", &access, &db);
-        assert_eq!(db.count("blue_eel_appointments"), 1);
+        assert!(!kept.contains('@'), "{kept}");
     }
 
     #[test]
     fn someone_who_answered_as_a_child_holds_no_adult_role() {
-        let access = load(ADMIN, MemoryStore::moving()).unwrap();
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
         let db = Sqlite::new();
         confirm(&db, "auth0|kid", "guardian", 2016);
         assert_eq!(account("auth0|kid", &access, &db).roles, Vec::<Role>::new());

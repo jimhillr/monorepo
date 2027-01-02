@@ -44,11 +44,35 @@ pub const fn kind_word(kind: Kind) -> &'static str {
     }
 }
 
-/// What a page calls someone: their `label`, or their `email` for a share
-/// from before labels.
+/// What a page calls someone: their `label`, or without one the `email` on
+/// their open request. `None` for a share that is live, which holds no email.
+fn named<'a>(label: Option<&'a str>, email: &'a str) -> Option<&'a str> {
+    label
+        .filter(|l| !l.is_empty())
+        .or(Some(email).filter(|e| !e.is_empty()))
+}
+
+/// `kind` ([`kind_word`]'s) with its article: `an expert`.
+fn a_kind(kind: &str) -> &'static str {
+    if kind == kind_word(Kind::Educator) {
+        "an educator"
+    } else {
+        "an expert"
+    }
+}
+
+/// What a page calls the expert or educator of a share: their `label`, the
+/// `email` on an open request, or what they are.
 #[must_use]
-pub fn called<'a>(label: Option<&'a str>, email: &'a str) -> &'a str {
-    label.filter(|l| !l.is_empty()).unwrap_or(email)
+pub fn called<'a>(label: Option<&'a str>, email: &'a str, kind: &str) -> &'a str {
+    named(label, email).unwrap_or(a_kind(kind))
+}
+
+/// [`called`] with what they are: "Ana, an expert", or only "an expert".
+#[must_use]
+pub fn called_as(label: Option<&str>, email: &str, kind: &str) -> String {
+    let kind = a_kind(kind);
+    named(label, email).map_or_else(|| kind.to_owned(), |who| format!("{who}, {kind}"))
 }
 
 /// What one scope shares, in plain words, as the learner notice says it.

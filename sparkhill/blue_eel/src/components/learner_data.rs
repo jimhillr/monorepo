@@ -10,7 +10,7 @@
 
 use crate::components::learner_session::{Picture, SessionState};
 use crate::forget;
-use crate::grants::called;
+use crate::grants::{called, called_as};
 use crate::guardian_mode::wire::{
     DataEvent, DataPage, ExportFile, GUARDIAN_PATH, GuardianAction, GuardianPage,
 };
@@ -171,7 +171,12 @@ pub fn practice_words(
 ) -> String {
     let whom = grants.iter().find(|g| g.id == kept.grant).map_or_else(
         || "a share that has ended".to_owned(),
-        |g| format!("the share with {}", called(g.label.as_deref(), &g.email)),
+        |g| {
+            format!(
+                "the share with {}",
+                called(g.label.as_deref(), &g.email, &g.kind)
+            )
+        },
     );
     let letters = match kept.letters.len() {
         1 => "1 letter or word".to_owned(),
@@ -423,7 +428,7 @@ fn LearnerRecord(data: DataPage, busy: bool, on_action: EventHandler<GuardianAct
                     li { "Shared with: nobody. No expert or educator sees this learner." }
                 }
                 for (i, grant) in data.grants.iter().enumerate() {
-                    li { key: "g{i}", "Shared with {called(grant.label.as_deref(), &grant.email)} as an {grant.kind}: {scope_words(&grant.scopes)}, until {date(grant.expires_at)}." }
+                    li { key: "g{i}", "Shared with {called_as(grant.label.as_deref(), &grant.email, &grant.kind)}: {scope_words(&grant.scopes)}, until {date(grant.expires_at)}." }
                 }
                 for (i, form) in data.consent_forms.iter().enumerate() {
                     li { key: "f{i}", "{form_words(form)}" }

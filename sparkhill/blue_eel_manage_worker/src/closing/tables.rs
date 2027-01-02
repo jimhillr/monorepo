@@ -54,6 +54,7 @@ pub static APPOINTMENTS: Table = Table {
     columns: &[
         Column::new("sub", Kind::Text),
         Column::new("relation", Kind::Text),
+        // Never read, and an empty string in every new row.
         Column::new("email", Kind::Text),
         Column::new("appointed_by", Kind::Text),
         Column::new("appointed_at", Kind::Integer),

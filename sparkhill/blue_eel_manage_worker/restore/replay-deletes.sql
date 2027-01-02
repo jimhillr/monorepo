@@ -432,18 +432,15 @@ DELETE FROM blue_eel_parked_access WHERE EXISTS (
     AND h.actor = blue_eel_parked_access.sub
     AND h.at >= COALESCE(row ->> 'appointed_at', row ->> 'requested_at', row ->> 'set_at')
 );
--- Their appointment, request and flags are parked out of the admin's
--- sight, and put back for an account kept since the restore point.
+-- Their appointment and flags are parked out of the admin's sight, and put
+-- back for an account kept since the restore point. An open request closed
+-- with the account, so it goes for good; a parked row from before 2027 may
+-- be one, or hold an email, and neither comes back (standards decision 0056).
 INSERT OR IGNORE INTO blue_eel_appointments (sub, relation, label, email, appointed_by, appointed_at)
-SELECT sub, row ->> 'relation', row ->> 'label', row ->> 'email', row ->> 'appointed_by',
+SELECT sub, row ->> 'relation', row ->> 'label', '', row ->> 'appointed_by',
   row ->> 'appointed_at'
 FROM blue_eel_parked_access
 WHERE row ->> 'kind' = 'appointment'
-  AND sub NOT IN (SELECT owner FROM product_db_deletions WHERE owner IS NOT NULL);
-INSERT OR IGNORE INTO blue_eel_access_requests (sub, name, email, requested_at)
-SELECT sub, row ->> 'name', row ->> 'email', row ->> 'requested_at'
-FROM blue_eel_parked_access
-WHERE row ->> 'kind' = 'request'
   AND sub NOT IN (SELECT owner FROM product_db_deletions WHERE owner IS NOT NULL);
 INSERT OR IGNORE INTO blue_eel_flag_users (sub, flag, choice, expires_at, set_by, set_at, why)
 SELECT sub, row ->> 'flag', row ->> 'choice', row ->> 'expires_at', row ->> 'set_by',
@@ -463,13 +460,9 @@ ORDER BY sub IN (SELECT owner FROM product_db_deletions WHERE owner IS NOT NULL)
 LIMIT 1;
 INSERT OR IGNORE INTO blue_eel_parked_access (id, sub, row)
 SELECT 'appointment-' || sub, sub, json_object('kind', 'appointment', 'relation', relation,
-  'label', label, 'email', email, 'appointed_by', appointed_by, 'appointed_at', appointed_at)
+  'label', label, 'email', '', 'appointed_by', appointed_by, 'appointed_at', appointed_at)
 FROM blue_eel_appointments WHERE sub IN (SELECT owner FROM product_db_deletions)
   AND sub NOT IN (SELECT sub FROM replay_kept_admin);
-INSERT OR IGNORE INTO blue_eel_parked_access (id, sub, row)
-SELECT 'request-' || sub, sub, json_object('kind', 'request', 'name', name, 'email', email,
-  'requested_at', requested_at)
-FROM blue_eel_access_requests WHERE sub IN (SELECT owner FROM product_db_deletions);
 INSERT OR IGNORE INTO blue_eel_parked_access (id, sub, row)
 SELECT 'flag-' || flag || '-' || sub, sub, json_object('kind', 'flag', 'flag', flag,
   'choice', choice, 'expires_at', expires_at, 'set_by', set_by, 'set_at', set_at, 'why', why)
@@ -478,6 +471,7 @@ DELETE FROM blue_eel_appointments WHERE sub IN (SELECT owner FROM product_db_del
   AND sub NOT IN (SELECT sub FROM replay_kept_admin);
 DROP TABLE replay_kept_admin;
 DELETE FROM blue_eel_access_requests WHERE sub IN (SELECT owner FROM product_db_deletions);
+UPDATE blue_eel_expert_asks SET note = NULL WHERE sub IN (SELECT owner FROM product_db_deletions);
 DELETE FROM blue_eel_flag_users WHERE sub IN (SELECT owner FROM product_db_deletions);
 -- When they last opened Questions and Feedback goes with a delete.
 DELETE FROM blue_eel_expert_opened WHERE sub IN (SELECT owner FROM product_db_deletions);

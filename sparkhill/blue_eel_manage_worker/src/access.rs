@@ -18,11 +18,15 @@
 //!
 //! A row that can't be read counts as no row, the admins' too.
 
+mod no_emails;
+
 use std::collections::BTreeSet;
 
 use auth_sdk_authz::access::{Access, AccessError, AccessStore, StoreError};
 use auth_sdk_authz::levels::{ADMIN, APPOINT, Levels};
 use auth_sdk_authz::{Relationship, Schema};
+
+pub use no_emails::NoEmails;
 
 /// Blue Eel's access schema, compiled in so the Worker and the repo can't
 /// disagree.
@@ -141,7 +145,7 @@ pub(crate) mod tests {
     /// The admin, plus `auth0|expert` appointed through the store as the
     /// Experts page would.
     pub fn with_expert() -> Access<MemoryStore> {
-        let access = load(ADMIN, MemoryStore::moving()).unwrap();
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
         run(access.ask("auth0|expert", "", "ana@example.com", NOW)).unwrap();
         run(access.appoint(
             "auth0|owner",
@@ -157,7 +161,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_secret_makes_the_first_admin_once_and_is_ignored_after() {
-        let access = open(MemoryStore::moving()).unwrap();
+        let access = open(MemoryStore::new()).unwrap();
         assert!(run(admins(&access)).unwrap().is_empty());
         assert!(!run(seed(&access, "", NOW)).unwrap());
         assert!(run(seed(&access, ADMIN, NOW)).unwrap());
@@ -174,7 +178,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_schema_and_levels_load_and_with_no_admin_nobody_gets_in() {
-        let access = load("", MemoryStore::moving()).unwrap();
+        let access = load("", MemoryStore::new()).unwrap();
         assert_eq!(
             run(permissions(&access, "auth0|anyone")),
             Permissions::default()
@@ -225,7 +229,7 @@ pub(crate) mod tests {
             "blue_eel:main#domain_expert@user:auth0|expert",
             "learner:l1#guardian@user:auth0|parent",
         ] {
-            assert!(load(bad, MemoryStore::moving()).is_none(), "{bad}");
+            assert!(load(bad, MemoryStore::new()).is_none(), "{bad}");
         }
     }
 
@@ -254,12 +258,27 @@ pub(crate) mod tests {
 
     #[test]
     fn an_odd_subject_gets_nothing() {
-        let access = load(ADMIN, MemoryStore::moving()).unwrap();
+        let access = load(ADMIN, MemoryStore::new()).unwrap();
         assert_eq!(run(permissions(&access, "")), Permissions::default());
         assert_eq!(
             run(permissions(&access, "auth0|owner\nblue_eel")),
             Permissions::default()
         );
+    }
+
+    /// Standards decision 0056, step 2: a table with the email column still
+    /// there gets nobody's.
+    #[test]
+    fn an_appointment_holds_no_email() {
+        let access = load(ADMIN, NoEmails(MemoryStore::moving())).unwrap();
+        run(access.ask("auth0|expert", "Ana", "ana@example.com", NOW)).unwrap();
+        // The open request still says who is asking.
+        let asked = run(access.store().requests()).unwrap();
+        assert_eq!(asked[0].email, "ana@example.com");
+        let (owner, expert) = ("auth0|owner", "auth0|expert");
+        run(access.appoint(owner, expert, "domain_expert", "Ana", "asked", NOW)).unwrap();
+        let kept = run(access.store().0.appointment(expert)).unwrap().unwrap();
+        assert_eq!((kept.label.as_deref(), kept.email), (Some("Ana"), None));
     }
 
     #[test]

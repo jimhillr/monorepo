@@ -2116,11 +2116,11 @@ filter = "a_learner_session_an_educator_starts_counts_for_their_only_guardian"
 description = "An educator starting practice for a learner only one guardian looks after counts as opening that guardian's account."
 
 [[eval]]
-id = "guardian-sign-in-keeps-the-email-current"
+id = "guardian-sign-in-counts-and-keeps-no-email"
 requirement = "SPRK-033"
 stages = ["ci"]
 kind = "cargo"
-filter = "every_sign_in_keeps_the_email_current_whatever_it_opens"
+filter = "every_sign_in_counts_whatever_it_opens_and_keeps_no_email"
 
 [[eval]]
 id = "guardian-history-append-only"
@@ -2245,7 +2245,7 @@ requirement = "SPRK-034"
 stages = ["ci"]
 kind = "cargo"
 filter = "a_guardian_picks_between_their_program_and_each_educators"
-description = "A guardian starting a session picks between the family's program and each educator's, by their email."
+description = "A guardian starting a session picks between the family's program and each educator's, by what they call them."
 
 [[eval]]
 id = "student-program-made-for-them"

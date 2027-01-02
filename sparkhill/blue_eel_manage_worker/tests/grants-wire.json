@@ -20,7 +20,7 @@
       { "id": "r1", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "nickname": "Robin", "email": "ana@example.com", "kind": "expert", "scopes": ["drawings"], "expires_at": 1798243200 }
     ],
     "given": [
-      { "id": "g1", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "nickname": "Robin", "label": "Ana, school therapist", "email": "ana@example.com", "kind": "expert", "scopes": ["progress", "drawings"], "approved_at": 1797033600, "expires_at": 1804809600 },
+      { "id": "g1", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "nickname": "Robin", "label": "Ana, school therapist", "email": "", "kind": "expert", "scopes": ["progress", "drawings"], "approved_at": 1797033600, "expires_at": 1804809600 },
       { "id": "g3", "learner": "5c1f0d6b2a9e4f7c8d3b1a0e9f8c7d6b", "nickname": "Robin", "email": "tea@example.com", "kind": "educator", "scopes": ["progress", "programs", "sessions"], "approved_at": 1797033600, "expires_at": 1798243200, "waiting_for_form": true }
     ],
     "held": [
