@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-02T06:12:54.216156295Z",
+  "generated_at": "2027-01-02T06:13:05.206002515Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 30,
@@ -11,11 +11,13 @@
   },
   "piles": {
     "automated": {
-      "evals": 1106,
+      "evals": 1108,
       "passing": 1041,
       "failing": [],
       "never_run": [
         "av4 an-older-database-is-brought-to-layout-18-the-way-5-12-8-did-it",
+        "bear_down matchups-follow-the-playoffs",
+        "bear_down matchups-every-real-playoff-game-was-listed",
         "bear_down live-health-under-load",
         "bear_down live-version-under-load",
         "bear_down live-info-under-load",
@@ -101,6 +103,7 @@
       "project": "access",
       "musts": 1,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 2,
         "met": 0,
@@ -136,6 +139,7 @@
       "project": "account",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
@@ -149,6 +153,7 @@
       "project": "athenaeum",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
@@ -162,6 +167,7 @@
       "project": "auth_sdk",
       "musts": 9,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 12,
         "met": 0,
@@ -297,6 +303,7 @@
       "project": "av4",
       "musts": 56,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 105,
         "met": 0,
@@ -1362,6 +1369,7 @@
       "project": "bear_down",
       "musts": 10,
       "musts_in_production": 10,
+      "musts_with_production_evals": 10,
       "coverage": {
         "requirements": 29,
         "met": 19,
@@ -1628,6 +1636,7 @@
       "project": "bogan",
       "musts": 8,
       "musts_in_production": 0,
+      "musts_with_production_evals": 8,
       "coverage": {
         "requirements": 11,
         "met": 0,
@@ -1753,6 +1762,7 @@
       "project": "cahokia",
       "musts": 6,
       "musts_in_production": 3,
+      "musts_with_production_evals": 3,
       "coverage": {
         "requirements": 13,
         "met": 4,
@@ -1886,6 +1896,7 @@
       "project": "chores",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
@@ -1899,6 +1910,7 @@
       "project": "controlled_chaos",
       "musts": 1,
       "musts_in_production": 1,
+      "musts_with_production_evals": 1,
       "coverage": {
         "requirements": 9,
         "met": 2,
@@ -2000,6 +2012,7 @@
       "project": "cookbook",
       "musts": 5,
       "musts_in_production": 5,
+      "musts_with_production_evals": 5,
       "coverage": {
         "requirements": 14,
         "met": 8,
@@ -2131,6 +2144,7 @@
       "project": "cost",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
@@ -2144,6 +2158,7 @@
       "project": "cued",
       "musts": 16,
       "musts_in_production": 0,
+      "musts_with_production_evals": 4,
       "coverage": {
         "requirements": 17,
         "met": 0,
@@ -2329,6 +2344,7 @@
       "project": "deploy",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
@@ -2342,6 +2358,7 @@
       "project": "design_system",
       "musts": 2,
       "musts_in_production": 1,
+      "musts_with_production_evals": 1,
       "coverage": {
         "requirements": 9,
         "met": 3,
@@ -2439,6 +2456,7 @@
       "project": "evals",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
@@ -2452,6 +2470,7 @@
       "project": "feedback",
       "musts": 6,
       "musts_in_production": 4,
+      "musts_with_production_evals": 4,
       "coverage": {
         "requirements": 12,
         "met": 4,
@@ -2575,6 +2594,7 @@
       "project": "forge",
       "musts": 5,
       "musts_in_production": 1,
+      "musts_with_production_evals": 1,
       "coverage": {
         "requirements": 10,
         "met": 1,
@@ -2687,6 +2707,7 @@
       "project": "genai",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
@@ -2700,6 +2721,7 @@
       "project": "gumby",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
@@ -2713,6 +2735,7 @@
       "project": "gypsy",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
@@ -2726,6 +2749,7 @@
       "project": "homer",
       "musts": 4,
       "musts_in_production": 0,
+      "musts_with_production_evals": 4,
       "coverage": {
         "requirements": 6,
         "met": 0,
@@ -2802,6 +2826,7 @@
       "project": "iam",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
@@ -2815,6 +2840,7 @@
       "project": "infra",
       "musts": 6,
       "musts_in_production": 0,
+      "musts_with_production_evals": 3,
       "coverage": {
         "requirements": 10,
         "met": 0,
@@ -2930,6 +2956,7 @@
       "project": "jimhillr",
       "musts": 7,
       "musts_in_production": 7,
+      "musts_with_production_evals": 7,
       "coverage": {
         "requirements": 11,
         "met": 11,
@@ -3022,6 +3049,7 @@
       "project": "luggage",
       "musts": 22,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 36,
         "met": 0,
@@ -3397,6 +3425,7 @@
       "project": "me",
       "musts": 5,
       "musts_in_production": 5,
+      "musts_with_production_evals": 5,
       "coverage": {
         "requirements": 6,
         "met": 6,
@@ -3454,6 +3483,7 @@
       "project": "my_lang",
       "musts": 3,
       "musts_in_production": 0,
+      "musts_with_production_evals": 3,
       "coverage": {
         "requirements": 4,
         "met": 0,
@@ -3509,6 +3539,7 @@
       "project": "operate",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 3,
         "met": 0,
@@ -3553,6 +3584,7 @@
       "project": "pane",
       "musts": 5,
       "musts_in_production": 4,
+      "musts_with_production_evals": 4,
       "coverage": {
         "requirements": 21,
         "met": 4,
@@ -3766,6 +3798,7 @@
       "project": "pay",
       "musts": 6,
       "musts_in_production": 1,
+      "musts_with_production_evals": 1,
       "coverage": {
         "requirements": 10,
         "met": 1,
@@ -3878,6 +3911,7 @@
       "project": "performance",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
@@ -3891,6 +3925,7 @@
       "project": "product_db",
       "musts": 6,
       "musts_in_production": 1,
+      "musts_with_production_evals": 1,
       "coverage": {
         "requirements": 9,
         "met": 1,
@@ -3993,6 +4028,7 @@
       "project": "psy_ents",
       "musts": 5,
       "musts_in_production": 5,
+      "musts_with_production_evals": 5,
       "coverage": {
         "requirements": 7,
         "met": 7,
@@ -4057,6 +4093,7 @@
       "project": "reliability",
       "musts": 3,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 4,
         "met": 0,
@@ -4112,6 +4149,7 @@
       "project": "risk",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
@@ -4125,6 +4163,7 @@
       "project": "royalty",
       "musts": 9,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 9,
         "met": 0,
@@ -4230,6 +4269,7 @@
       "project": "secrets",
       "musts": 7,
       "musts_in_production": 2,
+      "musts_with_production_evals": 2,
       "coverage": {
         "requirements": 12,
         "met": 2,
@@ -4362,6 +4402,7 @@
       "project": "sparkhill",
       "musts": 21,
       "musts_in_production": 18,
+      "musts_with_production_evals": 18,
       "coverage": {
         "requirements": 37,
         "met": 16,
@@ -4712,6 +4753,7 @@
       "project": "sponsor",
       "musts": 1,
       "musts_in_production": 1,
+      "musts_with_production_evals": 1,
       "coverage": {
         "requirements": 2,
         "met": 2,
@@ -4741,6 +4783,7 @@
       "project": "standards",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
@@ -4754,6 +4797,7 @@
       "project": "starcraft",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
@@ -4767,6 +4811,7 @@
       "project": "telemetry",
       "musts": 4,
       "musts_in_production": 3,
+      "musts_with_production_evals": 3,
       "coverage": {
         "requirements": 5,
         "met": 4,
@@ -4820,6 +4865,7 @@
       "project": "tofu_state",
       "musts": 3,
       "musts_in_production": 0,
+      "musts_with_production_evals": 2,
       "coverage": {
         "requirements": 6,
         "met": 0,
@@ -4895,6 +4941,7 @@
       "project": "unwalled",
       "musts": 0,
       "musts_in_production": 0,
+      "musts_with_production_evals": 0,
       "coverage": {
         "requirements": 0,
         "met": 0,
