@@ -28,7 +28,7 @@ feedback_model = { path = "../feedback/model" }
 # The Worker glue only builds for wasm, so `cargo test` checks the event
 # logic natively without it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-worker = "0.9.0"
+worker = "0.10.0"
 # Who one caller is, so the limit counts a sender as every other does.
 pay_gate = { path = "../pay/gate" }
 
