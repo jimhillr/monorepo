@@ -50,11 +50,6 @@ pub const ALLOWED_RESOURCE_TYPES: &[&str] = &[
     "auth0_custom_domain",
     // Free: which of the tenant's domains Auth0's emails link to.
     "auth0_custom_domain_default",
-    // Free: Forms and Flows are on every Auth0 plan, the free one included;
-    // the email-verify form sends through the tenant's email provider.
-    "auth0_flow",
-    "auth0_flow_vault_connection",
-    "auth0_form",
     "auth0_guardian",
     // Free: the Universal Login prompt settings (identifier first).
     "auth0_prompt",
@@ -121,12 +116,6 @@ pub const DELETABLE_TYPES: &[&str] = &[
     "auth0_custom_domain",
     // Only a choice of domain; a delete leaves the live choice as it is.
     "auth0_custom_domain_default",
-    "auth0_flow",
-    // Holds only the key of an Auth0 application Infra Mint made and has
-    // deleted; the one we had is retired
-    // (infra/issues/delete-verify-email-check-flow.md).
-    "auth0_flow_vault_connection",
-    "auth0_form",
     "auth0_resource_server",
     "auth0_resource_server_scope",
     "auth0_role_permission",
@@ -662,11 +651,6 @@ pub const CREDENTIAL_TYPE_PREFIXES: &[&str] = &[
     "auth0_resource_server",
     "auth0_connection",
     "auth0_custom_domain",
-    // The email-verify form on the sign-in page, its Flows and the vault
-    // connection holding the key that marks an email verified (the prefix
-    // covers auth0_flow_vault_connection too).
-    "auth0_flow",
-    "auth0_form",
     // How people prove who they are: the second factors and the MFA policy.
     "auth0_guardian",
     // The sign-in page's flow (identifier first, which passkeys need).

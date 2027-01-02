@@ -171,16 +171,6 @@ fn auth0_needs(kind: &str) -> Option<Need> {
             (&["read:custom_domains"], &["update:custom_domains"])
         }
         "auth0_tenant" => (&["read:tenant_settings"], &["update:tenant_settings"]),
-        // The email-verify form, its Flows and their vault connection.
-        "auth0_form" => (&["read:forms"], &["create:forms", "update:forms"]),
-        "auth0_flow" => (&["read:flows"], &["create:flows", "update:flows"]),
-        "auth0_flow_vault_connection" => (
-            &["read:flows_vault_connections"],
-            &[
-                "create:flows_vault_connections",
-                "update:flows_vault_connections",
-            ],
-        ),
         // The database connection (passkeys) and the sign-in prompt settings.
         // Auth0 asks for separate scopes to read and change a connection's
         // options. Only the credential-level apply holds the read one: it

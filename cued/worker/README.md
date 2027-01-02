@@ -2,8 +2,8 @@
 
 Cued's Cloudflare Worker, `jhr-sv-p1-tf0wmm6e`: it serves
 [the app](../web/README.md) and its API on one address, and it alone decides
-what anyone may read or change. It is deployed with no
-public address, so nobody can reach it yet ([go-live to-do](../issues/mvp-go-live.md)).
+what anyone may read or change. It answers at
+<https://cued.jimhillr.com>, a host made in `infra/src/stacks/zones.rs`.
 
 - [`src/tables.rs`](src/tables.rs): everything Cued keeps, in its own D1
   database through [product_db](../../product_db/README.md). People are account

@@ -22,9 +22,6 @@ Nothing else in this repo depends on it.
 
 ## Shared resources
 
-The Worker and its database are deployed with no public address, so nobody
-uses these yet.
-
 ### Cloudflare account (`cloudflare-account`)
 
 #### Why it is shared
@@ -45,8 +42,8 @@ and its own D1 database, whose names are in [resources/](resources/).
 
 #### Why it is shared
 
-People sign in with the one jimhillr account. Cued has no application or API
-in the tenant until it goes live ([to-do](../issues/mvp-go-live.md)).
+People sign in with the one jimhillr account. Cued has its own application
+and API in the tenant, made in `infra/src/stacks/mod.rs`.
 Deleting an account is one act for every app, so Cued asks the shared account
 service (`auth_sdk/account_worker`) over a service binding.
 
@@ -64,7 +61,7 @@ service (`auth_sdk/account_worker`) over a service binding.
 
 #### Why it is shared
 
-Cued will answer at a name under `jimhillr.com`, and its mail addresses are
+Cued answers at a name under `jimhillr.com`, and its mail addresses are
 there.
 
 #### Migration guide

@@ -1,6 +1,6 @@
 # cued: threat model. Format and rules: standards/docs/security.md
 reviewed = "2026-12-31"
-summary = "A Worker with its own database, and the app it serves. It is deployed with no public address, so nobody can reach it and nobody's data is kept yet. What a person watches is personal. Each request is for one account, the one its token names, and reads one other: the partner that account shares with now. Redo this before go-live."
+summary = "A Worker with its own database, and the app it serves. It answers at cued.jimhillr.com, where anyone with a jimhillr account can sign in. What a person watches is personal. Each request is for one account, the one its token names, and reads one other: the partner that account shares with now."
 
 [[surface]]
 name = "docs"
@@ -26,6 +26,8 @@ notes = "cued/catalog builds requests to api.tvmaze.com and query.wikidata.org a
 [[surface]]
 name = "api"
 kind = "api"
+worker = "jhr-sv-p1-tf0wmm6e"
+url = "https://cued.jimhillr.com/api/watchlist"
 access = "auth0"
 data = "personal"
 notes = "cued/worker: /api/*, for anyone with a jimhillr account, 120 requests a minute each, 20 of them searches (API_LIMITER, SEARCH_LIMITER). Keeps, by account ID and never an email: the titles on a watchlist with when each was added, and each film or episode watched with the day; who their partner is, an open invite link as a hash, and the suggestions and together-only marks between the two; which agreement they agreed to and when; and four counts of what they did on their last day (src/app/limits.rs). Beside them, public facts about titles, a day of searches by their words alone, and when each source was last asked. Nothing new is kept or shared before the person agrees to the newest docs/privacy/agreement.toml; seeing, downloading, removing and deleting never wait for that."
@@ -88,6 +90,8 @@ notes = "The inbox, with /api/manage/feedback: only for the account the account 
 [[surface]]
 name = "app"
 kind = "worker"
+worker = "jhr-sv-p1-tf0wmm6e"
+url = "https://cued.jimhillr.com"
 access = "public"
 data = "public"
 notes = "cued/web, served by the Worker from its own address. Signed out it shows only what Cued is, the privacy and help pages, and a private help link to whoever has it (/support/*, never cached or indexed; its secret is after the #). Signed in, it shows what the api surface answers; the access token stays in memory."
@@ -116,8 +120,7 @@ notes = "What Cued is, the commit it was made from and when."
 [auth]
 provider = "Auth0"
 flow = "authorization-code-pkce"
-callbacks = []
-# No application at Auth0 yet; issues/mvp-go-live.md makes it, as code.
+callbacks = ["https://cued.jimhillr.com/"]
 
 [[threat]]
 id = "CUED-T1"

@@ -172,7 +172,10 @@ jobs:
             ${{ runner.temp }}/plan/${{ matrix.stack }}/plan.sha256
             ${{ runner.temp }}/plan/${{ matrix.stack }}/report.json
             ${{ runner.temp }}/plan/${{ matrix.stack }}/result
-          retention-days: 1
+          # How long Jim has to approve it: a run approved a day later found
+          # its plan gone (53085577547, 2027-01-02). tofu still refuses a
+          # plan made before the state last changed.
+          retention-days: 7
 
   route:
     needs: plan
