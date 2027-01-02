@@ -12,8 +12,8 @@ pane_model = { path = "../model" }
 cost_model = { path = "../../cost/model" }
 evals_model = { path = "../../evals/model" }
 toml = "1.0"
-base64 = "0.22"
-sha2 = "0.10"
+base64 = "0.23"
+sha2 = "0.11"
 serde = { workspace = true }
 serde_json = { workspace = true }
 
