@@ -139,7 +139,7 @@ pub mod tests {
             std::fs::write(&path, &html)?;
         }
         assert!(
-            std::fs::read_to_string(&path).unwrap_or_default() == html,
+            crate::prerender::same_page(&std::fs::read_to_string(&path).unwrap_or_default(), &html),
             "{} is out of step with the CLI: run `BEAR_DOWN_BLESS=1 cargo test -p bear_down_cli team_pages` from bear_down/",
             path.display()
         );

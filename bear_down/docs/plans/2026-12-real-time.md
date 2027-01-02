@@ -125,32 +125,25 @@ The guide already publishes, for every game this week, the team's odds
 if the home team wins and if the away team wins. With a live score the
 browser can do three honest things without any server:
 
-- **Live odds.** Turn each live game into a win chance (score margin,
-  time left, possession and the pregame line; a small model in
-  `bear_down_core`, scored against past seasons like the rest of the
-  model) and move the team's odds along the published swing. It is
-  labeled an estimate, and the next full simulation replaces it.
-  The model is in place and scored: `bear_down_core::live_chance`, in
-  the [model scorecard](../model-scorecard.md#in-game-win-chances) (a
-  Brier score of 0.127 on 2019 to 2025 against nflverse's 0.120, which
-  also knows the down and field position). The page shows it as a
-  "Live estimate" under the team's odds (`web/src/live_odds.rs`).
-  A game with no betting line starts from the guide's own pregame
-  chance; the estimate adds each live game's move, so games whose
-  results interact are only approximated until the next simulation.
+- **Live odds.** *(Taken off the page on 2026-12-31 by
+  [decision 0028](../decisions/0028-only-what-can-be-checked.md): an
+  estimate, not something a fan can check.)* It turned each live game into
+  a win chance (score margin, time left, possession and the pregame line)
+  and moved the team's odds along the published swing. The model,
+  `bear_down_core::live_chance`, stays in the
+  [model scorecard](../model-scorecard.md#in-game-win-chances) until
+  [verifiable-4](../../issues/verifiable-4-retire-the-simulator.md) takes
+  the old model out.
 - **The playoff picture if scores hold.** The standings and tiebreaker
   code in `bear_down_core` has no I/O and is fast, so it can run in the
   page: "as it stands, the Bears are the 3 seed".
-- **What matters right now.** Order the games by how much is still at
-  stake in each: a blowout sinks, a one-score game in the fourth quarter
-  that swings the team's odds rises to the top.
-  In place on the guide (`web/src/live_odds.rs`, `by_stake`): a game on
-  now ranks by its published swing times how uncertain it is now against
-  kickoff, and shows how much of the team's odds it can still move (the
-  expected move to the final whistle, `2p(1 - p)` of the swing). Each
-  game on now has a "What if" tap with the team's odds if it goes the
-  other way, the other live games as they stand, and where the team
-  would be seeded then (`picture::what_if_line`).
+- **What matters right now.** *(Changed on 2026-12-31.)* It ordered the
+  games by how much of the team's odds was still at stake. Now the games
+  keep their order, and the page says what each score does to the team's
+  magic numbers (`web/src/live_numbers.rs`), from the ledgers the guide
+  already holds for either result (`clinch.moves`). Each game on now has a
+  "What if" tap for the other result: the seed (`picture::what_if_line`)
+  and the magic numbers, by the rules alone.
 
 ### The simulation loop
 

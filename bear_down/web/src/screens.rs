@@ -202,7 +202,7 @@ fn picks(html: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Each card's id and its pick's words (`.root`), sorted: what an estimate
+/// Each card's id and its pick's words (`.root`), sorted: what a live score
 /// must never change.
 fn verdicts(html: &str) -> Vec<String> {
     let mut all: Vec<String> = by_class(html, "game")
@@ -447,7 +447,7 @@ fn a_game_too_close_to_call_never_says_it_doesnt_matter() {
     }
 }
 
-// ---- Live scores, odds and stakes (BEAR-015) ----
+// ---- Live scores and what they would settle (BEAR-015) ----
 
 /// A scoreboard game, in the live Worker's format.
 fn live_game(id: &str, state: &str, away: u8, home: u8, extra: &Value) -> Value {
@@ -583,98 +583,105 @@ fn blowout() -> Value {
     )
 }
 
-#[test]
-fn the_live_estimate_never_changes_the_picks() {
-    let before = live_guide(scoreboard(8, "idle", Vec::new()));
-    assert!(by_class(&before, "live-odds").is_empty());
-    let during = live_guide(scoreboard(8, "live", vec![blowout()]));
-    assert_eq!(by_class(&during, "live-odds").len(), 1);
-    assert_eq!(verdicts(&during), verdicts(&before));
+/// The sample guide with what each result of Seahawks at 49ers does to two
+/// of the Bears' goals (`clinch.moves`).
+fn with_numbers() -> Value {
+    let after = |value: &str| json!({ "value": value, "rivals": [] });
+    let mut json = sample();
+    json["clinch"] = json!({
+        "goals": [],
+        "moves": [{
+            "id": "2026_12_SEA_SF", "root_for": "SEA", "decided_by": "rules",
+            "line": "A 49ers loss counts toward the NFC No. 1 seed.",
+            "scenarios": [
+                {
+                    "goal": "playoffs", "root_for": "SF", "by": "numbers",
+                    "if_home_wins": after("Clinched"), "if_away_wins": after("Magic number 1"),
+                    "if_tied": after("Magic number 1"),
+                },
+                {
+                    "goal": "seed_1", "root_for": "SEA", "by": "numbers",
+                    "if_home_wins": after("Magic number 3"), "if_away_wins": after("Magic number 2"),
+                    "if_tied": after("Magic number 3"),
+                },
+            ],
+        }],
+    });
+    json
 }
 
+/// A live score changes no pick and no order, and brings no odds: only what
+/// follows from the rules shows (decision 0028).
 #[test]
-fn finals_and_games_not_yet_on_make_no_live_estimate() {
-    let games = vec![
-        live_game(
-            "2026_12_SEA_SF",
-            "scheduled",
-            0,
-            0,
-            &json!({"period": 0, "clock": "", "possession": ""}),
-        ),
-        live_game(
-            "2026_12_NO_CIN",
-            "final",
-            20,
-            23,
-            &json!({"period": 4, "clock": "", "possession": ""}),
-        ),
-    ];
-    let html = live_guide(scoreboard(8, "live", games));
+fn live_scores_never_change_the_picks_or_bring_odds() {
+    for json in [sample(), with_numbers()] {
+        let at = |feed| guide(&json, Arm::A, SUNDAY_AFTERNOON, Some(feed)).html();
+        let before = at(scoreboard(8, "idle", Vec::new()));
+        let during = at(scoreboard(8, "live", vec![blowout()]));
+        assert_eq!(verdicts(&during), verdicts(&before));
+        assert_eq!(picks(&during), picks(&before));
+        let percents = |html: &str| text(html).matches('%').count();
+        assert_eq!(percents(&during), percents(&before));
+        let words = text(&during);
+        for gone in ["Live estimate", "at stake", "can still change by"] {
+            assert!(!words.contains(gone), "{gone}");
+        }
+    }
+}
+
+/// What the score as it stands does to the magic numbers, and behind a tap
+/// what the other result would.
+#[test]
+fn a_game_on_says_what_it_does_to_the_magic_numbers() {
+    let json = with_numbers();
+    let feed = scoreboard(8, "live", vec![blowout()]);
+    let html = guide(&json, Arm::A, SUNDAY_AFTERNOON, Some(feed)).html();
+    let section = one(&html, "live-picture");
     assert_eq!(
-        text(one(card(&html, "2026_12_NO_CIN"), "live-score")),
-        "Saints 20, Bengals 23 · Final"
+        text(one(section, "live-numbers")),
+        "Seahawks 31, 49ers 3: a Seahawks win leaves a magic number of 1 for the playoffs and 2 for the NFC No. 1 seed."
     );
-    assert!(by_class(&html, "live-odds").is_empty());
+    // It is above the games.
+    assert!(html.find("live-picture") < html.find("class=\"games\""));
+    let what_if = one(card(&html, "2026_12_SEA_SF"), "what-if");
+    assert_eq!(
+        text(one(what_if, "what-if-line")),
+        "A 49ers win clinches the playoffs, and leaves a magic number of 3 for the NFC No. 1 seed."
+    );
+}
+
+/// Level, either team can still win it, so each has its own tap.
+#[test]
+fn a_level_game_has_a_what_if_for_each_team() {
+    let level = live_game("2026_12_SEA_SF", "in_progress", 10, 10, &json!({}));
+    let feed = scoreboard(8, "live", vec![level]);
+    let html = guide(&with_numbers(), Arm::A, SUNDAY_AFTERNOON, Some(feed)).html();
+    let asked: Vec<String> = by_class(&html, "what-if")
+        .iter()
+        .map(|tap| text(element(tap, tap.find("<summary").unwrap_or(0), "summary")))
+        .collect();
+    assert_eq!(
+        asked,
+        ["What if the Seahawks win?", "What if the 49ers win?"]
+    );
 }
 
 #[test]
-fn scores_over_2_minutes_old_take_the_live_estimate_down() {
-    let html = live_guide(scoreboard(150, "live", vec![blowout()]));
-    assert!(text(one(&html, "live-status")).contains("hidden until they catch up"));
-    assert!(by_class(&html, "live-odds").is_empty());
-}
-
-/// While games are on, each moves up or down by how much it can still
-/// change the team's odds, and says how much that is.
-#[test]
-fn a_blowout_sinks_and_a_close_game_rises() {
-    let before_html = live_guide(scoreboard(8, "idle", Vec::new()));
-    let before = picks(&before_html);
-    assert_eq!(before[0], "2026_12_SEA_SF");
-    assert!(!text(one(&before_html, "explain")).contains("game on now"));
-
-    // The Patriots level with the Chargers in the fourth.
-    let close = live_game(
-        "2026_12_NE_LAC",
-        "in_progress",
-        20,
-        20,
-        &json!({"kickoff": "2026-11-29T21:05:00Z", "period": 4, "clock": "5:00", "possession": "NE"}),
-    );
-    let html = live_guide(scoreboard(8, "live", vec![blowout(), close]));
-    let after = picks(&html);
-    assert_eq!(after[0], "2026_12_NE_LAC");
-    assert_eq!(after.last().map(String::as_str), Some("2026_12_SEA_SF"));
-    let (mut a, mut b) = (after.clone(), before.clone());
-    a.sort();
-    b.sort();
-    assert_eq!(a, b);
-    assert!(
-        text(one(&html, "explain"))
-            .contains("A game on now moves up or down by how much it can still change.")
-    );
-    let stake = text(one(card(&html, "2026_12_NE_LAC"), "at-stake"));
-    assert!(
-        stake.ends_with("% Super Bowl odds still at stake") && !stake.starts_with(' '),
-        "{stake}"
-    );
-    assert!(by_class(card(&html, "2026_12_WAS_ARI"), "at-stake").is_empty());
-}
-
-#[test]
-fn games_not_on_have_no_stake_and_no_what_if() {
-    let final_only = live_game(
-        "2026_12_NO_CIN",
-        "final",
-        20,
-        23,
-        &json!({"period": 4, "clock": "", "possession": ""}),
-    );
-    let html = live_guide(scoreboard(8, "live", vec![final_only]));
-    assert!(!by_class(&html, "game").is_empty());
-    assert!(by_class(&html, "what-if").is_empty());
-    assert!(by_class(&html, "at-stake").is_empty());
+fn nothing_is_said_of_a_game_that_is_not_on_or_has_an_old_score() {
+    let sea = |state: &str, away, home, period: u8| {
+        let extra = json!({"period": period, "clock": "", "possession": ""});
+        live_game("2026_12_SEA_SF", state, away, home, &extra)
+    };
+    for feed in [
+        scoreboard(8, "live", vec![sea("scheduled", 0, 0, 0)]),
+        scoreboard(8, "live", vec![sea("final", 20, 23, 4)]),
+        scoreboard(150, "live", vec![blowout()]),
+    ] {
+        let html = guide(&with_numbers(), Arm::A, SUNDAY_AFTERNOON, Some(feed)).html();
+        assert!(!by_class(&html, "game").is_empty());
+        assert!(by_class(&html, "live-picture").is_empty());
+        assert!(by_class(&html, "what-if").is_empty());
+    }
 }
 
 // ---- The week ahead, the menu's Schedule (BEAR-018) ----

@@ -247,6 +247,7 @@ dependencies = [
  "bear_down_clinch",
  "bear_down_core",
  "csv",
+ "design_system_copyright",
  "design_system_icons",
  "mimalloc",
  "pulldown-cmark",

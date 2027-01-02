@@ -29,8 +29,8 @@ rebuilds) shipped with the plan. Jim chose the live score source on
 2026-12-06; ESPN's terms turned out to forbid our use, so BALLDONTLIE's
 free plan carries them (Jim, 2026-12-12). Phase 2, the live scores
 service, shipped on 2026-12-13, and its adapter was proven on the real games of
-2026-12-25. What is left is
-[the game clock](live-clock-from-the-status-text.md).
+2026-12-25. The game clock, which that plan sends only inside a game's status
+words, is read from them since 2026-12-31.
 
 ## Odds on events
 
@@ -87,9 +87,8 @@ what every result does. `scenarios-2` and `scenarios-3` gave way to
 [provable picks](#provable-picks); `scenarios-4` is done: Picks is one list,
 with no buttons to rank it by and no NFC North mode.
 `scenarios-6` is done: each row has every way to
-clinch ([clinch/README.md](../clinch/README.md#every-way-to-clinch)).
-[rules-first-live-games](rules-first-live-games.md), which reads
-`clinch.moves`, waits for nothing.
+clinch ([clinch/README.md](../clinch/README.md#every-way-to-clinch)), and live games
+read `clinch.moves` for what each score does to the magic numbers.
 
 ## Provable picks
 
@@ -125,8 +124,7 @@ side](../docs/user/how-we-pick.md)); `provable-5` finishes it.
 Goal (Jim, 2026-12-27): "I just want the verifiable results in the app", in
 every week and for every team
 ([decision 0028](../docs/decisions/0028-only-what-can-be-checked.md)). The
-record has the order. `rules-first-live-games` can start
-now; `verifiable-2` to `verifiable-4` wait until the picks are proven in every
+record has the order. `verifiable-2` to `verifiable-4` wait until the picks are proven in every
 week (`provable-7`).
 
 ## Exact clinching

@@ -429,12 +429,6 @@ main {
   font-weight: var(--ds-weight-strong);
   padding: var(--ds-space-3) 0;
 }
-/* The live estimate under the published odds (live_odds.rs): dashed, so it
-   never reads as the published number. */
-.live-odds { color: var(--ds-color-on-hero); margin-top: var(--ds-space-3); }
-.live-odds-head { margin: 0 0 var(--ds-space-2); }
-.live-odds-stats .stat { border-style: dashed; }
-.live-odds-note { font-size: var(--ds-text-sm); margin: var(--ds-space-2) 0 0; opacity: 0.88; }
 
 /* Ranked matchup cards. */
 .explain {
@@ -1102,21 +1096,12 @@ li.game, .watch-games li { max-width: none; }
   .games ol .pick { align-items: flex-start; text-align: left; }
 }
 
-/* A game on now: what it can still change and its "What if" (live-games-by-stakes). */
-.at-stake { font-weight: var(--ds-weight-strong); }
-/* The "What if" row reuses the why row's look; its odds sit on the card, not
-   the hero, so they take the card's colors, dashed like the live estimate. */
-.what-if-stats { margin-top: var(--ds-space-2); }
-.what-if-stats .stat {
-  background: transparent;
-  border-color: var(--ds-color-border);
-  border-style: dashed;
-}
-.what-if-stats .stat dt, .what-if-stats .stat dd { color: var(--ds-color-text); }
-.what-if-note { color: var(--ds-color-text-muted); font-size: var(--ds-text-sm); margin: var(--ds-space-2) 0 0; }
+/* What a game on now would settle, gone the other way (live_numbers.rs). */
+.what-if-line { font-size: var(--ds-text-sm); margin: var(--ds-space-2) 0 0; }
 
 /* The playoff picture if the scores hold (picture.rs), while games are on:
-   the team's seed in a line, the seven seeds, and the estimate's note. */
+   the team's seed in a line, the seven seeds, what they rest on, and what
+   each game on now does to the magic numbers. */
 .live-picture {
   border: var(--ds-border-width) solid var(--ds-color-border);
   border-radius: var(--ds-radius-md);
@@ -1140,7 +1125,9 @@ li.game, .watch-games li { max-width: none; }
   font-size: var(--ds-text-xs);
   margin: 0;
 }
-.what-if-picture { font-weight: var(--ds-weight-strong); margin: var(--ds-space-2) 0 0; }
+.live-numbers-head { font-size: var(--ds-text-sm); margin: var(--ds-space-3) 0 var(--ds-space-1); }
+.live-numbers { font-size: var(--ds-text-sm); margin: 0; padding-left: var(--ds-space-5); }
+.live-numbers li + li { margin-top: var(--ds-space-1); }
 
 /* Threats (threats.rs, BEAR-030): a team's rivals in one list, the biggest
  * threat first. A row is the rival, a bar in three parts and its total,

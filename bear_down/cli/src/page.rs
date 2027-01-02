@@ -307,7 +307,7 @@ pub fn order_stylesheets(html: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::prerender::escape;
+    use crate::prerender::{escape, same_page};
 
     fn sample() -> Guide {
         let json = include_str!("../../web/public/rooting.json");
@@ -322,7 +322,7 @@ mod tests {
         let index = include_str!("../../web/index.html");
         let filled = fill(index, &sample()).unwrap_or_default();
         assert!(
-            filled == index,
+            same_page(&filled, index),
             "web/index.html is out of step with web/public/rooting.json: run `cargo run -p bear_down_cli -- page --guide web/public/rooting.json --index web/index.html` from bear_down/"
         );
     }

@@ -164,8 +164,8 @@ test.describe('The first score', { tag: ['@perf', '@req:BEAR-015'] }, () => {
     await page.goto(`${SITE}/?arm=a`, { waitUntil: 'commit' });
     await expect(score(page, '#prerender')).toHaveText(SCORE);
     await page.evaluate(() => document.fonts.ready);
-    // Within the list of games: once a game is on, the app also adds its live
-    // estimate above the list on a phone, and "What if…" lower on the card.
+    // Within the list of games: once a game is on, the app also adds what the
+    // scores would settle above the list, and "What if…" lower on the card.
     const place = () =>
       page.evaluate(() =>
         ['.live-status', '.live-score', '.games ol > li:nth-child(1) .game-name'].map((selector) => {

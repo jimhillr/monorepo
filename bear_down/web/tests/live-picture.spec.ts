@@ -61,7 +61,7 @@ async function open(page: Page, games: Game[]): Promise<{ results: number }> {
 }
 
 test.describe('Live playoff picture', { tag: '@req:BEAR-015' }, () => {
-  test('a game on shows the seed if the scores hold, labeled an estimate', async ({ page }) => {
+  test('a game on shows the seed if the scores hold, labeled not settled', async ({ page }) => {
     await open(page, [
       game('2026_12_ATL_MIN', 'in_progress', 21, 14),
       game('2026_12_SEA_SF', 'halftime', 7, 10),
@@ -74,7 +74,7 @@ test.describe('Live playoff picture', { tag: '@req:BEAR-015' }, () => {
     await expect(section.locator('.live-picture-seeds li')).toHaveCount(7);
     await expect(section.locator('.live-picture-seeds li.mine')).toHaveText('Bears 2-0');
     await expect(section.locator('.live-picture-note')).toContainText(
-      'An estimate, from live scores updated 8 seconds ago',
+      'Not settled yet, from live scores updated 8 seconds ago',
     );
     const axe = await new AxeBuilder({ page }).include('section.live-picture').withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(axe.violations).toEqual([]);

@@ -294,8 +294,8 @@ moves an odd.
 Each entry already holds the ledger after either result. While a game is
 on, the page shows the entry for the team that is ahead: "If this holds:
 Lions number down to 2." That needs no search in the browser, which the
-to-do [rules-first-live-games](../../issues/rules-first-live-games.md)
-was going to measure and ship in wasm.
+to-do `rules-first-live-games` was going to measure and ship in wasm. Built on
+2026-12-31.
 
 What it can't do is add several live games together, because the part of
 a number that comes from a tiebreaker doesn't add. The page says what each

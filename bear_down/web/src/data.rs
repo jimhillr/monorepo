@@ -132,15 +132,8 @@ pub struct Game {
     pub gametime: Option<String>,
     pub away: String,
     pub home: String,
-    /// Only the live estimates read it; no page shows it (decision 0028).
-    pub home_win_probability: f64,
     pub champion: Swing,
     pub playoffs: Swing,
-    /// The betting line as the home team's expected margin. Only the live
-    /// estimates read it; no page shows it (decision 0028). Missing when
-    /// there is none, and in older files.
-    #[serde(default)]
-    pub spread_line: Option<f64>,
     /// Who shows the game. Missing when no broadcast file covers the season,
     /// and in older files and archived weeks.
     #[serde(default)]

@@ -35,6 +35,8 @@ pub struct Reading {
     pub text: String,
     /// Whether each team's quarters sum to its score.
     pub adds_up: bool,
+    /// The latest period with a score, whatever the status text names.
+    pub scored_period: u8,
 }
 
 impl Reading {
@@ -74,6 +76,10 @@ pub struct Tally {
     pub unknown: Vec<String>,
     /// Games whose status text said something else than our state.
     pub contradictions: u64,
+    /// Games whose status text named another period than the latest with a
+    /// score: whether the source fills a quarter's score at its first snap
+    /// or its first points.
+    pub periods_differ: u64,
     /// The shapes of the status texts seen.
     pub shapes: Vec<String>,
     /// Seconds from kickoff to the first poll that showed a game on, for
@@ -180,6 +186,9 @@ impl ReplyCheck {
             }
             if reading.contradicts() && self.note(id, "contradiction") {
                 self.tally.contradictions += 1;
+            }
+            if reading.game.period != reading.scored_period && self.note(id, "period") {
+                self.tally.periods_differ += 1;
             }
             add(&mut self.tally.shapes, shape(&reading.text));
         }
@@ -364,6 +373,25 @@ mod tests {
         let started = [Some(3), None, None, None, None];
         check.read(&readings("scheduled", "12/25 - 1:00 PM EST", started, 3), 0);
         assert_eq!(check.tally.contradictions, 1);
+    }
+
+    #[test]
+    fn a_quarter_the_text_names_before_its_score_is_counted_once() {
+        let mut check = ReplyCheck::default();
+        let one = [Some(3), None, None, None, None];
+        let two = [Some(3), Some(0), None, None, None];
+        for (text, quarters) in [
+            ("0:04 - 1st", one),
+            ("15:00 - 2nd", one),
+            ("14:21 - 2nd", one),
+            ("14:02 - 2nd", two),
+        ] {
+            let on = readings("in_progress", text, quarters, 3);
+            assert_eq!(on[0].game.period, if text.ends_with("1st") { 1 } else { 2 });
+            check.read(&on, 0);
+        }
+        assert_eq!(check.tally.periods_differ, 1);
+        assert_eq!(check.tally.contradictions, 0);
     }
 
     #[test]

@@ -341,7 +341,7 @@ mod tests {
             }
             let committed = std::fs::read_to_string(&path).unwrap_or_default();
             assert!(
-                committed == html,
+                crate::prerender::same_page(&committed, &html),
                 "{} is out of step with the CLI: run `BEAR_DOWN_BLESS=1 cargo test -p bear_down_cli places` from bear_down/",
                 path.display()
             );

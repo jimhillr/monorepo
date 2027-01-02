@@ -249,7 +249,7 @@ carry what the swings don't (`cli/src/week_ahead.rs`):
 
 - `spread_line`: nflverse's betting line, the home team's expected
   margin (negative when the away team is favored). The page
-  doesn't show it (decision 0028); only the live estimates read it. Missing when nflverse has none.
+  doesn't show or read it (decision 0028). Missing when nflverse has none.
 - `tv`: who shows the game. `outlets` are the national or regional
   outlets as data file codes (never `LOCAL`; empty when not set yet, as
   for week 18 before week 17 and for playoff games until the season file

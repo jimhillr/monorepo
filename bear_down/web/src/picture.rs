@@ -3,9 +3,10 @@
 //! (the estimate loop). While a game is on, the page reads
 //! the season's finals once (the build's `results.json`, or the live
 //! Worker's when newer) and counts each game on as won by the
-//! team ahead (`bear_down_core::picture`). It is always labeled an estimate
+//! team ahead (`bear_down_core::picture`). It always says it isn't settled,
 //! with the live scores' age, and shows nothing when no fresh score is on,
-//! in the playoffs or on a past week. Nothing is prerendered: no game is on
+//! in the playoffs or on a past week. Under it, what each game on now does to
+//! the magic numbers (`live_numbers.rs`). Nothing is prerendered: no game is on
 //! when the page is built.
 
 use bear_down_core::Record;
@@ -66,15 +67,16 @@ pub fn shown(feed: &Feed, results: &Results, team: &str, season: u16, now: f64) 
             })
             .collect(),
         note: format!(
-            "An estimate{age}: each game on counts as won by the team ahead now, a tie as a tie, with the NFL's tiebreakers. The odds above don't change until the next update."
+            "Not settled yet{age}: each game on counts as won by the team ahead now, a tie as a tie, with the NFL's tiebreakers."
         ),
     })
 }
 
-/// The "What if" line for one game on now (`live_odds::what_if`): where
+/// The "What if" line for one game on now (`live_numbers::what_ifs`): where
 /// `team` would be seeded with `id` won by `winner` and every other game on
 /// counted as won by the team ahead. "The Bears would be the 5 seed in the
-/// NFC, at 10-5." `None` when no game is on or `id` isn't one of them.
+/// NFC, at 10-5." `None` when no game is on, `id` isn't one of them, or it
+/// changes neither the team's seed nor its record.
 pub fn what_if_line(
     feed: &Feed,
     results: &Results,
@@ -84,7 +86,11 @@ pub fn what_if_line(
     id: &str,
     winner: &str,
 ) -> Option<String> {
+    let held = seeding(feed, results, team, season, now, None)?;
     let p = seeding(feed, results, team, season, now, Some((id, winner)))?;
+    if (p.seed, p.record) == (held.seed, held.record) {
+        return None;
+    }
     let nick = teams::nickname(team);
     Some(match p.seed {
         Some(seed) => format!(
@@ -208,29 +214,41 @@ pub fn LivePicture(
     live_feed: Signal<Option<Feed>>,
     clock: Signal<f64>,
     results: Memo<Option<Results>>,
+    /// A line for each game on now that moves a magic number, with its id.
+    #[props(default)]
+    numbers: Vec<(String, String)>,
 ) -> Element {
     let now = clock();
     let feed = live_feed.read();
     let results = results.read();
-    let (Some(feed), Some(results)) = (feed.as_ref(), results.as_ref()) else {
+    let both = feed.as_ref().zip(results.as_ref());
+    let shown = both.and_then(|(feed, results)| shown(feed, results, &team, season, now));
+    if shown.is_none() && numbers.is_empty() {
         return rsx! {};
-    };
-    let Some(shown) = shown(feed, results, &team, season, now) else {
-        return rsx! {};
-    };
+    }
     rsx! {
         section { class: "live-picture", aria_labelledby: "live-picture-head",
             h3 { id: "live-picture-head", class: "ds-eyebrow", "If today's scores hold" }
-            p { class: "live-picture-line", "{shown.line}" }
-            ol { class: "live-picture-seeds",
-                for (nick, rec, mine) in shown.seeds {
-                    li { key: "{nick}", class: if mine { "mine" },
-                        "{nick} "
-                        span { class: "ds-num", "{rec}" }
+            if let Some(shown) = shown {
+                p { class: "live-picture-line", "{shown.line}" }
+                ol { class: "live-picture-seeds",
+                    for (nick , rec , mine) in shown.seeds {
+                        li { key: "{nick}", class: if mine { "mine" },
+                            "{nick} "
+                            span { class: "ds-num", "{rec}" }
+                        }
+                    }
+                }
+                p { class: "live-picture-note", "{shown.note}" }
+            }
+            if !numbers.is_empty() {
+                h4 { class: "live-numbers-head", "Each game on its own" }
+                ul { class: "live-numbers",
+                    for (id , line) in numbers {
+                        li { key: "{id}", "{line}" }
                     }
                 }
             }
-            p { class: "live-picture-note", "{shown.note}" }
         }
     }
 }
@@ -310,7 +328,7 @@ mod tests {
         assert_eq!(s.seeds[0], ("Bears".to_string(), "2-0".to_string(), true));
         assert!(
             s.note
-                .starts_with("An estimate, from live scores updated 8 seconds ago:")
+                .starts_with("Not settled yet, from live scores updated 8 seconds ago:")
         );
     }
 

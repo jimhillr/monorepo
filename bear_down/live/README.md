@@ -228,6 +228,10 @@ reply (`src/reply_check.rs`), and `GET /api/problems` says the counts under
   and finals whose quarters don't sum to it.
 - `finals.agree`: finals with nflverse's score, compared once our current
   guide has them.
+- `periods_differ`: games whose status text named another quarter than the
+  latest one with a score. Not a fault: the page goes by the text, and the
+  count says whether the source fills a quarter's score at its first snap or
+  its first points.
 - `states`: how many games were seen in each state. `starts`: seconds from
   each kickoff to the first poll that showed the game on. `shapes`: the
   status texts, each run of digits as `#`.

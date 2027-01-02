@@ -3,8 +3,8 @@
 - Status: Proposed; accepted by Jim's approval of the pull request that
   adds it. Points 1 to 4 are in that pull request. For point 5 Jim chose
   "Words first, numbers one tap away" (2026-12-25), the table below. Picks,
-  Schedule and the header after a win are done; live games are in
-  `bear_down/issues/rules-first-live-games.md`
+  Schedule and the header after a win are done, and live games followed on
+  2026-12-31
 - Date: 2026-12-25
 - Changes: [0002](0002-optimize-super-bowl-odds.md) (every game ranked by
   its swing on Super Bowl odds) and

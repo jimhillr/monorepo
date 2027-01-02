@@ -496,7 +496,7 @@ requirement = "BEAR-015"
 stages = ["ci"]
 kind = "cargo"
 filter = "scores_over_2_minutes_old_"
-description = "Past 2 minutes, live scores and the live estimate come off the page, which says so, and finals stay."
+description = "Past 2 minutes, live scores and what they would settle come off the page, which says so, and finals stay."
 
 [[eval]]
 id = "live-score-disputed-final"
@@ -523,20 +523,20 @@ filter = "no_live_source_means_the_kickoff_clock_alone"
 description = "With no live source, a game that has kicked off says In progress and shows no score."
 
 [[eval]]
-id = "live-estimate-never-changes-a-pick"
+id = "live-scores-never-change-a-pick"
 requirement = "BEAR-015"
 stages = ["ci"]
 kind = "cargo"
-filter = "the_live_estimate_never_changes_the_picks"
-description = "The live estimate shows beside the picks and never changes one."
+filter = "live_scores_never_change_the_picks_or_bring_odds"
+description = "Live scores change no pick and no order of the games, and bring no odds."
 
 [[eval]]
-id = "live-games-move-by-stake"
+id = "live-games-say-their-numbers"
 requirement = "BEAR-015"
 stages = ["ci"]
 kind = "cargo"
-filter = "a_blowout_sinks_and_a_close_game_rises"
-description = "Games on now move up or down by what they can still change, and say how much that is."
+filter = "a_game_on_says_what_it_does_to_the_magic_numbers"
+description = "A game on now says what its score does to the magic numbers, and what the other result would."
 
 [[eval]]
 id = "live-scoreboard-answers"
