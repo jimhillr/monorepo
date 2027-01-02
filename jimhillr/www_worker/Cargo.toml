@@ -26,7 +26,7 @@ design_system_copyright = { path = "../../design_system/copyright" }
 # The Worker glue only builds for wasm, so `cargo test` checks the rules
 # natively without it.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-worker = "0.9"
+worker = "0.10"
 
 [profile.release]
 opt-level = "s"
