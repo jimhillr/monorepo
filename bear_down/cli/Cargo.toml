@@ -36,4 +36,4 @@ sha2 = { version = "0.11.3", default-features = false }
 # of their time waiting on it in the odds Container's static build (about 40
 # times slower than glibc on 2,000 seasons). mimalloc is used only there.
 [target.'cfg(target_env = "musl")'.dependencies]
-mimalloc = { version = "0.1", default-features = false }
+mimalloc = { version = "3.7", default-features = false }
