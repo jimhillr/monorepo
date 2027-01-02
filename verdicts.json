@@ -1,9 +1,9 @@
 {
-  "generated_at": "2027-01-02T06:23:28.994341458Z",
+  "generated_at": "2027-01-02T06:28:55.887970372Z",
   "coverage": {
     "projects": 45,
     "projects_with_requirements": 30,
-    "percent": 18.5,
+    "percent": 18.4,
     "musts_percent": 23.6,
     "judged_percent": 22.0,
     "warn_below": 80.0,
@@ -11,11 +11,16 @@
   },
   "piles": {
     "automated": {
-      "evals": 1112,
+      "evals": 1117,
       "passing": 1045,
       "failing": [],
       "never_run": [
         "av4 an-older-database-is-brought-to-layout-18-the-way-5-12-8-did-it",
+        "bear_down stats-follow-nflverse-without-a-deploy",
+        "bear_down stats-pages-ask-for-newer",
+        "bear_down section-refresh-keeps-only-its-pages",
+        "bear_down matchups-follow-a-final",
+        "bear_down matchups-say-when-a-final-is-missing",
         "bear_down matchups-follow-the-playoffs",
         "bear_down matchups-every-real-playoff-game-was-listed",
         "bear_down live-health-under-load",
@@ -1372,8 +1377,8 @@
       "musts_with_production_evals": 10,
       "coverage": {
         "requirements": 29,
-        "met": 19,
-        "percent": 65.5,
+        "met": 18,
+        "percent": 62.1,
         "musts_met": 8,
         "musts_percent": 80.0,
         "warning": false
@@ -1547,7 +1552,12 @@
           "file": "bear_down/docs/requirements.md",
           "title": "Team and player stats without another site",
           "priority": "should",
-          "verdict": "met"
+          "verdict": "at-risk",
+          "reasons": [
+            "section-refresh-keeps-only-its-pages has no ci results yet",
+            "stats-follow-nflverse-without-a-deploy has no ci results yet",
+            "stats-pages-ask-for-newer has no ci results yet"
+          ]
         },
         {
           "requirement": "BEAR-022",
