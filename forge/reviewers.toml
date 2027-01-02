@@ -69,6 +69,7 @@ paths = [
   "jimhillr/**",
   "forge/**",
   "**/requirements.md",
+  "**/docs/requirements/**",
   "**/evals.toml",
 ]
 

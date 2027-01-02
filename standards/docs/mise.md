@@ -73,7 +73,8 @@ Jim, 2026-12-08: "we should not do code builds if only docs change, with the
 exception of any .md files that are used in buildable artifacts like user
 docs or docs that become generated static web content." A docs file is one
 under a project's `docs/` or `issues/`, or a Markdown file at the top of a
-project (`README.md`, `CONTRIBUTING.md`), except `docs/requirements.md`,
+project (`README.md`, `CONTRIBUTING.md`), except its
+requirements (`docs/requirements.md` or `docs/requirements/`),
 which the project's evals check. Changing one runs no project's
 `ci` or `deploy` by itself; it runs only the projects that use it:
 

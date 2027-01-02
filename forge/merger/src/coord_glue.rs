@@ -1198,9 +1198,11 @@ async fn handle_human_review(env: &Env, number: u64) -> Result<()> {
         .await?;
     let paths: Vec<String> = files
         .iter()
-        .filter_map(|f| {
-            f.get("filename")
-                .and_then(Value::as_str)
+        .flat_map(|f| {
+            // Both names of a moved file, so one can't move out of a rule.
+            ["filename", "previous_filename"]
+                .into_iter()
+                .filter_map(|key| f.get(key).and_then(Value::as_str))
                 .map(str::to_string)
         })
         .collect();
@@ -1210,17 +1212,17 @@ async fn handle_human_review(env: &Env, number: u64) -> Result<()> {
         .cloned()
         .collect();
     let mut must_reqs = Vec::new();
-    for path in paths
-        .iter()
-        .filter(|p| crate::human_review::is_requirements_file(p))
-        .take(5)
-    {
+    let (read, unread) = crate::human_review::requirements_files(&paths);
+    for path in read {
         let before = read_file_at(&mut hub, path, base).await?;
         let after = read_file_at(&mut hub, path, head).await?;
         must_reqs.extend(crate::human_review::changed_must_requirements(
-            &before, &after,
+            path, &before, &after,
         ));
     }
+    must_reqs.extend(unread.into_iter().cloned());
+    must_reqs.sort();
+    must_reqs.dedup();
     let preliminary = crate::human_review::reasons(&must_reqs, &cost_files, body, &labels);
     let human_author = crate::human_review::is_human(author)
         && crate::human_review::is_collaborator(Some(author_association));

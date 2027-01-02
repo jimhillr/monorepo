@@ -3,10 +3,10 @@
 //! check`). Ported from `standards/scripts/evals-check.sh` and
 //! `threat-check.sh` (code quality phase 2, QUAL-404).
 //!
-//! Both are warnings only until their plans' later phases, with four
-//! exceptions, exit 1: the evals check fails the audit when a requirements
-//! or evals file can't be read (EVL-009) or a rule doesn't hold (EVL-010),
-//! and the threat check when a risk file can't be read (THR-002) or an ID is
+//! Both are warnings only until their plans' later phases, with these
+//! exceptions, exit 1: the evals check fails the audit on the codes marked
+//! **Error** in `standards/docs/evals.md` (`Finding::is_error`), and the
+//! threat check when a risk file can't be read (THR-002) or an ID is
 //! listed twice (THR-015). When cargo is missing or a CLI can't run, they
 //! print a warning and succeed.
 
@@ -71,8 +71,13 @@ impl Wrapped {
 }
 
 /// The files that turn the evals check on (EVL-*): any project's
-/// `docs/requirements.md` or `evals.toml`.
-pub const EVALS_PATHSPECS: [&str; 3] = ["evals.toml", "*/evals.toml", "*/docs/requirements.md"];
+/// `docs/requirements.md`, file in `docs/requirements/`, or `evals.toml`.
+pub const EVALS_PATHSPECS: [&str; 4] = [
+    "evals.toml",
+    "*/evals.toml",
+    "*/docs/requirements.md",
+    "*/docs/requirements/*",
+];
 
 /// The evals check, or `None` when no tracked file needs it, so the audit
 /// doesn't build the evals CLI for nothing.
@@ -222,6 +227,17 @@ mod tests {
         let prebuilt = check.command(Some(Path::new("/tools/risk")));
         assert_eq!(prebuilt.get_program(), "/tools/risk");
         assert_eq!(args(&prebuilt), "check --root . --projects pane,cost");
+    }
+
+    #[test]
+    fn evals_counts_a_requirement_in_its_own_file() {
+        let dir = tempfile::tempdir().unwrap();
+        git(dir.path(), &["init", "-q"]);
+        std::fs::create_dir_all(dir.path().join("cookbook/docs/requirements")).unwrap();
+        let file = "cookbook/docs/requirements/COOK-001.md";
+        std::fs::write(dir.path().join(file), "").unwrap();
+        git(dir.path(), &["add", file]);
+        assert!(evals(dir.path()).unwrap().is_some());
     }
 
     #[test]

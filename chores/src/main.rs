@@ -451,9 +451,9 @@ enum Command {
         json: bool,
     },
     /// The evals check (EVL-*, standards/docs/evals.md): run the evals
-    /// project's `evals check` once any project has a docs/requirements.md
-    /// or evals.toml. Exits 1 when one of those files can't be read
-    /// (EVL-009) or a rule doesn't hold (EVL-010); the rest are warnings.
+    /// project's `evals check` once any project has requirements or an
+    /// evals.toml. Exits 1 when it finds an error, such as a file that
+    /// can't be read (EVL-009); the rest are warnings.
     /// Run by `mise run //:audit`.
     EvalsCheck,
     /// The royalty check (ROY-001, RTOML-*, standards/docs/configuration.md):

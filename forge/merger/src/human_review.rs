@@ -7,7 +7,8 @@
 //! `chores/src/badges.rs`:
 //!
 //! - A PR needs a human collaborator's approval when its diff changes a `must`
-//!   requirement (`<project>/docs/requirements.md`) or a cost file, its
+//!   requirement (`<project>/docs/requirements.md` or a file in
+//!   `<project>/docs/requirements/`) or a cost file, its
 //!   `## Attention` section declares `must-requirement-changed` or
 //!   `cost-changed`, or it carries the `cost` label.
 //! - A PR opened by a human collaborator never gets held.
@@ -104,11 +105,64 @@ pub fn is_cost_file(path: &str) -> bool {
 /// `chores/src/badges.rs::is_requirements_file`).
 #[must_use]
 pub fn is_requirements_file(path: &str) -> bool {
-    path.strip_suffix("/docs/requirements.md")
-        .is_some_and(|project| !project.is_empty() && !project.contains('/'))
+    path.split_once("/docs/requirements")
+        .is_some_and(|(project, rest)| {
+            !project.is_empty()
+                && !project.contains('/')
+                && (rest == ".md" || rest.starts_with('/'))
+        })
 }
 
-fn requirements(text: &str) -> BTreeMap<String, (String, String)> {
+/// How many requirements files the gate reads, at two requests each.
+const READ_FILES: usize = 5;
+
+/// The requirements files to read among a change's `paths`, and those past
+/// [`READ_FILES`], which count as a changed `must` unread: with one file per
+/// requirement, a big change could hide one there.
+#[must_use]
+pub fn requirements_files(paths: &[String]) -> (Vec<&String>, Vec<&String>) {
+    let mut read: Vec<&String> = paths.iter().filter(|p| is_requirements_file(p)).collect();
+    let unread = read.split_off(read.len().min(READ_FILES));
+    (read, unread)
+}
+
+/// A requirement ID, such as `COOK-001`.
+fn is_id(text: &str) -> bool {
+    text.contains('-')
+        && text
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-')
+}
+
+/// The requirement a file in `docs/requirements/` holds (standards decision
+/// 0054): `<ID>.md`, with its priority in the front matter. A file with no
+/// priority that can be read counts as a `must`, so a broken one still
+/// waits for a person. `None` for the folder's README.
+fn own_requirement(path: &str, text: &str) -> Option<(String, (String, String))> {
+    let (_, name) = path.split_once("/docs/requirements/")?;
+    let id = name.strip_suffix(".md").filter(|id| is_id(id))?;
+    let body = text.trim();
+    if body.is_empty() {
+        return None;
+    }
+    let priority = body
+        .strip_prefix("---")
+        .and_then(|rest| rest.split_once("\n---"))
+        .and_then(|(front, _)| {
+            front
+                .lines()
+                .find_map(|l| l.trim().strip_prefix("priority:"))
+        })
+        .map(|p| p.trim().trim_matches(['"', '\'']).to_lowercase())
+        .filter(|p| matches!(p.as_str(), "should" | "could"))
+        .unwrap_or_else(|| "must".to_string());
+    Some((id.to_string(), (priority, body.to_string())))
+}
+
+fn requirements(path: &str, text: &str) -> BTreeMap<String, (String, String)> {
+    if !path.ends_with("/docs/requirements.md") {
+        return own_requirement(path, text).into_iter().collect();
+    }
     let mut out = BTreeMap::new();
     let mut current: Option<(String, Vec<&str>)> = None;
     let finish = |cur: Option<(String, Vec<&str>)>, out: &mut BTreeMap<_, _>| {
@@ -127,11 +181,7 @@ fn requirements(text: &str) -> BTreeMap<String, (String, String)> {
             finish(current.take(), &mut out);
             if let Some(rest) = line.strip_prefix("## ") {
                 let id = rest.split(':').next().unwrap_or("").trim();
-                let is_id = id.contains('-')
-                    && id
-                        .chars()
-                        .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-');
-                if is_id {
+                if is_id(id) {
                     current = Some((id.to_string(), vec![line]));
                 }
             }
@@ -143,11 +193,11 @@ fn requirements(text: &str) -> BTreeMap<String, (String, String)> {
     out
 }
 
-/// Requirement IDs that changed between `before` and `after` and have
+/// Requirement IDs that changed in `path` between `before` and `after` and have
 /// priority `must` on either side (matches `chores/src/badges.rs`).
 #[must_use]
-pub fn changed_must_requirements(before: &str, after: &str) -> Vec<String> {
-    let (b, a) = (requirements(before), requirements(after));
+pub fn changed_must_requirements(path: &str, before: &str, after: &str) -> Vec<String> {
+    let (b, a) = (requirements(path, before), requirements(path, after));
     let mut must = Vec::new();
     let ids: BTreeSet<&String> = b.keys().chain(a.keys()).collect();
     for id in ids {
@@ -433,7 +483,43 @@ mod tests {
     fn detects_changed_must_requirements() {
         let before = "## REQ-001: First\n- Priority: must\nText\n\n## REQ-002: Second\n- Priority: should\nText\n";
         let after = "## REQ-001: First\n- Priority: must\nEdited\n\n## REQ-002: Second\n- Priority: should\nEdited\n";
-        assert_eq!(changed_must_requirements(before, after), vec!["REQ-001"]);
+        assert_eq!(
+            changed_must_requirements("app/docs/requirements.md", before, after),
+            vec!["REQ-001"]
+        );
+    }
+
+    #[test]
+    fn detects_a_changed_must_in_its_own_file() {
+        let path = "app/docs/requirements/REQ-001.md";
+        let file = |priority: &str| {
+            format!("---\npriority: {priority}\nadded: 2026-12-01\n---\n\n# REQ-001: T\n")
+        };
+        let changed = |before: &str, after: &str| changed_must_requirements(path, before, after);
+        let (must, should) = (file("must"), file("should"));
+        for (before, after) in
+            [("", &must), (&must, ""), (&must, &should), (&should, &must)] as [(&str, &str); 4]
+        {
+            assert_eq!(changed(before, after), ["REQ-001"]);
+        }
+        assert_eq!(changed("", "no front matter"), ["REQ-001"]);
+        assert!(changed("", &should).is_empty());
+        assert!(changed(&must, &must).is_empty());
+        let readme = "app/docs/requirements/README.md";
+        assert!(is_requirements_file(readme));
+        assert!(changed_must_requirements(readme, "", "# App\n").is_empty());
+    }
+
+    #[test]
+    fn requirements_files_past_the_limit_are_not_forgotten() {
+        let mut paths: Vec<String> = (1..=7)
+            .map(|n| format!("app/docs/requirements/REQ-00{n}.md"))
+            .collect();
+        paths.insert(0, "app/src/lib.rs".into());
+        let (read, unread) = requirements_files(&paths);
+        assert_eq!(read.len(), READ_FILES);
+        assert_eq!(unread, [&paths[6], &paths[7]]);
+        assert!(requirements_files(&paths[..3]).1.is_empty());
     }
 
     #[test]

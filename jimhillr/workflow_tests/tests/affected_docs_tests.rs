@@ -146,6 +146,21 @@ fn test_code_changes_still_build() {
 }
 
 #[test]
+fn test_a_requirement_builds_its_project_in_either_layout() {
+    let work = setup();
+    for file in [
+        "app/docs/requirements.md",
+        "app/docs/requirements/APP-001.md",
+    ] {
+        assert_eq!(
+            affected(&work, &[], &[file]),
+            r#"["app","deployer"]"#,
+            "{file}"
+        );
+    }
+}
+
+#[test]
 fn test_a_doc_compiled_in_builds_the_project_that_includes_it() {
     let work = setup();
     assert_eq!(affected(&work, &[], &["app/docs/cries.md"]), r#"["web"]"#);

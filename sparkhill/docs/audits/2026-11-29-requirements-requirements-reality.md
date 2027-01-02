@@ -41,7 +41,7 @@ The ten SPRK requirements in [requirements.md](../requirements.md) and the
    Every verdict reason for SPRK-001 to SPRK-007 except the judge evals is
    "failed 3 of its last 7 cd runs". `--fail-on-must` fails the website
    deploy job too.
-   [http-evals-bound-to-their-deploy.md](../../../evals/issues/http-evals-bound-to-their-deploy.md)
+   Fixed: each eval names its site with `deploy`, and EVL-012 requires it.
 2. **SPRK-010 is `met`, but the menu doesn't close on Escape** (fix,
    priority). The accept says "Escape or a tap outside closes either".
    Only the settings panel handles `Key::Escape`, and only its Escape is

@@ -28,6 +28,7 @@ name: Pull Request CI
       - '**/tests/**'
       - '**/fixtures/**'
       - '**/requirements.md'
+      - '**/docs/requirements/**'
       - '**/docs/privacy/**'
       - '**/docs/user/**'
       - 'docs/reviews/**'

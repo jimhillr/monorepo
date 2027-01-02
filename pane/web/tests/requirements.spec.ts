@@ -82,6 +82,8 @@ test('a project page shows each requirement verdict with its evals @req:PANE-005
   );
 
   const rows = section.getByTestId('requirement');
+  // Every requirement shares the one old file, so no row links to its own.
+  await expect(section.getByRole('link', { name: /history$/ })).toHaveCount(0);
   await expect(rows).toHaveCount(3);
   const failing = rows.nth(1);
   await expect(failing).toContainText('Not met PANE-002: Pane shows the repo as it is on main');
@@ -111,6 +113,17 @@ test('a project with one file per requirement links their folder @req:PANE-005',
 
   const link = page.getByTestId('project-requirements').getByRole('link', { name: 'pane/docs/requirements', exact: true });
   await expect(link).toHaveAttribute('href', /\/tree\/[0-9a-f]+\/pane\/docs\/requirements$/);
+
+  // Each requirement links to its own file and to what changed it.
+  const row = page.getByTestId('requirement').first();
+  await expect(row.getByRole('link', { name: 'PANE-001 file' })).toHaveAttribute(
+    'href',
+    /\/blob\/[0-9a-f]+\/pane\/docs\/requirements\/PANE-001\.md$/,
+  );
+  await expect(row.getByRole('link', { name: 'PANE-001 history' })).toHaveAttribute(
+    'href',
+    /\/commits\/[0-9a-f]+\/pane\/docs\/requirements\/PANE-001\.md$/,
+  );
 });
 
 /** The results above, made at `at`, with every must met. */

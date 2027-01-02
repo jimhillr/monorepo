@@ -118,7 +118,7 @@ what was new and replaces the first.
   behind (SPRK-029, PR 2015); the uploaded tracings scorecard (SPRK-031,
   PR 2037).
 - EVL-006 flags header-only `http` evals though a header is content:
-  [evl-006-counts-header-checks.md](../../../evals/issues/evl-006-counts-header-checks.md).
+  fixed 2027-01-01.
 - Making `curves` the default check and the hint words (SPRK-012):
   [tracing-default-becomes-curves.md](../../issues/tracing-default-becomes-curves.md),
   [tracing-feedback-says-what-to-fix.md](../../issues/tracing-feedback-says-what-to-fix.md).

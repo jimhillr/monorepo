@@ -214,6 +214,14 @@ fn skips_every_protected_domain_and_docs_only() {
             "cookbook/docs/requirements.md".into(),
             "cookbook/src/a.rs".into(),
         ],
+        vec![
+            "cookbook/docs/requirements/COOK-001.md".into(),
+            "cookbook/src/a.rs".into(),
+        ],
+        vec![
+            "cookbook/docs/requirements/README.md".into(),
+            "cookbook/src/a.rs".into(),
+        ],
         vec!["cookbook/docs/cost.toml".into(), "cookbook/src/a.rs".into()],
         vec![
             "cookbook/docs/risks/COOK-T9.toml".into(),

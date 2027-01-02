@@ -75,11 +75,11 @@ Jim cooks from his phone, one hand free.
 - The recipe is readable within 2.5 s on a 4G phone (LCP p75).
 ```
 
-**No project uses the folder yet.** Until the
-[path rules](../../evals/issues/requirements-folder-path-rules.md) know it,
-a change there would not wait for Jim's approval. Keep adding requirements
-to `docs/requirements.md` ([the old layout](#the-old-layout)) until the
-project is split.
+**Start a new project in the folder.** A change there waits for Jim's
+approval, as one to the old file does, and Pane links each requirement to
+its file and its history. A project that still has a
+`docs/requirements.md` ([the old layout](#the-old-layout)) keeps adding to
+that until it is split, because a project can't have both (EVL-011).
 
 Rules:
 
@@ -365,12 +365,13 @@ and the rest follow once every shipping project has its files.
 | EVL-003 | A `cargo`, `playwright` or `trycmd` eval matches no test in the project. |
 | EVL-004 | A `must` requirement has no eval in a production stage. |
 | EVL-005 | A `playwright.config.ts` (or `.js`) anywhere in the repo doesn't add `jimhillr-evals` to its browsers' user agent. |
-| EVL-006 | An `http` eval `GET`s a `path`, expects a 2xx and checks no content (no `body_contains` or `asset_contains`). |
+| EVL-006 | **Error.** An `http` eval `GET`s a `path`, expects a 2xx and checks nothing the server sent (no `body_contains`, `asset_contains` or `header`). |
 | EVL-007 | A `used-by` eval names a project or eval that doesn't exist, one that doesn't run in the stages it lists, another `used-by` eval, or a product whose `Cargo.toml` files don't depend on the library. |
 | EVL-008 | A project (a top-level folder with a `mise.toml`) has no active requirement. One is the bare minimum for any project (Jim, 2026-12-26). |
 | EVL-009 | **Error.** A file that can't be read: a requirement whose heading isn't `<PREFIX>-<nnn>: <title>` or doesn't match its file name, with a missing or unknown field or section, or an unknown priority; a file in `docs/requirements/` that isn't one; an `evals.toml` with a missing field or an unknown stage or kind; or a bad `standards/settings.toml` entry or answer line. |
 | EVL-010 | **Error.** The rule a `rule` eval names doesn't hold on this tree, so its requirement would turn red once the change lands. |
 | EVL-011 | **Error.** A project has both `docs/requirements.md` and `docs/requirements/`. Only the folder would be read. |
+| EVL-012 | **Error.** An `http` eval with a `path`, in a project with more than one `DEPLOY_URL`, has no `deploy`. It would run against every site, and fail the deploys of the ones it isn't about. |
 
 For EVL-003 a test matches when a Rust `fn` name in the project starts with
 the eval's `filter`, a `.ts` or `.js` file contains its `grep`, or a file
@@ -505,7 +506,7 @@ cookbook, cahokia and pane are client-rendered Dioxus apps on Cloudflare
 Pages. Their release has no `404.html`, so Pages serves the same
 `index.html` shell, with status 200, for every path, `/recipe/1` and
 `/no-such-page` alike. An `http` eval that only checks the status of a page
-path proves nothing about that page, which is why EVL-006 warns about one.
+path proves nothing about that page, which is why EVL-006 refuses one.
 Check content instead, in one of three ways:
 
 - **A data file the page reads**, with `body_contains`: pane's
@@ -649,8 +650,9 @@ rules are in the plan's
 [Verdicts](../../evals/docs/plans/2026-11-eval-engine.md#verdicts) sections, plus the
 human-check rules above. `verdicts.json` lists each project's requirements
 with their verdict and reasons, how many active `must` requirements it
-has and how many have a stored result from a production stage (an eval
-planned for `cd` that has never run doesn't count), and its [eval
+has, how many have an eval planned for a production stage, and how many
+production checked lately: a stored pass or fail no older than `stale_days`
+(an eval planned for `cd` that has never run doesn't count), and its [eval
 coverage](#eval-coverage); the file's top-level `coverage` is the repo's.
 
 To see the current verdicts, run
@@ -659,7 +661,7 @@ branch), with `--project <p>` for one project or `--json` for the same
 shape as `verdicts.json`:
 
 ```text
-cookbook: 4 met, 1 at risk, 0 not met, 4 unknown (3 of 3 musts evaluated in production; eval coverage 44%, musts 100%)
+cookbook: 4 met, 1 at risk, 0 not met, 4 unknown (2 of 3 musts evaluated in production, 3 planned; eval coverage 44%, musts 100%)
   COOK-001 met      There is a recipe for every day of the year (must)
   COOK-004 at-risk  The cookbook is easy to use on a phone (should): mobile-layout is failing in ci
 homer: no requirements yet (eval coverage 0%, warning)
@@ -696,7 +698,7 @@ for tests.
   result, so a requirement checked only in `ci`, or with no eval, doesn't
   count ([what production is without a
   deploy](#projects-with-no-deploy)). Every top-level project (a folder
-  with a `mise.toml`) is listed, and one with no `docs/requirements.md`
+  with a `mise.toml`) is listed, and one with no requirements
   shows `0%, no requirements`.
 - **A project is red until at least one of its requirements is met**, of
   any priority (Jim, 2026-12-26: "every project should stay red until at
@@ -801,4 +803,4 @@ is [evals/docs/fire-drill-2026-11-27.md](../../evals/docs/fire-drill-2026-11-27.
 
 Every project's requirement prefix is listed in
 [naming.md](./naming.md#requirement-prefixes). Add a project's prefix there
-in the same PR as its first `requirements.md`.
+in the same PR as its first requirement.
