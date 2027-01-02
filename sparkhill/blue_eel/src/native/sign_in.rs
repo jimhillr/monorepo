@@ -216,6 +216,7 @@ pub(super) mod browser {
             audience: Some(AUDIENCE.to_owned()),
             max_age: Some(Duration::ZERO),
             sign_in_again: true,
+            silent: false,
         }
     }
 }
