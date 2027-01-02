@@ -69,7 +69,7 @@ webbrowser = { version = "1", optional = true }
 [target.'cfg(not(any(target_arch = "wasm32", target_os = "android")))'.dependencies]
 # Where the system keeps an app's own data, for the native app's file
 # (src/native/kept_file.rs). Dioxus's window already uses it.
-dirs = { version = "6", optional = true }
+dirs = { version = "7", optional = true }
 
 # Keeps the app's file out of iCloud, opens links, and shows the iPad's own
 # screens for signing in and for files (src/native/ipad.rs). Dioxus's window
@@ -98,7 +98,7 @@ js-sys = "0.3.107"
 # which its authors offer for a smaller wasm (about 30 KB compressed,
 # SPRK-013). `url` in Dioxus's router brings it, and every address Blue Eel
 # opens is ASCII.
-idna_adapter = "=1.0.0"
+idna_adapter = "=1.2.2"
 # Not called: this leaves Dioxus's own messages below an error out of the
 # release, where nobody reads them (about 9 KB compressed, SPRK-013). `dx
 # serve` and the tests keep them all.
@@ -123,7 +123,7 @@ auth_sdk_token_check = { path = "../../auth_sdk/token_check", features = ["test-
 # The pretend device the screen tests run on (src/test_device.rs).
 design_system_pretend_device = { path = "../../design_system/pretend_device" }
 # Reads the page in the Android emulator (tests/android_tablet).
-tungstenite = { version = "0.28", default-features = false, features = ["handshake"] }
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 # Only for the test that builds the letters font (src/font.rs).
 kurbo = "0.13"
 write-fonts = "0.56"
