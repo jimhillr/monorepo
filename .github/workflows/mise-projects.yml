@@ -80,6 +80,12 @@ name: mise projects
       reused:
         description: Those an earlier pass covers.
         value: ${{ jobs.plan.outputs.reused }}
+      bundles:
+        description: >-
+          The deployed projects whose bundle the `bundle` job built, a JSON
+          object from project to its artifact's slug. Push Main CI/CD hands
+          them to the deploy service.
+        value: ${{ jobs.plan.outputs.bundles }}
     # CLOUDFLARE_API_TOKEN is a secret of the `production` environment only.
     # A reusable workflow sees a secret only if it is declared here and the
     # caller passes it (2026-12-12: without that the deploy steps got an
@@ -136,6 +142,8 @@ jobs:
       reused: ${{ steps.reuse.outputs.reused || '[]' }}
       projects: ${{ steps.urls.outputs.projects || steps.reuse.outputs.projects || steps.affected.outputs.projects }}
       deploy_urls: ${{ steps.urls.outputs.deploy_urls }}
+      bundles: ${{ steps.bundles.outputs.bundles || '{}' }}
+      bundled: ${{ steps.bundles.outputs.bundled || '[]' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -293,6 +301,26 @@ jobs:
                   out.write(f"projects={json.dumps(sorted([*urls, *private]))}\n")
           print("Deploy URLs:", urls, "private:", private)
 
+      # A project that names what its deploy uploads in DEPLOY_BUNDLE in its
+      # mise.toml [env] has it built by the `bundle` job, which holds no
+      # secret, not by the job that deploys (forge/issues/
+      # deploys-5-every-other-deploy.md moves the others).
+      - name: Find the bundles to build
+        id: bundles
+        if: ${{ inputs.deploy && !inputs.reuse_release }}
+        env:
+          PROJECTS: ${{ steps.urls.outputs.projects || steps.affected.outputs.projects }}
+        run: |
+          bundles='{}'
+          for p in $(jq -r '.[]' <<<"$PROJECTS"); do
+            if grep -q '^DEPLOY_BUNDLE *=' "$p/mise.toml"; then
+              bundles=$(jq -c --arg p "$p" '.[$p] = ($p | gsub("/"; "-"))' <<<"$bundles")
+            fi
+          done
+          echo "bundles=$bundles" >> "$GITHUB_OUTPUT"
+          echo "bundled=$(jq -c keys <<<"$bundles")" >> "$GITHUB_OUTPUT"
+          echo "Bundles: $bundles"
+
       # The runway bar's data (cost/docs/health.md): one health.json per
       # product, made here once a run because `cost money` needs the full
       # history and this job already has the cost CLI's cache. The deploy
@@ -359,8 +387,9 @@ jobs:
           echo "Deploy environments: $envs"
 
   project:
-    needs: [plan, envs]
-    # `envs` runs only for a deploy; a skipped one is fine.
+    needs: [plan, envs, bundle]
+    # `envs` runs only for a deploy; a skipped one is fine. A bundle that
+    # didn't build fails its own project below and holds up no other.
     if: >-
       ${{ !cancelled() && needs.plan.result == 'success'
       && needs.plan.outputs.projects != '[]'
@@ -473,7 +502,8 @@ jobs:
       # on the files themselves, mise-action's default, 22 projects kept 22
       # near-identical copies of 190 MB, 4.4 of the pool's 10 GB (2026-12-29).
       # nightly-coverage.yml has the same step.
-      - name: Find the tool set
+      - &toolset
+        name: Find the tool set
         id: toolset
         if: ${{ steps.turn.outputs.skip != 'true' }}
         shell: bash
@@ -493,7 +523,8 @@ jobs:
           printf '%s\n' "$tools"
           echo "key=$(printf '%s' "$tools" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - &mise
+        uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         if: ${{ steps.turn.outputs.skip != 'true' }}
         with:
           working_directory: ${{ matrix.project }}
@@ -511,15 +542,19 @@ jobs:
       # saves it decides what it holds:
       # - a project that deploys: only its deploys, which run the release. A
       #   nightly run saved pane/cloudflare's without one, and a reused
-      #   release (Bear Down's game days) compiles nothing;
+      #   release (Bear Down's game days) compiles nothing. For a project
+      #   with a DEPLOY_BUNDLE, that is its `bundle` job, not this one;
       # - a member that doesn't deploy: nobody; it restores its workspace's.
-      - name: Find the build folders
+      - &builds
+        name: Find the build folders
         id: builds
         if: ${{ steps.turn.outputs.skip != 'true' }}
         working-directory: .
         env:
           PROJECT: ${{ matrix.project }}
-          RELEASES: ${{ inputs.deploy && !inputs.reuse_release }}
+          RELEASES: >-
+            ${{ inputs.deploy && !inputs.reuse_release && (github.job == 'bundle'
+            || !contains(fromJSON(needs.plan.outputs.bundled), matrix.project)) }}
         run: |
           workspace() {
             manifest=$(cd "$1" && cargo locate-project --workspace --message-format plain 2>/dev/null) || manifest=$1/Cargo.toml
@@ -730,12 +765,47 @@ jobs:
       # set (SEC-008, risk/docs/plans/2026-12-side-effect-guards.md, layer
       # 3). Only projects with a wrangler.toml deploy anything.
       - name: mise run release
-        if: ${{ inputs.deploy && steps.turn.outputs.skip != 'true' }}
+        if: >-
+          ${{ inputs.deploy && steps.turn.outputs.skip != 'true'
+          && !contains(fromJSON(needs.plan.outputs.bundled), matrix.project) }}
         run: |
           if [ -f wrangler.toml ]; then
             mise run release
           else
             echo "release: no wrangler.toml, so nothing for deploy to upload"
+          fi
+
+      # Or take what the `bundle` job built, which ran the project's code
+      # where this job's token never was. Only the files DEPLOY_BUNDLE names
+      # come out of it, and none may change a file of this commit, such as
+      # the mise.toml that says what `mise run deploy` does.
+      - name: Get the bundle
+        if: >-
+          ${{ inputs.deploy && steps.turn.outputs.skip != 'true'
+          && contains(fromJSON(needs.plan.outputs.bundled), matrix.project) }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundle-${{ fromJSON(needs.plan.outputs.bundles)[matrix.project] }}
+          path: ${{ runner.temp }}/bundle
+
+      - name: Unpack the bundle
+        if: >-
+          ${{ inputs.deploy && steps.turn.outputs.skip != 'true'
+          && contains(fromJSON(needs.plan.outputs.bundled), matrix.project) }}
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          set -euo pipefail
+          bundle=$RUNNER_TEMP/bundle
+          jq -e --arg p "$PROJECT" --arg c "$(git rev-parse HEAD)" \
+            '.project == $p and .commit == $c' "$bundle/bundle.json"
+          echo "$(jq -r .sha256 "$bundle/bundle.json")  $bundle/bundle.tar.gz" | sha256sum --check
+          read -ra files <<<"$(sed -n 's/^DEPLOY_BUNDLE *= *"\(.*\)".*/\1/p' mise.toml)"
+          before=$(git diff)
+          tar -xzf "$bundle/bundle.tar.gz" --no-same-owner -- "${files[@]}"
+          if [ "$(git diff)" != "$before" ]; then
+            echo "::error::the bundle of $PROJECT changes files of this commit"
+            exit 1
           fi
 
       # Each product's health.json, for the deploy task to hand to the
@@ -990,3 +1060,76 @@ jobs:
           path: ${{ matrix.project }}/target/evals-reports/cd/
           retention-days: 1  # evidence for the deploy just made, read that day (RES-003)
           if-no-files-found: ignore
+
+  # Build what a deploy uploads in a job that holds no secret, no
+  # environment and no `id-token`, so a dependency's build script or macro
+  # has nothing to take and nothing to deploy with. The `project` job
+  # deploys what this one built, and Push Main CI/CD hands the same bytes to
+  # the deploy service, so each deploy is built once (deploy decision 0001,
+  # amendment of 2026-12-30). Last in the file because it reuses the
+  # project job's steps, and a YAML alias comes after its anchor.
+  bundle:
+    needs: plan
+    if: ${{ needs.plan.outputs.bundled != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.plan.outputs.bundled) }}
+    name: bundle (${{ matrix.project }})
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+
+      - *toolset
+
+      - *mise
+
+      - *builds
+
+      # The project job's own cache, under the same key: it names its job
+      # there (rust-cache adds `-project`), so this one says it too.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ${{ steps.builds.outputs.folders }}
+          key: ${{ steps.builds.outputs.key }}-project
+          add-job-id-key: "false"
+          save-if: ${{ steps.builds.outputs.save }}
+
+      - name: mise run release
+        run: mise run release
+
+      # The same files always pack to the same bytes, and bundle.json says
+      # which project and commit they are.
+      - name: Pack the bundle
+        id: pack
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          set -euo pipefail
+          out=$RUNNER_TEMP/bundle
+          mkdir -p "$out"
+          read -ra files <<<"$(sed -n 's/^DEPLOY_BUNDLE *= *"\(.*\)".*/\1/p' mise.toml)"
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - -- "${files[@]}" \
+            | gzip -n >"$out/bundle.tar.gz"
+          sha=$(sha256sum "$out/bundle.tar.gz" | cut -d' ' -f1)
+          jq -n --arg p "$PROJECT" --arg c "$(git rev-parse HEAD)" --arg s "$sha" \
+            '{project: $p, commit: $c, sha256: $s}' | tee "$out/bundle.json"
+          echo "slug=${PROJECT//\//-}" >> "$GITHUB_OUTPUT"
+          echo "Bundle of $PROJECT: $(stat -c %s "$out/bundle.tar.gz") bytes, SHA-256 $sha" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle-${{ steps.pack.outputs.slug }}
+          path: ${{ runner.temp }}/bundle
+          overwrite: true  # a re-run makes it again
+          retention-days: 1  # read by this run's deploy and hand-over (RES-003)

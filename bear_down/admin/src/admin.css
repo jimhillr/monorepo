@@ -226,6 +226,7 @@ body {
 
 .admin-footer {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--ds-space-4);
   justify-content: center;
   padding: var(--ds-space-4);

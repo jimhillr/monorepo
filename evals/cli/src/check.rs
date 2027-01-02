@@ -13,6 +13,7 @@ use evals_model::{
     parse_settings,
 };
 
+use crate::observe::deploy_urls;
 use crate::requirements::{OLD_REQUIREMENTS, load};
 
 pub const EVALS: &str = "evals.toml";
@@ -37,11 +38,17 @@ pub struct Finding {
 }
 
 impl Finding {
-    /// Errors fail `evals check`, and so the audit; the rest only warn. A
+    /// Errors fail `evals check`, and so the audit; the rest only warn. An
+    /// eval that proves nothing makes a light green for no reason. A
     /// broken rule is one because `main` would be red as soon as it landed, and
-    /// a project with both layouts because one of them would be ignored.
+    /// a project with both layouts because one of them would be ignored. An
+    /// eval that names no site runs against the project's other sites too, and
+    /// fails their deploys.
     pub fn is_error(&self) -> bool {
-        matches!(self.code, Some(UNREADABLE | "EVL-010" | "EVL-011"))
+        matches!(
+            self.code,
+            Some(UNREADABLE | "EVL-006" | "EVL-010" | "EVL-011" | "EVL-012")
+        )
     }
 }
 
@@ -281,7 +288,7 @@ pub fn check_project(
                 None,
                 format!(
                     "http eval `{}` only checks that its path answers; a single-page app \
-                     answers every path with the same page, so add body_contains or asset_contains",
+                     answers every path with the same page, so add body_contains, asset_contains or header",
                     eval.id
                 ),
             );
@@ -312,7 +319,10 @@ pub fn check_project(
     findings
 }
 
-/// EVL-006: a `GET` of a `path` that expects a 2xx and checks no content.
+/// EVL-006: a `GET` of a `path` that expects a 2xx and checks nothing the
+/// server sent: no text, no asset and no header. A header counts because a
+/// host that answers every path with one page sends the same headers for it,
+/// so the eval that names one is about the header, not the page.
 fn shallow_http(kind: &Kind) -> bool {
     let Kind::Http {
         path: Some(_),
@@ -320,6 +330,7 @@ fn shallow_http(kind: &Kind) -> bool {
         status,
         body_contains: None,
         asset_contains: None,
+        header: None,
         ..
     } = kind
     else {
@@ -384,10 +395,58 @@ pub fn check_repo(root: &Path) -> Result<Vec<Finding>> {
             &tests,
             &settings,
         ));
+        findings.extend(check_deploys(
+            &project,
+            evals.as_deref(),
+            &deploy_urls(root, &project)?,
+        ));
         findings.extend(crate::used_by::check(root, &project)?);
         findings.extend(crate::rules::findings(root, &project)?);
     }
     Ok(findings)
+}
+
+/// EVL-012: an `http` eval with a `path` in a project with several sites
+/// must say which site it checks. Each site's deploy runs the evals that name
+/// no site, so one meant for an app would also run against the website next to
+/// it, and fail there.
+pub fn check_deploys(
+    project: &str,
+    evals_text: Option<&str>,
+    sites: &BTreeMap<String, String>,
+) -> Vec<Finding> {
+    // A file that doesn't parse is reported as EVL-009.
+    let Some(Ok(file)) = evals_text.map(parse_evals) else {
+        return Vec::new();
+    };
+    if sites.len() < 2 {
+        return Vec::new();
+    }
+    let names = sites.keys().map(String::as_str).collect::<Vec<_>>();
+    file.evals
+        .iter()
+        .filter(|eval| {
+            matches!(
+                eval.kind,
+                Kind::Http {
+                    path: Some(_),
+                    deploy: None,
+                    ..
+                }
+            )
+        })
+        .map(|eval| Finding {
+            code: Some("EVL-012"),
+            path: format!("{project}/{EVALS}"),
+            line: None,
+            message: format!(
+                "http eval `{}` doesn't say which of {project}'s {} sites it checks; add `deploy` with one of: {}",
+                eval.id,
+                names.len(),
+                names.join(", ")
+            ),
+        })
+        .collect()
 }
 
 /// True for a top-level folder with a `mise.toml`, which makes it a project.
@@ -798,11 +857,13 @@ kind = "trycmd"
         let base = "prefix = \"COOK\"\n[[eval]]\nid = \"live\"\nrequirement = \"COOK-001\"\nstages = [\"cd\"]\nkind = \"http\"\n";
         let findings = check(Some(REQS), Some(&format!("{base}path = \"/recipe/1\"\n")));
         assert_eq!(codes(&findings), vec![Some("EVL-006")]);
+        assert!(findings[0].is_error());
         assert!(findings[0].message.contains("`live`"));
 
         for fields in [
             "path = \"/\"\nbody_contains = \"Cookbook\"",
             "path = \"/\"\nasset_contains = \"Pancakes\"",
+            "path = \"/\"\nheader = \"content-type: text/html\"",
             "path = \"/old\"\nstatus = 301",
             "path = \"/\"\nmethod = \"OPTIONS\"\nstatus = 204",
             "url = \"https://a/\"",
@@ -810,6 +871,38 @@ kind = "trycmd"
             let findings = check(Some(REQS), Some(&format!("{base}{fields}\n")));
             assert_eq!(codes(&findings), vec![], "{fields}");
         }
+    }
+
+    #[test]
+    fn evl_012_a_project_with_several_sites_names_one() {
+        let sites = |names: &[&str]| -> BTreeMap<String, String> {
+            names
+                .iter()
+                .map(|n| (n.to_string(), format!("https://{n}.example")))
+                .collect()
+        };
+        let both = sites(&["app_cloudflare", "cloudflare"]);
+        let base = "prefix = \"COOK\"\n[[eval]]\nid = \"live\"\nrequirement = \"COOK-001\"\nstages = [\"cd\"]\nkind = \"http\"\nbody_contains = \"x\"\n";
+        let path = format!("{base}path = \"/\"\n");
+
+        let findings = check_deploys("cookbook", Some(&path), &both);
+        assert_eq!(codes(&findings), vec![Some("EVL-012")]);
+        assert!(findings[0].is_error());
+        assert!(
+            findings[0]
+                .message
+                .contains("one of: app_cloudflare, cloudflare"),
+            "{}",
+            findings[0]
+        );
+
+        let named = format!("{path}deploy = \"cloudflare\"\n");
+        assert!(check_deploys("cookbook", Some(&named), &both).is_empty());
+        // A full address says its site already, and one site needs no name.
+        let url = format!("{base}url = \"https://a/\"\n");
+        assert!(check_deploys("cookbook", Some(&url), &both).is_empty());
+        assert!(check_deploys("cookbook", Some(&path), &sites(&["cloudflare"])).is_empty());
+        assert!(check_deploys("cookbook", None, &both).is_empty());
     }
 
     #[test]

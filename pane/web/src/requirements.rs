@@ -48,6 +48,15 @@ pub fn run_label(run: &EvalRun) -> String {
     label
 }
 
+/// The file that holds this requirement alone, such as
+/// `cookbook/docs/requirements/COOK-001.md`.
+fn own_file(requirement: &Requirement) -> Option<&str> {
+    requirement
+        .file
+        .as_deref()
+        .filter(|file| file.contains("/docs/requirements/"))
+}
+
 #[component]
 pub fn ProjectRequirementsSection(snapshot: Snapshot, path: String) -> Element {
     let signal = signals::requirements(&snapshot, &path);
@@ -79,7 +88,7 @@ pub fn ProjectRequirementsSection(snapshot: Snapshot, path: String) -> Element {
                 },
                 Some(_) if reqs.is_empty() => rsx! {
                     p { class: "muted",
-                        "No requirements yet. A project lists them in docs/requirements.md (see standards/docs/evals.md)."
+                        "No requirements yet. A project keeps them in docs/requirements/, one file each (see standards/docs/evals.md)."
                     }
                 },
                 Some(at) => rsx! {
@@ -90,7 +99,7 @@ pub fn ProjectRequirementsSection(snapshot: Snapshot, path: String) -> Element {
                     }
                     ul { class: "rows",
                         for r in reqs {
-                            RequirementRow { key: "{r.id}", requirement: r }
+                            RequirementRow { key: "{r.id}", requirement: r, commit: snapshot.commit.clone() }
                         }
                     }
                 },
@@ -100,8 +109,12 @@ pub fn ProjectRequirementsSection(snapshot: Snapshot, path: String) -> Element {
 }
 
 #[component]
-fn RequirementRow(requirement: Requirement) -> Element {
+fn RequirementRow(requirement: Requirement, commit: String) -> Element {
     let r = requirement;
+    // Only a requirement with a file of its own: the one old file of a
+    // project that hasn't moved is linked above the list, and its history is
+    // every requirement's.
+    let own_file = own_file(&r).map(str::to_owned);
     let class = health_class(r.verdict.health());
     rsx! {
         li { "data-testid": "requirement",
@@ -109,6 +122,21 @@ fn RequirementRow(requirement: Requirement) -> Element {
                 span { class: "badge health-{class}", "{r.verdict.label()}" }
                 " {r.id}: {r.title}"
                 span { class: "muted", " {r.priority}" }
+            }
+            if let Some(file) = own_file {
+                p { class: "meta",
+                    a {
+                        href: view::github_file_url(&commit, &file),
+                        "aria-label": "{r.id} file",
+                        "File"
+                    }
+                    " "
+                    a {
+                        href: view::github_history_url(&commit, &file),
+                        "aria-label": "{r.id} history",
+                        "History"
+                    }
+                }
             }
             if !r.reasons.is_empty() {
                 ul { class: "reasons",

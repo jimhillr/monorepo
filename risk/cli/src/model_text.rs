@@ -4,10 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-use anyhow::Result;
-use risk_model::{EntryText, ModelText, RISKS_DIR, THREAT_FILE, ThreatFile};
-
-use crate::check::projects;
+use risk_model::{EntryText, ModelText, RISKS_DIR, THREAT_FILE};
 
 /// The project's risk model as it is in the working tree.
 pub fn read(root: &Path, project: &str) -> ModelText {
@@ -42,16 +39,4 @@ fn collect(dir: &Path, prefix: &str, out: &mut Vec<EntryText>) {
 /// Whether a file in `docs/risks/` is an entry.
 pub fn is_entry(name: &str) -> bool {
     Path::new(name).extension().is_some_and(|e| e == "toml")
-}
-
-/// Each project's risk model that parses. Missing or broken files are the
-/// audit's job (THR-001, THR-002), so they are skipped here.
-pub fn models(root: &Path) -> Result<Vec<(String, ThreatFile)>> {
-    Ok(projects(root)?
-        .into_iter()
-        .filter_map(|name| {
-            let (file, _) = read(root, &name).parse(&name);
-            Some((name, file?))
-        })
-        .collect())
 }

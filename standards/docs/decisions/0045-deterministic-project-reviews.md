@@ -124,9 +124,9 @@ deck. Only the judgment (what is stuck, what to do next) needs an AI.
    resource sweep's orphans). Its Claude task is gone (switched off
    since 2026-11-28) and its doc is deleted; the
    [`human-issues-digest`](../../../.agents/skills/human-issues-digest/SKILL.md)
-   skill runs only when asked. The one thing pane doesn't show yet,
-   settings re-checks that are due, is a pane to-do
-   ([settings-checks-due](../../../pane/issues/settings-checks-due.md)).
+   skill runs only when asked. Settings
+   re-checks that are due, the one thing pane didn't show then, are on its
+   Human issues page since 2027-01-01.
    This amends [decision 0002](0002-human-issues.md)'s weekly digest.
 
 ## Phases

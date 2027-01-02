@@ -180,7 +180,7 @@ pub async fn run(env: &Env, minute: u64) -> Result<()> {
     let mut gl = GitLab::new(env)?;
     let mut policy = None;
     let mut collaborators = None;
-    let turn = usize::try_from(minute / 5).unwrap_or(0) * 2;
+    let turn = minute / 5 * 2;
     for p in rotate(&pulls, turn, READ_PER_RUN) {
         let number = p.get("number").and_then(Value::as_u64).unwrap_or(0);
         let branch = p.pointer("/head/ref").and_then(Value::as_str).unwrap_or("");

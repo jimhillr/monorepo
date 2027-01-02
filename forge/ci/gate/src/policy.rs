@@ -590,6 +590,10 @@ pub(crate) mod tests {
         ]);
         assert!(c.contains(&cell("cost", "cookbook")));
         assert!(c.contains(&cell("requirements", "cookbook")));
+        for file in ["COOK-001.md", "README.md"] {
+            let path = format!("cookbook/docs/requirements/{file}");
+            assert!(cells(&[&path]).contains(&cell("requirements", "cookbook")));
+        }
         assert!(c.contains(&cell("credential", "infra")));
         assert!(cells(&["cookbook/docs/plans/x.md"]).contains(&cell("docs", "cookbook")));
         assert!(

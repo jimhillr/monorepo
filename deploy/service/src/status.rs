@@ -1,5 +1,6 @@
 //! The status paths every deployed thing answers (deploy decision 0002).
-//! The service has no public address, so only a Worker bound to it can ask.
+//! Anyone can ask, so they say `live` or `degraded` and never why
+//! (standards/docs/security.md, rule 12); the glue logs what failed.
 
 use serde_json::{Value, json};
 
@@ -11,11 +12,15 @@ pub struct Answer {
     pub body: String,
 }
 
+fn word(ok: bool) -> &'static str {
+    if ok { "live" } else { "degraded" }
+}
+
 fn text(ok: bool) -> Answer {
     Answer {
         status: if ok { 200 } else { 503 },
         content_type: "text/plain; charset=utf-8",
-        body: if ok { "ok" } else { "failed" }.into(),
+        body: word(ok).into(),
     }
 }
 
@@ -28,19 +33,15 @@ pub fn answer(path: &str, target_ok: bool, var: impl Fn(&str) -> Option<String>)
         // Never looks at a target: answering at all is the answer.
         "/livez" | "/startupz" => text(true),
         "/readyz" => text(target_ok),
-        "/healthz" => {
-            let state = if target_ok { "pass" } else { "fail" };
-            Answer {
-                status: if target_ok { 200 } else { 503 },
-                content_type: "application/health+json",
-                body: json!({
-                    "status": state,
-                    "serviceId": "deploy-service",
-                    "checks": { "target:read": [{ "status": state }] },
-                })
-                .to_string(),
-            }
-        }
+        "/healthz" => Answer {
+            status: if target_ok { 200 } else { 503 },
+            content_type: "application/health+json",
+            body: json!({
+                "status": word(target_ok),
+                "serviceId": "deploy-service",
+            })
+            .to_string(),
+        },
         "/infoz" | "/version.json" => {
             let field = |name: &str| Value::String(var(name).unwrap_or_default());
             Answer {

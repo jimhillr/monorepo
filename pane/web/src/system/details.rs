@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 use pane_model::system_map::Sensitivity;
 use pane_model::system_map::page::{Level, Link as Call, MadeBy, MapArrow, MapBox, PartFacts};
 
+use super::flag::{Flag, Subject};
 use super::list::BoxArrows;
 use super::picture::element_id;
 use super::{Opened, View, label};
@@ -77,6 +78,7 @@ pub fn Details(opened: Opened, level: Level, view: View, commit: String) -> Elem
         Opened::Arrow(a) => a.from.clone(),
     };
     let open_box = back_to.clone();
+    let subject = Subject::new(&opened, &level, &view);
     let closed = view.open(None).route();
     let close = use_callback(move |()| {
         navigator().push(closed.clone());
@@ -111,6 +113,9 @@ pub fn Details(opened: Opened, level: Level, view: View, commit: String) -> Elem
             match opened {
                 Opened::Box(b) => rsx! { BoxDetails { b: *b, level, view, commit } },
                 Opened::Arrow(arrow) => rsx! { ArrowDetails { arrow, commit } },
+            }
+            for subject in [subject] {
+                Flag { key: "{subject.link}", subject }
             }
         }
     }

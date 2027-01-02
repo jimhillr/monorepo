@@ -20,6 +20,7 @@ usage: clinch-truth <check> [year...]
   last-week   every finish of each season's last week, ties included
   lemmas      the lemmas on every finish of each last week without ties
   drawn       1,000 random finishes before every week of each season
+  aimed       finishes built to reach each magic number of the last three weeks
   forward     each season played on to its real end, from every week
   short       every finish without ties of the made-up short seasons
   numbers     why each magic number of the last three weeks isn't lower
@@ -79,6 +80,17 @@ pub fn run(args: &[String], print: &mut impl FnMut(String)) -> Result<bool, Box<
             for year in chosen {
                 for week in 1..=last_week(year) {
                     report(random(&full, year, week, 1_000)?);
+                }
+            }
+        }
+        "aimed" => {
+            for year in chosen {
+                for week in last_week(year) - 2..=last_week(year) {
+                    let field = before(&full, year, week)?;
+                    let published = Published::of(&field);
+                    let seed = u64::from(year) * 100 + u64::from(week);
+                    let name = format!("{year} week {week}, aimed");
+                    report(drawn::aimed(&name, &field, &published, 40, seed));
                 }
             }
         }

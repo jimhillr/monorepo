@@ -7,11 +7,12 @@ order: 52
 added: 2026-12-25
 ---
 
-Build a deploy's bundle once, after landing, in a job that holds no secret, and hand it to our side to upload. The first plan was to build it in the pull request's checks. [Measured on 2026-12-30](../docs/research/2026-12-deploy-builds.md), that costs about 1.9 times the compile minutes, and 36% of deploys would build after landing anyway ([deploy 0001, amendment](../../deploy/docs/decisions/0001-deploy-domain.md)).
+Push Main builds `operate/events`' bundle once, in a job that holds no secret, and a second job hands it to the [deploy service](../../deploy/service/README.md), which keeps it by project and commit. The code is in; what is left needs the service live:
 
-1. Split Push Main's project job for one project, `operate/events`: a build job runs `mise run release` with no environment, no secret and no `id-token` permission, and keeps the bundle with its SHA-256 as an artifact for one day.
-2. A second, small job, which runs no project code, sends it to the deploy Worker with its GitHub Actions identity token, as `pane-report.yml` already does for pane. The Worker checks the repository, the workflow file, that the ref is `main` and that the commit is on `main`, then stores the bundle by project and commit.
-3. The bundles live in a private R2 bucket only the deploy Worker is bound to, deleted after 3 days (10 GB free, then $0.015 a GB-month). So no R2 key exists to mint or leak. The bucket and its binding come from `infra`, and Jim approves them before anything is created.
-4. Before building it, check two things: that identity tokens work in a private repository on GitHub Free, and how large each bundle is against the size of request a Worker accepts. A Container image goes to its registry, not here ([deploys-5](deploys-5-every-other-deploy.md), row 3).
+1. After the landing's first deploy, Jim approves the Infra Apply run that gives the Worker its address, `deploy.jimhillr.com`. Until then the `hand-over` job only warns.
+2. Re-run that landing's `hand-over` job within a day (its artifact is kept that long), or wait for the next landing that deploys `operate/events`. Its summary must say HTTP 201 and the same SHA-256 as the `bundle` job's.
+3. Then, in one small PR: `DEPLOY_URL = "https://deploy.jimhillr.com"` instead of `DEPLOY_PRIVATE` in `deploy/service/mise.toml`, so a deploy checks its `/version.json`, and make a missing address an error in `push-main.yml`.
+4. Delete bundles after 3 days, not the shared default of 30: one bucket rule by name in `standards/scripts/free-tiers.sh`, as the backups have. That file rebuilds 46 projects, so it goes in the next PR that changes it anyway, and before a second project gets a `DEPLOY_BUNDLE`.
+5. When the repository goes private, look at the first landing's `hand-over` job. GitHub's docs list no plan limit for identity tokens but don't promise them on GitHub Free either ([what we found](../docs/research/2026-12-deploy-builds.md#can-a-bundle-be-handed-over-checked-2026-12-31)).
 
-This also takes the deploy token away from project build code ([deploy-token-reaches-project-build-code](../../deploy/issues/deploy-token-reaches-project-build-code.md)). It adds no compile minutes and does not shorten the compile; [push-main-p90](push-main-p90-under-budget.md) does that. About $0 to $1 a month. Done when the deploy Worker holds `operate/events`' bundle for a landing on `main`, checked by hash, ready for [deploys-4](deploys-4-first-target-from-our-runner.md) to upload.
+$0 now, $0 to $1 a month with every project. Done when the deploy service has answered 201 for `operate/events`' bundle of a landing on `main`, ready for [deploys-4](deploys-4-first-target-from-our-runner.md) to upload.

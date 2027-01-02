@@ -292,9 +292,8 @@ Here is exactly what the page sends and where it goes:
   to that day's count. We count how many fans disagreed with which
   verdicts, and how many views each version got, to decide what to fix.
   Only counts are kept longer.
-- **Page views:** Cloudflare Web Analytics, which hosts the site, counts
-  visits without cookies or a personal id, and Bear Down counts visitors and
-  visits itself, also without either ([Privacy](README.md#privacy)).
+- **Visits:** Bear Down counts visitors and visits itself, without cookies
+  or a personal id ([Privacy](README.md#privacy)).
 
 There are no cookies and no sign-in. Only if you have agreed to them,
 your browser keeps a random id that keeps you on the same version of the
@@ -391,21 +390,25 @@ your team's odds, says where your team would be seeded if every game on
 now ended as it stands, for example "As it stands, the Bears would be the 3
 seed in the NFC, at 9-3", and lists the conference's seven seeds. Each game
 on counts as won by the team ahead (a tie as a tie), with the NFL's
-tiebreakers up to strength of schedule. It is an estimate, labeled with the
-age of the scores, and it goes away when no game is on.
+tiebreakers up to strength of schedule. Nothing is settled until the games
+end, so it says how old the scores are, and it goes away when no game is on.
 
-Under the team's odds, a dashed **Live estimate** shows where they stand
-with the games on now: each live game's score, time left, who has the ball
-and the pregame line give its win chance (a model checked against past
-seasons), and the team's odds move along what that game is worth to them.
-It says how old it is, comes down with the live scores, and the next full
-simulation replaces it.
+Below that, **Each game on its own** says what each score would do to your
+team's magic numbers, for example "49ers 17, Chiefs 24: a Chiefs win leaves a
+magic number of 3 for the NFC No. 1 seed." A game that moves none of them has
+no line. Each line counts that one game alone: two results together can do
+more, and the numbers catch up after the games end.
+
+On the game's card, **What if the 49ers win?** opens the same for the other
+result: where your team would be seeded, and its magic numbers. A tied game
+asks it for both teams, and a game that would change neither doesn't ask.
+These come from the NFL's rules, not from odds.
 
 **100%** means the team made it in every simulated season. A team that is
 nearly there but could still miss reads **99.6%** or **>99.9%** instead.
 
-Live scores, the live estimate and the seeding if today's scores hold don't
-change the picks: those update after games finish. Getting the scores sends no cookie and no id. On
+Live scores, and what they would settle, don't change the picks: those
+update after games finish. Getting the scores sends no cookie and no id. On
 bear-down.jimhillr.com the first scores show right away. Then, behind the
 page, it runs Cloudflare Turnstile, an invisible check that the request comes
 from a real browser on our site, and gets a pass that works for 12 hours. Your
@@ -436,8 +439,10 @@ reports once the first ones are out.
 **A past week** shows what was known before it: what was certain for your
 team then, its odds and which games to root for, proven sides first, as on
 the week being played. **Schedule** has every
-final score and whether it was good or bad for your team, by the proven side
-where there was one. **Standings**
+final score and whether it was good or bad for your team. That goes by the
+proven side where there was one, then by the side the standings and
+tiebreakers took, and by the odds only when neither had one. Your team's own
+game is good when it won, even once it was out. **Standings**
 has the table as it stood after that week, **Injuries** that week's last
 reports, and **Stats** your team's game that week and its season up to then.
 **What's certain** shows for the weeks when your team had clinched

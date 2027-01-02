@@ -138,8 +138,7 @@ Each step is a to-do in [evals/issues/](../../../evals/issues/), epic
 1. Done 2026-12-30: parser, `evals check`/`run`/`drill`/`human_checks` and pane read the
    folder layout as well as the old one; `evals requirements split` and
    `evals requirements new`; the format in evals.md and naming.md.
-2. [requirements-folder-path-rules](../../../evals/issues/requirements-folder-path-rules.md):
-   every path rule that treats a requirements file as Jim's (item 7)
+2. Done 2027-01-01: every path rule that treats a requirements file as Jim's (item 7)
    also matches the folder. Can run beside step 1; both land before step 3.
 3. [requirements-split-pilot](../../../evals/issues/requirements-split-pilot.md):
    split Cookbook (14 requirements) and check pane, the PR badge and the

@@ -13,12 +13,7 @@ use pane_model::backlog::Half;
 use pane_model::priorities::{self, Priorities, PrioritiesPage, ProjectRef, Setting};
 
 use crate::backlog::issues_url;
-
-/// Today in UTC, `YYYY-MM-DD`, from the browser's clock.
-fn today() -> String {
-    let iso: String = js_sys::Date::new_0().to_iso_string().into();
-    iso.get(..10).unwrap_or_default().to_owned()
-}
+use crate::today;
 
 /// Which half `name` is in, from the snapshot's project list (other work
 /// when unknown, like the root `issues/` folder).

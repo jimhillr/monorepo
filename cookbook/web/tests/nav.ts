@@ -31,8 +31,7 @@ export async function mainNavLink(page: Page, name: string): Promise<Locator> {
  * Waits until the app has rendered the page: its `#content h1`, which every
  * route has (home, recipe, plan, error and not-found pages). Use it after
  * `page.goto` or `page.reload` instead of `waitForLoadState('networkidle')`,
- * which Playwright discourages and which can outlast the test timeout while
- * the Auth0 discovery request is in flight. It then waits for the page's
+ * which Playwright discourages. It then waits for the page's
  * stylesheets and color transitions (`animationsDone`).
  */
 export async function pageReady(page: Page): Promise<void> {

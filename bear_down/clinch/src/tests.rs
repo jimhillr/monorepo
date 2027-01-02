@@ -374,6 +374,7 @@ fn a_fact_needs_every_one_of_its_proofs_for_its_own_team() {
         needs: clinched.needs.clone(),
         facts: clinched.facts.clone(),
         witnesses: clinched.witnesses.clone(),
+        asked: clinched.asked.clone(),
     };
     let published = verified(&field, cardinals, &stolen);
     assert_eq!(published.state, State::Open, "the fact is dropped");

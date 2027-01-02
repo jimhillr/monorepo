@@ -32,8 +32,8 @@ fn calls_mise_projects(parsed: &serde_yaml::Value) -> serde_yaml::Value {
         assert!(
             uses == Some("./.github/workflows/mise-projects.yml")
                 || uses == Some("./.github/workflows/evals-store.yml")
-                || matches!(name.as_str(), Some("guard" | "decide")),
-            "job {name:?} should call mise-projects.yml or evals-store.yml (or be push-main's guard or decide)"
+                || matches!(name.as_str(), Some("guard" | "decide" | "hand-over")),
+            "job {name:?} should call mise-projects.yml or evals-store.yml (or be push-main's guard, decide or hand-over)"
         );
     }
     callers[0].clone()
@@ -610,8 +610,8 @@ fn test_push_main_can_redeploy_one_project_at_a_ref() {
     assert!(!call_inputs["ref"].is_null());
     let checkouts = content.matches("ref: ${{ inputs.ref }}").count();
     assert_eq!(
-        checkouts, 2,
-        "both the plan and project jobs should check out the requested ref"
+        checkouts, 3,
+        "the plan, bundle and project jobs should check out the requested ref"
     );
 }
 

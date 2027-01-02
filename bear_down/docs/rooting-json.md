@@ -29,7 +29,7 @@ example `CHI`, `DET`, `GB`, `MIN`. Dates are `YYYY-MM-DD`.
 | `focus.division_lead` | number | Games ahead of the best rival in the team's division, by record alone (no tiebreakers; a tie counts half): positive is alone in first place, 0 is tied for it, negative is behind. |
 | `focus.division_rival` | string | That best rival. |
 | `focus.odds` | object | `playoffs`, `divisional_round`, `conference_game`, `super_bowl` (reached it), `champion` (won it). |
-| `banner` | object or null | The celebration banner (BEAR-023), worked out every build from the current results, or null unless the team's most recent game (regular season or playoffs) was a win. `headline` is the score ("Bears win! Chicago 39, Lions 35."); `lines` holds up to two notes, all from results, the first that apply in this order: the next playoff round, a goal clinched since just before that week ("In the playoffs."), how many of its own wins clinch the next goal ("2 wins away from the NFC North."), the division race (clinched, alone in first or tied for it), a winning streak of three or more, and the record. Missing in older files. The rules are in `cli/src/banner.rs`. |
+| `banner` | object or null | The celebration banner (BEAR-023), worked out every build from the current results, or null unless the team's most recent game (regular season or playoffs) was a win. `headline` is the score ("Bears win! Chicago 39, Lions 35."); `lines` holds up to two notes, all from results, the first that apply in this order: the next playoff round, a goal clinched since just before that week ("In the playoffs."), how many of its own wins clinch the next goal ("2 wins away from the NFC North."), the division race (clinched, alone in first or tied for it), a winning streak of three or more, and the record. `gameday` is the day of that win: the page shows the banner for three days from it, whatever other teams have played since. Missing in older files, which count from `latest_game`. The rules are in `cli/src/banner.rs`. |
 | `games` | array | The current week's games still to be played, in schedule order: the regular-season slate, or the playoff round's games once nflverse lists their matchups. |
 | `watch` | object | The cheapest way to watch the team's remaining regular-season games at home (BEAR-013), described below. Missing in older files and in archived weeks, and when no broadcast file covers the season. |
 | `clinch` | object | What the team has clinched and still needs, from results and tiebreakers alone (BEAR-024), in the page's words. `goals`: first `playoffs`, then each better seed the team can still finish on, from the least to the most (`seed_6`, `seed_5`, `division` for the 4 seed or better, `seed_3`, `seed_2`, `seed_1`), with `title`, `state` (`clinched`, `open`, `out`), `value` ("Magic number 3"), `rivals` (`team`, `number`, biggest first), `number` (the 3 in it), `short` (the row's one line), `more` (a second line, when that leaves ways out) and the details behind its tap: `lines` (why one game takes 3 off, when that game alone isn't a way), `every` (every way to clinch it: `title`, `why` when one sentence says it, and `strength` when it wins a tie on strength of victory; left out when `short` says it all), `maybe` for the ways that could come down to strength of victory (`title`, `ways`, and `strength`, one list for each way with both teams' `team`, `now`, `low` and `high`) and `note`, what those numbers are. With more than 12 ways there are none of these, and `ways` has the shortest that clinch it this week under `ways_title`. `moves`: this week's games that have a side by the rules alone, with `id`, `root_for`, `decided_by` (`rules` when every goal agrees, `most_scenarios`, `reward` or `safety` when they don't, `strength` when it moves strength of victory only, `proven` when it moves neither and never hurts by proof), `line`, `note` (what is on the other side, when something is), `proven` and `depends` (what the proofs say of the pick, in words, when they do) and `scenarios`, one entry for each goal's side: `goal`, `root_for`, `by` (`numbers`, `strength` or `finishes`), `proof` (what is proven of that side over every finish: `never_hurts`; `depends`, a finish each way, which does not mean too close to call and is no reason to hide the pick; or `can_matter`; missing, or a value you don't know, means not proven) and, from three games left, `if_home_wins`, `if_away_wins` and `if_tied`, each with the goal's `value` after that result and the `rivals` numbers of the two teams playing (in the team's own game, of every rival). A line says "or a tie" only where `if_tied` is no worse than the picked result. `cannot_matter`: ids of this week's games proven unable to change the team's seed, whatever else happens (they can still change whom it would meet, and a tie that goes to points is set aside). `can_matter`: ids of the games proven able to, with no side in `moves`. A game in none of the three isn't proven either way. All of this starts once the team has three games left. `helps`: the same games without the `strength` ones, as `id`, `root_for` and `line`, for pages loaded before `moves`; it goes in a later release. `rule`: what a magic number is, when one is shown, and `rule_url`: a link to its definition. Not part of the inputs key; worked out again when a stored guide is exported, and for every archived week on every deploy. Missing in older files and the playoffs, and until something is certain or four games are left. |
@@ -249,7 +249,7 @@ carry what the swings don't (`cli/src/week_ahead.rs`):
 
 - `spread_line`: nflverse's betting line, the home team's expected
   margin (negative when the away team is favored). The page
-  doesn't show it (decision 0028); only the live estimates read it. Missing when nflverse has none.
+  doesn't show or read it (decision 0028). Missing when nflverse has none.
 - `tv`: who shows the game. `outlets` are the national or regional
   outlets as data file codes (never `LOCAL`; empty when not set yet, as
   for week 18 before week 17 and for playoff games until the season file
@@ -275,7 +275,12 @@ while part of the week is played; if it fails, `played` is left out and
 the guide still ships. Missing when no game has finished, and in older
 files. Where `proven_before` settles a game, the page goes by it: "Good" or
 "Bad" for the proven side, "Couldn't affect" or "Could have gone either way",
-opening onto what was proven, with no number. The section names its sources and build time, and says
+opening onto what was proven, with no number. `by_rules` is the team the
+rules took before the week, from the standings and tiebreakers alone
+([decision 0024](decisions/0024-rules-first-then-ratings-then-odds.md)),
+missing when they took none: a game with no proof is good or bad by that
+side, and only a game with neither goes by the odds. The team's own game is
+always judged by whether it won, even once it is out. The section names its sources and build time, and says
 so when the guide is more than 26 hours old.
 
 ## Example
@@ -299,7 +304,8 @@ so when the guide is more than 26 hours old.
   },
   "banner": {
     "headline": "Bears win! Chicago 39, Lions 35.",
-    "lines": ["Alone in first place in the NFC North, a game ahead of the Lions.", "Six straight wins."]
+    "lines": ["Alone in first place in the NFC North, a game ahead of the Lions.", "Six straight wins."],
+    "gameday": "2026-11-26"
   },
   "games": [
     {
@@ -377,6 +383,27 @@ own live Worker ([live/src/standings.rs](../live/src/standings.rs)):
 `GET /api/problems`, for the admin, says under `odds_tally.standings` when the kept
 ones were read, how many finals they count and how many asks have failed in
 a row. `ODDS_SEAT = "off"` turns it off with the Container.
+
+#### Stats and matchups
+
+`/stats`, `/matchups` and each team's page under them
+([live/src/pages.rs](../live/src/pages.rs)) refresh the same way, each
+section's 33 pages in one answer:
+
+- `POST /stats` and `POST /matchups` on `bear_down compute serve`
+  ([cli/src/compute/pages.rs](../cli/src/compute/pages.rs)) answer
+  `built_at` and `pages`: `team` (`null` for the section's own page),
+  `title` and `body`. There are none before the season's first stats. When
+  nflverse can't be read the answer is an error, never a page that says so.
+- The `Oddsmaker` asks for both each morning in season, when nflverse has
+  added the night's stats, and for the matchups after each final it finds.
+  The Worker keeps all of a section's pages or none of them.
+- Each page asks for its own, such as `GET /api/stats/CHI`. A played
+  week's stats never ask. While a final can still change Matchups, its
+  pages carry the standings' "Not updated since" note.
+
+`odds_tally.stats` and `odds_tally.matchups` say when the kept ones were
+read and how many asks have failed in a row.
 
 ## The archive
 

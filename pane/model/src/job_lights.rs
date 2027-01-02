@@ -45,7 +45,8 @@ pub const AUTOMATED_EVALS: &str = "automated-evals";
 /// Every production check only a person can do.
 pub const HUMAN_EVALS: &str = "human-evals";
 
-/// The live account against the code and the threat models
+/// The live account and what our addresses answer, against the code and the
+/// threat models
 /// (`operate/job_engine/src/public_surfaces.rs`).
 pub const PUBLIC_SURFACES: &str = "public-surfaces";
 
@@ -131,11 +132,14 @@ struct Problems {
     error: Option<String>,
 }
 
-/// `public-surfaces.json`, version 2, without the inventory.
+/// `public-surfaces.json`, version 3, without the inventory.
 #[derive(Deserialize)]
 struct PublicSurfaces {
     taken_at: String,
     findings: Vec<String>,
+    /// Missing before version 3.
+    #[serde(default)]
+    mismatches: Vec<String>,
     errors: Vec<String>,
 }
 
@@ -372,6 +376,12 @@ fn public_surfaces(report: &PublicSurfaces) -> Lookup {
         said.push(format!(
             "public without the code or a threat model saying so: {}",
             named(report.findings.iter())
+        ));
+    }
+    if !report.mismatches.is_empty() {
+        said.push(format!(
+            "live but not as its threat model says: {}",
+            named(report.mismatches.iter())
         ));
     }
     if let Some(why) = report.errors.first() {
@@ -656,6 +666,16 @@ mod tests {
             reported(
                 Health::Red,
                 "public without the code or a threat model saying so: Worker `x` is deployed; couldn't check everything: Workers: HTTP 503"
+            )
+        );
+        assert_eq!(
+            said(
+                PUBLIC_SURFACES,
+                r#"{"version":3,"taken_at":"AT","findings":[],"mismatches":["app: surface `site` answered 500"],"asked":9,"warnings":[],"errors":[],"hosts":[]}"#
+            ),
+            reported(
+                Health::Red,
+                "live but not as its threat model says: app: surface `site` answered 500"
             )
         );
     }

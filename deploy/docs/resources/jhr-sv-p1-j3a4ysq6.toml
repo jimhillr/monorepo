@@ -1,0 +1,7 @@
+# Resource record (standards/docs/name-mutability.md, NAM-203).
+id = "jhr-sv-p1-j3a4ysq6"
+type = "sv"
+lifecycle = "p1"
+purpose = "The deploy service Worker (deploy/service, deploy decision 0001) on deploy.jimhillr.com: it keeps the bundles Push Main builds and deploys nothing yet. Its conformance test runs it under the same name in `wrangler dev`."
+created = "2026-12-31"
+bound_in = ["deploy/service/wrangler.toml", "infra/src/stacks/zones.rs"]

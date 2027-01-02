@@ -12,6 +12,7 @@ use crate::order::build::build;
 use crate::order::input::{BackOrder, Item, OrderInput, OrderRules};
 use crate::order::open::{ITEM_COLUMNS, item_from};
 use crate::order::store::{Placement, save_in};
+use crate::products::{lookup::LineMarks, save as product_list};
 
 /// The old program's words when a save is stopped because the campaign
 /// for back orders is not later than the current one.
@@ -22,10 +23,11 @@ pub const BACK_ORDER_CAMPAIGN_MESSAGE: &str = "Back Order Campaign Year/Number m
 #[derive(Debug, thiserror::Error)]
 pub enum ChangeError {
     /// A line is flagged B, S or U and the campaign for back orders is
-    /// not later than the current one. Nothing was deleted or saved.
+    /// not later than the current one. Only the points were saved.
     #[error("{BACK_ORDER_CAMPAIGN_MESSAGE}")]
     BackOrderCampaign,
-    /// The database refused something. Nothing was deleted or saved.
+    /// The database refused something. The order and the product list
+    /// are as they were.
     #[error(transparent)]
     Database(#[from] db::Error),
 }
@@ -68,6 +70,22 @@ pub fn first_back_order_campaign(current: Campaign, last_campaign_of_year: u16) 
     }
 }
 
+/// What the order screen holds besides the order itself, and a save
+/// writes elsewhere: to the customer and to the product list.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Screen {
+    /// What each grid line remembers about its lookup, in the order of
+    /// [`OrderInput::items`]. A line with none here remembers nothing.
+    /// These are used up by the save and not kept with the order.
+    pub marks: Vec<LineMarks>,
+    /// The nine points boxes.
+    pub points: [i64; 9],
+    /// Options, "override product price".
+    pub override_product_price: bool,
+    /// The customer is tax exempt.
+    pub tax_exempt: bool,
+}
+
 /// Saves the order screen's grid, replacing the saved order it was
 /// opened from, and returns the order's number.
 ///
@@ -78,22 +96,31 @@ pub fn first_back_order_campaign(current: Campaign, last_campaign_of_year: u16) 
 /// number are left as they are. Back orders are processed when a line is
 /// flagged B, S or U, whatever `input.process_back_orders` says.
 ///
+/// The points boxes are saved to the customer first, so they are saved
+/// even when the order then is not, as in the old program. After the
+/// order, each line as it was typed updates the product list
+/// ([`product_list::record_line`]).
+///
 /// # Errors
 ///
 /// [`ChangeError::BackOrderCampaign`] when back orders are present and
 /// their campaign is not later than the order's; otherwise a database
-/// failure. Nothing is changed in either case.
+/// failure. The order and the product list are unchanged in either
+/// case.
 pub fn change(
     db: &mut Connection,
     opened_number: i64,
     placement: &Placement,
     input: &OrderInput,
     rules: &OrderRules,
+    screen: &Screen,
 ) -> Result<i64, ChangeError> {
+    save_points(db, placement.customer, &screen.points)?;
     let process_back_orders = back_orders_present(&input.items);
     if process_back_orders && placement.back_order_campaign <= placement.campaign {
         return Err(ChangeError::BackOrderCampaign);
     }
+    let typed = &input.items;
     let mut input = input.clone();
     input.process_back_orders = process_back_orders;
     placement.print_sequence.sort(&mut input.items);
@@ -102,8 +129,43 @@ pub fn change(
     let tx = db.transaction()?;
     delete_rows(&tx, placement.customer, placement.campaign, opened_number)?;
     let number = save_in(&tx, placement, &built, rules)?;
+    record_products(&tx, placement.campaign, typed, screen)?;
     tx.commit()?;
     Ok(number)
+}
+
+/// Saves the nine points boxes to the customer (`Ms_Update_Points`).
+fn save_points(db: &Connection, customer: i64, points: &[i64; 9]) -> db::Result<()> {
+    let [p1, p2, p3, p4, p5, p6, p7, p8, p9] = points;
+    db.execute(
+        "UPDATE customers
+         SET points1 = ?2, points2 = ?3, points3 = ?4, points4 = ?5, points5 = ?6,
+             points6 = ?7, points7 = ?8, points8 = ?9, points9 = ?10
+         WHERE number = ?1",
+        params![customer, p1, p2, p3, p4, p5, p6, p7, p8, p9],
+    )?;
+    Ok(())
+}
+
+/// Brings the product list up to date from the grid's lines, in the
+/// order they were typed.
+fn record_products(
+    db: &Connection,
+    current: Campaign,
+    typed: &[Item],
+    screen: &Screen,
+) -> db::Result<()> {
+    let rules = product_list::Rules {
+        current,
+        override_product_price: screen.override_product_price,
+        tax_exempt: screen.tax_exempt,
+    };
+    let no_marks = LineMarks::default();
+    for (index, item) in typed.iter().enumerate() {
+        let marks = screen.marks.get(index).unwrap_or(&no_marks);
+        product_list::record_line(db, &rules, item, marks)?;
+    }
+    Ok(())
 }
 
 /// Deletes a saved order and returns how many rows went. Payments

@@ -37,8 +37,8 @@ source: port from the source first, then add what 5.12.8 added.
   [layout 18](layout-18.md), not 13: three more tables, twenty-three more
   fields, and six fields that grew. The port's database is that layout
   (AVF-006, AVF-120 to AVF-125).
-  [Import](../../issues/import-layouts-14-to-18.md) has to read it, and
-  has to do what 5.12.8's own upgrade does to an older file.
+  [The import](import.md) reads it, and does what 5.12.8's own upgrade
+  does to an older file.
 - The windows and menus the port copies are
   [those of 5.12.8](menus-5-12-8.md), and the invoice can print in
   [Spanish, French or custom words](translations.md).

@@ -40,8 +40,9 @@ pub const LIMITER: &str = "USAGE_IP_LIMITER";
 /// Posts one address may make in a minute: a class behind one address opens
 /// Blue Eel together.
 pub const PER_IP: u32 = 60;
-/// The `[vars]` switch for counting signed-in adults. Off until the learner
-/// notice says the date is used for it; a test below holds the two together.
+/// The `[vars]` switch for counting signed-in adults. On only while the
+/// learner notice says the date is used for it; a test below holds the two
+/// together.
 pub const ADULTS_SWITCH: &str = "COUNT_ADULTS";
 /// The largest body a page may send, in bytes.
 const MAX_BODY: usize = 256;

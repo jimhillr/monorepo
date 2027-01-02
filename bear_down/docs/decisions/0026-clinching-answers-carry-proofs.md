@@ -352,7 +352,7 @@ branch:
 | Apart step (Lemma 1) | This team finishes on the same side of ours whatever happens | Its bounds, added up again |
 | Split on a game | Each result is covered below | There is a branch for every result the claim allows |
 | Records leaf | Every rival that matters is apart | The bounds, added up again from the fixed results (Lemma 1) |
-| Settled leaf | The near teams' games are all fixed and no tie involving our team's record goes past conference record | It plays one finish through the standings code and reads the steps used (Lemma 2) |
+| Settled leaf | The near teams' games are all fixed and no tie involving our team's record goes past conference record. A team the claim's own cap keeps below our record is not a near team | It plays one finish through the standings code, with every such team below our record, and reads the steps used (Lemma 2) |
 | Margin leaf | Ties that reach strength of victory or schedule come out the same way in every finish | The range of each margin, added up again (Lemma 3) |
 
 A claim about pairs of finishes (can't matter, never hurts) is a tree
@@ -883,7 +883,81 @@ answer now fails the check, as a wrong one does. Finding the finishes took 3
 seconds more for all 32 teams on the 2026 snapshot (2.2 before), and 3.5 more
 (28.5 before) three weeks before the end of 2021, the slowest week measured.
 
-Not done here: settling the 623 that are not known or too high
+Not done here: settling the 623 that are not known or too high. The next
+section settles 211 of them.
+
+### A number keeps its rival apart (exact-12, 2027-01-02)
+
+A magic number is a condition: "once our wins and the Chiefs' losses add up
+to 5". In the finishes it is about, the Chiefs end on no more than some
+record, their cap. The records leaf has always counted that cap. The settled
+and margin leaves did not: a rival still able to reach our record on its
+games alone counted as a near team, cap or no cap, and had to have every
+game fixed. With eleven such rivals and three games each, the tree had a
+branch for every way their games could go, all of them ending the same
+way. The search ran out of positions, so the number stayed one higher, or
+stayed "not known".
+
+**Corollary of Lemma 1, for a claim with caps.** A team whose cap is below
+our final record is apart in every finish the claim covers.
+
+*Proof.* The claim covers only finishes in which the team ends on its cap
+or below, and that is below our record. Lemma 1 asks no more of an apart
+team than that. ∎
+
+So Lemma 2 holds with those teams' games open, for the finishes the claim
+covers: the teams above us are the same, and everything else is decided
+among teams on our record, whose games are fixed. The checker still plays
+one finish through the standings code, and that finish has to be one the
+lemma speaks of. It now builds one in which every such team ends below our
+record (`rules::kept_under`: each of their games goes the way that leaves
+them the most room), adds the records up again, and refuses the leaf when
+one of them got there anyway. How the finish is built is therefore not
+trusted. A rival whose cap is at our record or above is a near team as
+before.
+
+Nothing else in the checker changed, and a proof without caps is checked
+exactly as before. The search asks the tiebreakers as soon as no team can
+still finish level, and plays the caps out only when it needs a real finish
+to show.
+
+Counted as above, 2004 to 2025 without 2022 (`clinch-truth numbers`):
+
+| Weeks left | Numbers | Tight | Say the same | Not known, before | Not known, now |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1,172 | 1,011 | 157 | 4 | 4 |
+| 2 | 3,713 | 2,569 | 1,117 | 33 | 27 |
+| 3 | 9,426 | 4,964 | 4,081 | 586 | 381 |
+
+Three weeks before the end of 2021 the Bills, 8-6, needed 6 against the
+Chiefs, 10-4, for the No. 1 seed. They had beaten the Chiefs, so level was
+enough: the number is 5.
+
+Of 10,080 answers in those weeks, 163 changed. In 35 the goal's magic
+number, the biggest of its rivals' numbers, is lower, and in none is it
+higher. In the others a rival's number moved while the biggest stayed: each
+rival gives its one back in turn, biggest first, so one that now goes lower
+can leave another where it was. On the 2026 snapshot one answer of 160
+changed: the Browns' number against the Bengals for the No. 3 seed, 5 to 4.
+
+The search also keeps what it asked on the way to a number and reads it
+again for "why not lower", and it asks whether one fewer says the same
+before it looks for a finish. The count for all 23 seasons took 2 minutes 50
+seconds before and takes 2 minutes 25 now, on one core, and the slowest
+week, three weeks before the end of 2021, 18 seconds in place of 25.
+
+Held against the truth three ways. Every finish of every last week, all 23
+seasons: nothing broken, nothing missed. A new long check,
+`clinch-truth aimed`, builds finishes that reach each set of numbers and no
+more, since a finish drawn at random almost never has eight rivals lose
+just enough: 70,477 finishes over the last three weeks of every season,
+nothing broken. And the tests take a rival's cap away and see the same proof
+refused. Playing the wrong finish at the leaf on purpose broke 94 promises in
+the aimed check and all four new tests.
+
+What is left, 412 numbers, is mostly the No. 2 and No. 3 seeds: the teams
+of the divisions those numbers are not counted against have no cap, and
+every way their games can go is still a branch
 ([exact-12](../../issues/exact-12-settle-more-games-in-time.md)).
 
 ## Alternatives

@@ -23,9 +23,10 @@ behind its buttons are not built yet.
   creates the SQLite database with the original's tables and starting
   values.
 - [`import/`](import/) is the `av4_import` crate: it reads a database
-  file of the original, at any layout from 2 to 13, and
+  file of the original, at any layout from 2 to 18, and
   [brings it into the new database](docs/legacy/import.md), checking that
-  every order total and customer balance comes out the same.
+  every order total and customer balance comes out the same. It also reads
+  [product files](docs/legacy/products.md#importing-a-product-file).
 - [`desktop/`](desktop/) is the `av4_desktop` crate: the desktop app. So
   far it is the main window of release 5.12.8, laid out from
   [the original form's numbers](docs/legacy/main-window.md), with New,

@@ -63,7 +63,7 @@ protection = "fast"
 # in it. `docs` applies when every changed file is docs (*.md or a docs/
 # folder), the docs-only tag.
 [domains.requirements]
-paths = ["**/requirements.md"]
+paths = ["**/requirements.md", "**/docs/requirements/**"]
 
 [domains.cost]
 paths = ["**/cost.toml", "**/royalty.toml", "**/detectors.toml",

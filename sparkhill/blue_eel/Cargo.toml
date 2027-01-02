@@ -8,7 +8,7 @@ unwrap_used = "warn"
 expect_used = "warn"
 
 [lints.rust]
-# Two of Apple's calls on an iPad need it, both in src/native/ipad.rs
+# Apple's calls on an iPad need it, all in src/native/ipad.rs and ipad/
 # (standards/docs/rust.md says why).
 unsafe_code = "deny"
 
@@ -71,12 +71,16 @@ webbrowser = { version = "1", optional = true }
 # (src/native/kept_file.rs). Dioxus's window already uses it.
 dirs = { version = "6", optional = true }
 
-# Keeps the app's file out of iCloud and opens links (src/native/ipad.rs).
-# Dioxus's window already uses them.
+# Keeps the app's file out of iCloud, opens links, and shows the iPad's own
+# screens for signing in and for files (src/native/ipad.rs). Dioxus's window
+# already uses all but the last two, which are of the same family.
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2 = { version = "0.6", optional = true }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSDictionary", "NSError", "NSString", "NSURL", "NSValue"], optional = true }
-objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "UIApplication", "UIResponder", "block2"], optional = true }
+block2 = { version = "0.6", optional = true }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDictionary", "NSEnumerator", "NSError", "NSObject", "NSSet", "NSString", "NSURL", "NSValue"], optional = true }
+objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "UIApplication", "UIDocumentPickerViewController", "UIResponder", "UIScene", "UIView", "UIViewController", "UIWindow", "UIWindowScene", "block2", "objc2-uniform-type-identifiers"], optional = true }
+objc2-authentication-services = { version = "0.3", default-features = false, features = ["std", "ASFoundation", "ASWebAuthenticationSession", "block2"], optional = true }
+objc2-uniform-type-identifiers = { version = "0.3", default-features = false, features = ["std", "UTType"], optional = true }
 
 # The experts' pages call the API Worker with it (fetch). The
 # shared access pages already use it.
@@ -135,10 +139,13 @@ web = ["dioxus/web"]
 native = [
     "dioxus/desktop",
     "dep:auth_sdk",
+    "dep:block2",
     "dep:dirs",
     "dep:objc2",
+    "dep:objc2-authentication-services",
     "dep:objc2-foundation",
     "dep:objc2-ui-kit",
+    "dep:objc2-uniform-type-identifiers",
     "dep:reqwest",
     "dep:rustls",
     "dep:tokio",

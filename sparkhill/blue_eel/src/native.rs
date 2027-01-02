@@ -4,10 +4,10 @@
 //! loads is in the program (`native/files.rs`).
 
 pub mod answers;
-#[cfg(any(target_os = "android", test))]
+#[cfg(any(target_os = "android", target_os = "ios", test))]
 pub mod app_link;
 pub mod back;
-#[cfg(any(target_os = "android", test))]
+#[cfg(any(target_os = "android", target_os = "ios", test))]
 pub mod chosen_files;
 #[cfg(feature = "driven")]
 pub mod driven;
@@ -15,6 +15,8 @@ mod files;
 pub mod grown_up_check;
 #[cfg(target_os = "ios")]
 mod ipad;
+#[cfg(target_os = "ios")]
+pub mod ipad_files;
 pub mod kept_file;
 pub mod links;
 mod page;

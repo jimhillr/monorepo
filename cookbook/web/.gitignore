@@ -6,3 +6,7 @@ node_modules
 dist/
 # The root .gitignore ignores public/; this one holds the Pages _headers file.
 !/public/
+# What `mise run dev` writes there for the app to fetch (src/files.rs).
+/public/recipe/
+/public/plan/
+/public/book.md

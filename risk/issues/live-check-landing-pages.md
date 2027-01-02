@@ -12,8 +12,8 @@ Today `risk/model/src/live.rs` requires a `cloudflare-access` surface to
 redirect to `*.cloudflareaccess.com`. Change it so that, for every web app
 surface (product apps and Access-protected tools): `/` with a browser user
 agent answers `200` on the same host, and a redirect from `/` to any other
-host (Auth0, `*.cloudflareaccess.com`, anything) fails, with the fix in the
-run's `kind: fix` issue file. Protected paths may still redirect to Access.
+host (Auth0, `*.cloudflareaccess.com`, anything) fails, with the fix in
+what the light says. Protected paths may still redirect to Access.
 Also check that the HTML at `/` has no `meta http-equiv="refresh"`. Land it
 after pane's and secret management's fixes
 ([pane](../../pane/issues/landing-page-no-access-redirect.md),

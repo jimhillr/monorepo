@@ -1,10 +1,15 @@
 //! What only an iPad's own code can do for Blue Eel (sparkhill decision
 //! 0009). Apple's code is called through functions `objc2` marks unsafe,
-//! so all of it is here (LIN-002, `../../../../standards/docs/rust.md`).
+//! so all of it is here and in `ipad/` (LIN-002,
+//! `../../../../standards/docs/rust.md`).
+
+pub mod files;
+pub mod sheet;
 
 use objc2::MainThreadMarker;
+use objc2::rc::Retained;
 use objc2_foundation::{NSDictionary, NSNumber, NSString, NSURL, NSURLIsExcludedFromBackupKey};
-use objc2_ui_kit::UIApplication;
+use objc2_ui_kit::{UIApplication, UIWindow, UIWindowScene};
 use std::io;
 use std::path::Path;
 
@@ -20,6 +25,15 @@ pub fn never_back_up(folder: &Path) -> io::Result<()> {
     let marked =
         unsafe { folder.setResourceValue_forKey_error(Some(&yes), NSURLIsExcludedFromBackupKey) };
     marked.map_err(|e| io::Error::other(e.localizedDescription().to_string()))
+}
+
+/// The window with Blue Eel's page, which Apple's own screens open over.
+fn window(main: MainThreadMarker) -> Option<Retained<UIWindow>> {
+    let scenes = UIApplication::sharedApplication(main).connectedScenes();
+    scenes.iter().find_map(|scene| {
+        let scene = scene.downcast::<UIWindowScene>().ok()?;
+        scene.keyWindow().or_else(|| scene.windows().firstObject())
+    })
 }
 
 /// Opens `url` in the iPad's browser or mail app. Only the app's main

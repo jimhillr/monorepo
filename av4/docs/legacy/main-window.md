@@ -95,9 +95,8 @@ and hidden in both; the port leaves them out with FTP.
   which is a separate thing.
 - **A database keeps the `.AV4DB` ending.** The new SQLite file and the
   original's file share it, as customers know it. Open looks at the first
-  bytes of the file to tell them apart, and says an original database has
-  to be brought in first
-  ([import](../../issues/import-a-legacy-database.md)).
+  bytes of the file to tell them apart, and brings an original database in
+  ([below](#opening-a-database-of-the-original)).
 - **Backup and Restore copy the whole database into a fresh file**, as
   the original's did by compacting into the backup.
   Restore onto a name that is already there is refused in the original's
@@ -124,3 +123,45 @@ and hidden in both; the port leaves them out with FTP.
   choice a new setup starts on (the port starts on None) are guesses until
   the demo is run on Windows
   ([to-do](../../issues/main-window-leftovers.md)).
+- **Closing the window by its X is Exit**, with the Manual backup window
+  too, as `Form_Unload` was.
+- **One copy at a time.** A second copy says "Another copy of AV4 is
+  already running. ..." and closes. The running copy holds a lock on
+  `AV4.LCK`, beside `AV4.INI`; the system lets go of it if the program
+  crashes. The original also brought the first copy's window to the front,
+  which the port does not.
+
+## Starting with a database
+
+Double-clicking a database starts AV4 with its name on the command line.
+AV4 asks first ("This may ==NOT== be your last used Database!"). Yes opens
+it in place of the last one used. Any other answer opens nothing, not the
+last one either. The original's file association put the word `AUTOSTART`
+before the name, and that is still accepted. Making the association is the
+installer's job.
+
+## Opening a database of the original
+
+The original upgraded an older database in place, after a backup, when it
+was opened (`Gs_Upgrade_DB` in `Av4_Load.bas`). The port
+[imports it](import.md) instead
+([`desktop/src/upgrade.rs`](../../desktop/src/upgrade.rs)), from File/Open,
+from the last-used list, by double-click, or when Restore is given a backup
+the original made:
+
+1. The file is read. One that cannot be imported is refused here, before
+   anything is asked.
+2. "Your Database ... requires upgrading to utilize the new features."
+   names the new database. It goes beside the old one, so `Smith.AV4DB`
+   gives `Smith_V6.AV4DB`, or `Smith_V6_2.AV4DB` if that is taken. Restore
+   uses the name that was typed.
+3. Before layout 6, the original's question about baseline prices. Its box
+   started on No, and the system's box cannot, so a last line says to answer
+   No when not sure.
+4. The new database is built under a work file's name (`.AV4WK`, which Open
+   refuses and closing clears out after a month) and gets its own name when
+   it is complete.
+5. The new database is opened and the report shown.
+
+Cancel at step 2 goes back to the main window. The original ended the
+program there.

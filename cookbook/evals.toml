@@ -36,8 +36,8 @@ stages = ["cd"]
 kind = "http"
 deploy = "cloudflare"
 path = "/recipe/1"
-asset_contains = "Hoppin' John with Collard Greens"
-description = "The app shell loads, and the bundle it ships has day 1's recipe."
+body_contains = "with Collard Greens"
+description = "Day 1's recipe is in the page itself, before any script runs."
 
 [[eval]]
 id = "recipe-page-old-address"
@@ -77,8 +77,8 @@ stages = ["cd"]
 kind = "http"
 deploy = "cloudflare"
 path = "/plan/1"
-asset_contains = "Week 1 Plan"
-description = "The app shell loads, and the bundle it ships has week 1's plan."
+body_contains = "Meal Plan for Week 1"
+description = "Week 1's plan is in the page itself, before any script runs."
 
 # COOK-003: The shopping list adds up
 

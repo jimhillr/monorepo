@@ -15,7 +15,7 @@ kind = "worker"
 worker = "jimhillr-operate-jobs"
 access = "none"
 data = "private"
-notes = "Private Cron Worker (`workers_dev = false`, `preview_urls = false`, no route). Triggered by Cloudflare native Cron Triggers, and by a Worker bound to it in a reviewed PR (pane) with POST /run/<job>, for the jobs in src/run.rs STARTABLE only: those that change nothing, never retire-resources, and at most once a minute each. Writes JSON reports to `jhr-os-p1-qkefkb4y` R2, and, once that job is turned on, each night a copy of every live D1 database, users' data included, to `jhr-os-p1-3c432btt` R2."
+notes = "Private Cron Worker (`workers_dev = false`, `preview_urls = false`, no route). Triggered by Cloudflare native Cron Triggers, and by a Worker bound to it in a reviewed PR (pane) with POST /run/<job>, for the jobs in src/run.rs STARTABLE only: those that change nothing, never retire-resources, and at most once a minute each. The public-surfaces job also sends each address in the threat models one plain GET, with no credential, and keeps only its status, headers and security.txt long enough to judge it. Writes JSON reports to `jhr-os-p1-qkefkb4y` R2, and, once that job is turned on, each night a copy of every live D1 database, users' data included, to `jhr-os-p1-3c432btt` R2."
 
 [[threat]]
 id = "OP-001"
@@ -23,7 +23,7 @@ stride = "information-disclosure"
 surface = "job-engine"
 covers = ["cloudflare-r2"]
 what = "Job reports written to R2 (`jhr-os-p1-qkefkb4y`) could be exposed if the bucket were made public."
-mitigation = "The R2 bucket has no public domain or r2.dev access and holds only internal operational summaries (zero secrets or user PII; the public surfaces report lists our public hosts and what claims them, which the public repo already shows), with 30-day lifecycle expiration (decision 0047)."
+mitigation = "The R2 bucket has no public domain or r2.dev access and holds only internal operational summaries (zero secrets or user PII; the public surfaces report lists our public hosts and what claims them, which the public repo already shows, and any live site that doesn't match its threat model, until it is fixed), with 30-day lifecycle expiration (decision 0047)."
 
 [[threat]]
 id = "OP-008"

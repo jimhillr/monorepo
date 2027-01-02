@@ -35,6 +35,13 @@ path = "/version.json"
 body_contains = "\"project\":\"pane/cloudflare\""
 description = "Pane sits behind Cloudflare Access (managed in infra IaC); /version.json is bypassed to confirm the deploy is live while Playwright CI checks Today."
 
+[[eval]]
+id = "settings-due"
+requirement = "PANE-001"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_setting_is_due_its_period_after_the_last_ok"
+
 # PANE-002: Pane shows the repo as it is on main
 
 [[eval]]
@@ -364,6 +371,13 @@ stages = ["ci"]
 kind = "cargo"
 filter = "a_check_takes_its_worst_workflow"
 
+[[eval]]
+id = "pane-reads-github-light"
+requirement = "PANE-014"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_missing_or_refused_key_is_red_and_says_why"
+
 # PANE-015: Agents read pane through a read-only API
 
 [[eval]]
@@ -372,6 +386,13 @@ requirement = "PANE-015"
 stages = ["ci"]
 kind = "cargo"
 filter = "report_round_trips_as_json"
+
+[[eval]]
+id = "read-only-api-scale"
+requirement = "PANE-015"
+stages = ["ci"]
+kind = "cargo"
+filter = "scale_answers_what_the_page_shows"
 
 # PANE-016: Each product's users and cost at scale are shown
 
@@ -434,6 +455,13 @@ requirement = "PANE-018"
 stages = ["ci"]
 kind = "playwright"
 description = "The System page zooms from the planes to a part on a phone, by keyboard and as a list, shows a part's and an arrow's facts with gaps named, and says what a vendor's outage hits."
+
+[[eval]]
+id = "system-map-flag"
+requirement = "PANE-018"
+stages = ["ci"]
+kind = "cargo"
+filter = "a_note_cannot_change_the_front_matter_or_end_the_block"
 
 # PANE-019: A check can be started from pane
 

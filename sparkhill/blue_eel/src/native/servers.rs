@@ -21,9 +21,15 @@ const CONNECT: Duration = Duration::from_secs(15);
 const READ: Duration = Duration::from_secs(60);
 
 /// Whether pretend servers may stand in for the real ones: in a test, and in
-/// an Android app built for the emulator, which its test tells where they
-/// are (`../../tests/android_tablet/servers.rs`). Never in a release.
-pub const PRETENDS: bool = cfg!(any(test, all(target_os = "android", debug_assertions)));
+/// a tablet's app built for the emulator or the simulator, which its test
+/// tells where they are (`../../tests/tablet/servers.rs`). Never in a release.
+pub const PRETENDS: bool = cfg!(any(
+    test,
+    all(
+        any(target_os = "android", target_os = "ios"),
+        debug_assertions
+    )
+));
 
 /// One request to one of Blue Eel's servers.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -174,7 +180,7 @@ fn androids_certificates() -> Vec<reqwest::Certificate> {
 
 /// Where a test sends what is meant for a server: the address on this
 /// device in the file `BLUE_EEL_TEST_SERVERS` names, or nowhere. A test
-/// here never reaches the real servers; the emulator's app does until its
+/// here never reaches the real servers; a tablet's app does until its
 /// test names others.
 fn pretend(url: Url) -> Option<Url> {
     let Ok(file) = std::env::var("BLUE_EEL_TEST_SERVERS") else {

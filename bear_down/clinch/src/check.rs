@@ -14,7 +14,8 @@ use crate::claim::{Claim, Fact, Kind, Says, claims};
 use crate::field::{Allowed, Field, Goal, Left};
 use crate::margin::Open;
 use crate::rules::{
-    Bounds, OUTCOMES, Value, may_end_on, missed, played, reaches_unless, unsettled, value,
+    Bounds, OUTCOMES, Value, kept_under, may_end_on, missed, played, reaches_unless, unsettled,
+    value,
 };
 use crate::tight::one_lower;
 
@@ -277,8 +278,13 @@ impl Rules<'_> {
             return Err(Refusal::StillOpen(self.team()));
         }
         let mark = bounds.low[self.team().index()];
-        let near =
+        let between =
             |team: Team| bounds.low[team.index()] <= mark && bounds.high[team.index()] >= mark;
+        // A team the claim's own condition keeps below our record is apart
+        // in every finish the claim covers, so its games may stay open.
+        let reach = |team: Team| bounds.high[team.index()].min(self.cap(team));
+        let near = |team: Team| between(team) && reach(team) >= mark;
+        let under = |team: Team| between(team) && reach(team) < mark;
         // Which seed a division winner gets is between all of them.
         let pool = match self.claim.says {
             Says::In | Says::Out => self.field.pool(self.team(), self.goal()),
@@ -287,12 +293,12 @@ impl Rules<'_> {
         if let Some(open) = pool.into_iter().find(|&team| near(team) && !fixed(team)) {
             return Err(Refusal::StillOpen(open));
         }
-        let first = |index: usize| {
-            OUTCOMES
-                .into_iter()
-                .find(|&outcome| allowed[index].allows(outcome))
-                .unwrap_or(Outcome::Tie)
+        // The finish played has those teams below our record too.
+        let Some(results) = kept_under(self.field, allowed, under, mark) else {
+            let open = Team::all().find(|&team| under(team));
+            return Err(Refusal::StillOpen(open.unwrap_or(self.team())));
         };
+        let first = |index: usize| results[index];
         let standings = played(self.field, first);
         let wild_cards = self.field.wild_cards;
         let open = Open {

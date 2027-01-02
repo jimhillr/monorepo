@@ -1,6 +1,7 @@
 import { answerAge } from './age';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './csp';
+import { expectReadableInLook } from './in-the-look';
 import { LEARNER_NOTICE, ManageWorker, missingTools } from './manage-worker';
 import { goToView } from './settings-panel';
 import { TestTenant } from './test-tenant';
@@ -67,13 +68,17 @@ async function as(name: string, path: string, body: unknown): Promise<any> {
   return JSON.parse(text);
 }
 
-/** Fails on any serious or critical axe finding, or headings out of order. */
+/**
+ * Fails on any serious or critical axe finding, or headings out of order,
+ * and on words too faint in the design system look (src/look.rs).
+ */
 async function expectAccessible(page: Page, screen: string): Promise<void> {
   const results = await new AxeBuilder({ page }).disableRules(['meta-viewport']).analyze();
   const bad = results.violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical' || v.id === 'heading-order')
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
   expect(bad, screen).toEqual([]);
+  await expectReadableInLook(page, screen);
 }
 
 test('a parent shares their own child with one educator, and keeps them when it ends @req:SPRK-007 @eval:student-journey', async ({ page, browser }) => {

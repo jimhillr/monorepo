@@ -70,6 +70,12 @@ pub fn shell(guide: &Guide, place: Place, body: &str) -> String {
         html += &week_bar(guide);
     }
     html += body;
+    // Whose it is, where the app's own footer (`SiteFooter`) says it.
+    let _ = writeln!(
+        html,
+        "<footer class=\"ds-site-footer\"><p class=\"ds-site-footer-by\">{}</p></footer>",
+        design_system_copyright::html(design_system_copyright::this_year())
+    );
     html += "</main>\n</div>\n";
     html
 }
@@ -269,7 +275,12 @@ fn header(guide: &Guide, now: f64) -> Option<Header> {
             .banner
             .as_ref()
             .map(|b| (b.headline.as_str(), b.lines.as_slice())),
-        latest_gameday: guide.latest_game.as_ref().map(|g| g.gameday.as_str()),
+        // The team's own win, as `web/src/gameday.rs` has it.
+        latest_gameday: guide
+            .banner
+            .as_ref()
+            .and_then(|b| b.gameday.as_deref())
+            .or(guide.latest_game.as_ref().map(|g| g.gameday.as_str())),
         nickname,
     };
     gameday::header(&schedule, now)
@@ -821,6 +832,14 @@ pub fn escape(text: &str) -> String {
         .replace('"', "&quot;")
 }
 
+/// Whether two pages are the same but for the copyright year, so a committed
+/// page doesn't go out of step each January.
+#[cfg(test)]
+pub(crate) fn same_page(a: &str, b: &str) -> bool {
+    let in_one_year = |page| design_system_copyright::with_year(page, 2026);
+    in_one_year(a) == in_one_year(b)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -955,6 +974,9 @@ mod tests {
         assert!(html.contains(
             "<footer><div class=\"footer-line\"><details class=\"footer-more\"><summary>Updated "
         ));
+        // Whose it is, at the end, with this year (COPY-101).
+        let copyright = design_system_copyright::html(design_system_copyright::this_year());
+        assert!(html.ends_with(&format!("{copyright}</p></footer>\n</main>\n</div>\n")));
         assert!(html.contains("<option>Week 12 (now)</option>"));
     }
 

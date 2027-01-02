@@ -124,6 +124,29 @@ pub struct Move {
     /// moves neither.
     #[serde(default)]
     pub decided_by: String,
+    /// What each goal still needs after either result (`live_numbers.rs`).
+    #[serde(default)]
+    pub scenarios: Vec<Scenario>,
+}
+
+/// One goal's side in a game. The ledgers are missing where the results
+/// weren't played out.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Scenario {
+    pub goal: String,
+    #[serde(default)]
+    pub if_home_wins: Option<Ledger>,
+    #[serde(default)]
+    pub if_away_wins: Option<Ledger>,
+    #[serde(default)]
+    pub if_tied: Option<Ledger>,
+}
+
+/// What a goal still needs once one result is final: "Clinched", "Magic
+/// number 2", "Needs help" or "Out of reach".
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Ledger {
+    pub value: String,
 }
 
 impl Move {

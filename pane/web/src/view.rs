@@ -123,6 +123,11 @@ pub fn github_tree_url(commit: &str, dir: &str) -> String {
     format!("{REPO_URL}/tree/{commit}/{dir}")
 }
 
+/// A file's history on GitHub, up to the snapshot's commit.
+pub fn github_history_url(commit: &str, file: &str) -> String {
+    format!("{REPO_URL}/commits/{commit}/{file}")
+}
+
 /// A line of a file on GitHub at the snapshot's commit.
 pub fn github_line_url(commit: &str, file: &str, line: u32) -> String {
     format!("{}#L{line}", github_file_url(commit, file))
@@ -719,6 +724,10 @@ mod tests {
         assert_eq!(
             github_line_url("abc", "pane/issues/x.md", 7),
             "https://github.com/jimhillr/monorepo/blob/abc/pane/issues/x.md#L7"
+        );
+        assert_eq!(
+            github_history_url("abc", "pane/docs/requirements/PANE-001.md"),
+            "https://github.com/jimhillr/monorepo/commits/abc/pane/docs/requirements/PANE-001.md"
         );
     }
 

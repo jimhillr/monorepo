@@ -10,7 +10,8 @@
 # repo-health.md), an optional `project`, an optional `pane` route that
 # drills into the detail in pane, and one or more badges (`alt`, `image`, `link`). A check no workflow
 # runs has a `service` instead of badges: pane's Worker asks that service
-# itself (pane/cloudflare/src/lib.rs), and its light is only on pane. A live
+# itself (pane/cloudflare/src/lib.rs), or tries the thing itself
+# (pane/cloudflare/src/github_light.rs), and its light is only on pane. A live
 # product's `service` is its public `/infoz` address, whose `status` is `live` or
 # `degraded` and never says why (pane/cloudflare/src/watched.rs). A
 # check one of our own jobs runs has a `job`: pane's Worker reads the report
@@ -216,7 +217,7 @@ red_after_days = 90
 
 [[domain]]
 name = "Threats"
-summary = "Code scanning, dependency advisories, leaked secrets, live threats and free-tier limits."
+summary = "Code scanning, dependency advisories, leaked secrets, live sites and free-tier limits."
 
 [[domain.row]]
 area = "Threats: advisories"
@@ -258,11 +259,11 @@ red = "a commit holds a secret (the light names its rule, file and commit, never
 job = ["secrets-history"]
 
 [[domain.row]]
-area = "Live threats"
+area = "Resource sweep"
 runs = "Weekly"
-checks = "GitHub security settings, the live threat check, and the resource sweep"
-red = "private vulnerability reporting is off, or the live threat check found a deployment that doesn't match its threat model"
-by_hand = "It reads the live sites and changes nothing. Run Retired resources first when something is due to be deleted, or this stays red."
+checks = "Every live Cloudflare and GitHub resource against what the repo claims ([resources.md](standards/docs/resources.md#the-weekly-sweep))"
+red = "something live that nothing claims, a keep past its review date, or something retired that is still live. The run's summary names it"
+by_hand = "It reads what is live and changes nothing. Run Retired resources first when something is due to be deleted, or this stays red."
 [[domain.row.badge]]
 alt = "Security scans"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-security-scans.yml/badge.svg"
@@ -271,8 +272,8 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/all-security-scan
 [[domain.row]]
 area = "Threats: public surfaces"
 runs = "Weekly, and within a day of a change on `main` to what is exposed"
-checks = "The live Cloudflare account against the code: every host the IaC makes public, the threat model surface and endpoints that claim it, and every Worker, Pages domain and Access application that is live (THR-012, THR-013, [Public surfaces](standards/docs/security.md#public-surfaces)). Runs on our own [job engine](operate/job_engine/README.md)"
-red = "a public host no threat model claims, a Worker that leaves workers.dev or preview URLs to Cloudflare's open defaults, or a live Worker, Pages domain or Access application the IaC doesn't define (the light names the first few), or the check couldn't read something or didn't run"
+checks = "The live Cloudflare account against the code: every host the IaC makes public, the threat model surface and endpoints that claim it, and every Worker, Pages domain and Access application that is live (THR-012, THR-013, [Public surfaces](standards/docs/security.md#public-surfaces)). Then it asks each live site whether it answers as its threat model says: sign-in, security headers and security.txt ([Live check](standards/docs/security.md#live-check)). Runs on our own [job engine](operate/job_engine/README.md)"
+red = "a public host no threat model claims, a Worker that leaves workers.dev or preview URLs to Cloudflare's open defaults, or a live Worker, Pages domain or Access application the IaC doesn't define, or a live site that doesn't answer as its threat model says (the light names the first few), or the check couldn't read something or didn't run"
 pane = "/resources"
 job = ["public-surfaces"]
 
@@ -293,8 +294,8 @@ link = "https://github.com/jimhillr/monorepo/actions/workflows/infra-apply.yml"
 [[domain.row]]
 area = "Infra drift"
 runs = "Weekly"
-checks = "Refresh-only plan of every stack: red when a live setting differs from state. Runs on our [job runner](operate/job_runner/README.md), with read-only credentials"
-red = "a live setting differs from OpenTofu state (the light names it), a stack couldn't be checked, or No report: it hasn't run for 2 weeks, so look at the [job runner](operate/docs/runbooks/infra-drift.md), not at the settings"
+checks = "Refresh-only plan of every stack: red when a live setting differs from state, or GitHub's private vulnerability reporting is off. Runs on our [job runner](operate/job_runner/README.md), with read-only credentials"
+red = "a live setting differs from OpenTofu state or private vulnerability reporting is off (the light names it), a stack couldn't be checked, or No report: it hasn't run for 2 weeks, so look at the [job runner](operate/docs/runbooks/infra-drift.md), not at the settings"
 job = ["infra-drift"]
 
 [[domain.row]]
@@ -346,6 +347,14 @@ red = "Actions caches or artifacts are still over their budgets after the daily 
 alt = "All Prune Actions Storage"
 image = "https://github.com/jimhillr/monorepo/actions/workflows/all-prune-actions-storage.yml/badge.svg"
 link = "https://github.com/jimhillr/monorepo/actions/workflows/all-prune-actions-storage.yml"
+
+[[domain.row]]
+area = "Pane reads GitHub"
+project = "pane"
+runs = "Each time pane loads, at most every 5 minutes"
+checks = "Whether pane's own Worker can read GitHub, which Approve and Acknowledge need ([its GitHub App](standards/docs/runbooks/make-pane-github-app.md))"
+red = "pane can't read GitHub, and the light says why. A key that isn't set, can't be used or was revoked: [renew it](standards/docs/runbooks/make-pane-github-app.md). GitHub not answering usually passes by itself"
+service = "pane-reads-github"
 
 [[domain]]
 name = "Data"

@@ -1,4 +1,4 @@
-//! A made-up AV4 database at any layout from 2 to 13: a few invented
+//! A made-up AV4 database at any layout from 2 to 18: a few invented
 //! customers, orders, payments and products, with the columns that
 //! layout had.
 
@@ -9,7 +9,9 @@ use super::jet_file::{self, DATE, DOUBLE, JetTable, LONG, MEMO, MONEY, TEXT};
 use super::rows::{Cell, cents, text};
 
 /// The layout each later column arrived in. A column not listed was
-/// there from the start.
+/// there from the start. The v5.8.30 source gives these up to layout 13.
+/// After it, each is the layout whose upgrade step fills the column
+/// (docs/legacy/layout-18.md).
 const ADDED: &[(i64, &str)] = &[
     (3, "Options Last Campaign Number Of Year"),
     (4, "Options Print Invoice Show Customer Number"),
@@ -41,6 +43,28 @@ const ADDED: &[(i64, &str)] = &[
     (11, "Customers Business Helper Use Discounted Total"),
     (12, "Orders Discount Applied"),
     (13, "Customers Delivered"),
+    (14, "Options Baseline Price Update Flag"),
+    (14, "Orders Delivered"),
+    (16, "Orders Notes"),
+    (16, "Orders Special Price"),
+    (16, "Products Notes"),
+    (16, "Products Special Price"),
+    (17, "Customers Gender"),
+    (17, "Customers Language"),
+    (18, "Customers Picture URL"),
+    (18, "Orders BO Message Original"),
+    (18, "Options Points Title1"),
+    (18, "Options Points Title2"),
+    (18, "Options Points Title3"),
+    (18, "Options Points Title4"),
+    (18, "Options Points Title5"),
+    (18, "Options Points Title6"),
+    (18, "Options Points Title7"),
+    (18, "Options Points Title8"),
+    (18, "Options Points Title9"),
+    (18, "Options Rep State"),
+    (18, "Options Rep Zip"),
+    (18, "Options Rep Country"),
 ];
 
 /// The made-up card values. They look like nothing real.
@@ -73,7 +97,13 @@ impl MadeUp {
     pub fn at(layout: i64) -> Self {
         let mut tables: Vec<JetTable> = TABLES
             .iter()
-            .filter(|map| layout >= 9 || map.legacy != "HelperPercents")
+            .filter(|map| match map.legacy {
+                "HelperPercents" => layout >= 9,
+                "Inventory" => layout >= 16,
+                "Translations" => layout >= 17,
+                "ExeHistory" => layout >= 18,
+                _ => true,
+            })
             .map(|map| table(map, layout))
             .collect();
         let mut version = JetTable::new("Database_Version", &[("DBVersion Number", LONG)]);

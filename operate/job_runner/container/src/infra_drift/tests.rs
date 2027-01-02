@@ -58,6 +58,7 @@ fn ask(stack: Stack) -> ContainerAsk {
                 .map(|n| (n.to_string(), format!("{n}-value")))
                 .collect(),
             rulesets: (stack == Stack::Github).then(|| ruleset("2026-12-20T01:00:00-08:00")),
+            private_reporting: (stack == Stack::Github).then_some(true),
         }),
         earlier: None,
     }
@@ -194,6 +195,17 @@ fn a_ruleset_edited_after_the_last_apply_is_drift() {
     late.tofu.as_mut().unwrap().rulesets = Some(Vec::new());
     let (dir, said) = check("unlisted", &late, 0, "");
     assert!(said.unwrap_err().starts_with("can't tell"));
+    clean(&dir);
+}
+
+#[test]
+fn private_reporting_turned_off_is_drift() {
+    let mut off = ask(Stack::Github);
+    off.tofu.as_mut().unwrap().private_reporting = Some(false);
+    let (dir, said) = check("reporting", &off, 0, "");
+    let said = said.unwrap();
+    assert_eq!(said.exit_code, DRIFTED);
+    assert_eq!(said.found, ["private vulnerability reporting is off"]);
     clean(&dir);
 }
 

@@ -17,6 +17,9 @@ use cost_model::{Driver, PriceFile, ScalesFile, ServiceTraffic, Traffic, estimat
 pub use cost_model::{Estimate, MetricUse, VendorCost};
 use serde::{Deserialize, Serialize};
 
+/// Where pane's Worker answers with the [`ScalePage`], for agents.
+pub const SCALE_URL: &str = "/api/v1/scale";
+
 /// The suite priced at every level.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ScalePage {

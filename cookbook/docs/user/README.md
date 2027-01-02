@@ -204,8 +204,13 @@ you type is never recorded.
 
 ## Getting help
 
-- **The page is blank or stays empty.** Reload it. The cookbook needs a
-  recent Chrome, Edge, Firefox or Safari with JavaScript turned on.
+- **The buttons don't answer.** Give the page a moment: on a slow connection
+  you can read it before the rest has arrived. If that lasts, reload it. You
+  can read every recipe and plan in any browser; the menu, today's dinner
+  and the book need a recent Chrome, Edge, Firefox or Safari with JavaScript
+  turned on.
+- **"We couldn't load this recipe" (or the shopping list, or the book).**
+  Check your connection, then press **Try again**.
 - **"Invalid Day" or "Invalid Week".** The number in the address is out of
   range. Days go from 1 to 365 and weeks from 1 to 53. Press **Back to
   Home**.
@@ -218,8 +223,8 @@ you type is never recorded.
   it.
 - **"Today" shows the wrong day.** The site uses your device's date and time
   zone, so check those are right.
-- **A sign-in error shows at the top right.** You can ignore it; every
-  recipe and plan works without signing in.
+- **A sign-in error shows at the top right.** Press **Sign in** to try
+  again, or ignore it; every recipe and plan works without signing in.
 
 The cookbook has no feedback button yet. To report a problem or a recipe
 that doesn't work, tell the person who shared the cookbook with you, with

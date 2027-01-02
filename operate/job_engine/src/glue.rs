@@ -6,10 +6,15 @@
 //! handler is reached only over a service binding and starts one of the jobs
 //! in `run::STARTABLE` (pane decision 0006).
 
-use risk_model::LivePages;
+use std::future::{Future, poll_fn};
+use std::pin::pin;
+use std::task::Poll;
+use std::time::Duration;
+
+use risk_model::{LivePages, Probe, Target};
 use worker::{
-    Context, Env, Fetch, Headers, Method, Request, RequestInit, Response, ScheduleContext,
-    ScheduledEvent, console_error, console_log, event,
+    AbortController, Context, Delay, Env, Fetch, Headers, Method, Request, RequestInit,
+    RequestRedirect, Response, ScheduleContext, ScheduledEvent, console_error, console_log, event,
 };
 
 use crate::backup::export::{self, Rows, Source};
@@ -338,17 +343,98 @@ async fn read_surfaces(token: &str, account: &str) -> Reads {
         .await
         .and_then(|b| public_surfaces::parse_access_apps(&b));
     reads.live.access = reads.keep("Access applications", access);
+    let names: Vec<String> = reads.live.pages.iter().map(|p| p.name.clone()).collect();
+    for name in names {
+        let url = format!("{base}/pages/projects/{name}/deployments?env=preview&per_page=1");
+        let preview = cf_get(token, &url)
+            .await
+            .and_then(|b| public_surfaces::parse_newest_preview(&b));
+        if let Some(Some(preview)) = reads.keep(&format!("{name} previews"), preview) {
+            reads.previews.insert(name, preview);
+        }
+    }
     for e in &mut reads.errors {
         *e = crate::hide_account(e, account);
     }
     reads
 }
 
+/// How long an address has to answer, and how many times it is asked.
+const ANSWER_WITHIN: Duration = Duration::from_secs(10);
+const ASKS: u32 = 2;
+
+/// What one address answers to somebody who isn't signed in. No credential
+/// goes with it, and a redirect is an answer, not followed.
+async fn ask(target: &Target) -> worker::Result<Probe> {
+    let headers = Headers::new();
+    headers.set("User-Agent", "jimhillr-threat-live")?;
+    headers.set("x-jimhillr-synthetic", "1")?;
+    let mut init = RequestInit::new();
+    init.with_method(Method::Get)
+        .with_headers(headers)
+        .with_redirect(RequestRedirect::Manual);
+    let request = Request::new_with_init(&target.url, &init)?;
+    let abort = AbortController::default();
+    let signal = abort.signal();
+    let answer = async {
+        let mut response = Fetch::Request(request).send_with_signal(&signal).await?;
+        // Always read: an answer left unread holds one of the few connections.
+        let body = response.bytes().await?;
+        let body = target
+            .security_txt
+            .then(|| String::from_utf8_lossy(&body).into_owned());
+        Ok(public_surfaces::probe(
+            target.url.clone(),
+            response.status_code(),
+            response.headers().entries(),
+            body.as_deref(),
+        ))
+    };
+    let mut answer = pin!(answer);
+    let mut late = pin!(Delay::from(ANSWER_WITHIN));
+    let answered = poll_fn(|cx| {
+        if let Poll::Ready(answered) = answer.as_mut().poll(cx) {
+            return Poll::Ready(Some(answered));
+        }
+        late.as_mut().poll(cx).map(|()| None)
+    })
+    .await;
+    // A late one lets go of its connection too.
+    answered.unwrap_or_else(|| {
+        abort.abort();
+        Err("no answer in time".into())
+    })
+}
+
+/// Asks each address once, and one that doesn't answer once more. Status 0
+/// says it never did.
+async fn ask_all(targets: &[Target]) -> Vec<Probe> {
+    let mut probes = Vec::new();
+    for target in targets {
+        let mut answered = None;
+        for _ in 0..ASKS {
+            match ask(target).await {
+                Ok(probe) => {
+                    answered = Some(probe);
+                    break;
+                }
+                Err(e) => console_log!("public-surfaces: {}: {e}", target.url),
+            }
+        }
+        probes.push(answered.unwrap_or_else(|| {
+            public_surfaces::probe(target.url.clone(), 0, std::iter::empty(), None)
+        }));
+    }
+    probes
+}
+
 async fn run_public_surfaces(env: &Env) {
     let taken_at = iso_utc_from_ms(now_ms());
     let report = match job_cloudflare(env, "public-surfaces").await {
         Ok((token, account)) => {
-            PublicSurfacesReport::new(taken_at, read_surfaces(&token, &account).await)
+            let mut reads = read_surfaces(&token, &account).await;
+            reads.probes = ask_all(&reads.live_check().targets()).await;
+            PublicSurfacesReport::new(taken_at, reads)
         }
         Err(e) => PublicSurfacesReport::failed(taken_at, e),
     };

@@ -14,7 +14,7 @@ pub fn MyStudents() -> Element {
     let state = use_context::<SessionState>();
     let token = (state.phase)().guardian_token().map(str::to_owned);
     rsx! {
-        PageHead { head: page_head::MY_STUDENTS }
+        PageHead { head: page_head::MY_STUDENTS.head }
         div {
             class: "eel-page",
             h1 { id: "my-students-title", class: "eel-title", "My students" }

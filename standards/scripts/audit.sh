@@ -11,6 +11,8 @@
 #   BIG-001 to BIG-004  Big files go in Git LFS (`chores big-files`,
 #            standards/docs/big-files.md); BIG-003 (the change's total)
 #            needs the PR base: RESOURCES_BASE, AFFECTED_BASE or BASE_REF.
+#   PID-101, PID-102  No database keeps an email or a phone number outside an
+#            open request (`chores email-columns`, standards/docs/account-ids.md).
 #   NAM-001  Project directory names are snake_case.
 #   NAM-002, NAM-004, DOC-*, LIN-*  Package names, README.md and
 #            CONTRIBUTING.md, Cargo lints (project-check.sh); DOC-* and
@@ -146,6 +148,8 @@ if command -v cargo >/dev/null 2>&1; then
   # pre-push hook sets RESOURCES_BASE, GitHub PR CI AFFECTED_BASE and GitLab
   # CI BASE_REF; with none (pre-commit, main) BIG-003 is skipped.
   "${chores[@]}" big-files --base "${RESOURCES_BASE:-${AFFECTED_BASE:-${BASE_REF:-}}}" || errors=$((errors + 1))
+  # PID-101, PID-102: account IDs, never emails, in databases.
+  "${chores[@]}" email-columns || errors=$((errors + 1))
   # PQC-101 to PQC-106: post-quantum Rust dependencies (risk/docs/rust-post-quantum.md).
   # Warnings only until risk/docs/issues/rustls-off-ring.md is done.
   "${chores[@]}" pqc-deps || true

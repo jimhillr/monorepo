@@ -111,8 +111,8 @@ In the desktop and phone apps the same box is at the foot of each page.
 - **The page scrolls when I try to drag the tree.** Start the drag inside
   the tree's frame, not beside it.
 - **Sign in turns red, or doesn't bring me back.** Sign-in didn't work;
-  point at the circle to see why. Try again from
-  the home page. If it keeps happening, report it.
+  point at the circle to see why, and press it to try again. If it keeps
+  happening, report it.
 - **The desktop app says sign-in timed out.** It waits five minutes for
   you to finish in the browser. Press **Sign in** again.
 - **The phone app says sign-in was interrupted.** Your phone closed the

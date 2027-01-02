@@ -142,7 +142,7 @@ reader who signed in on a site that offers nothing signed in, and findings
   threat):
   [threat-model-refresh-for-replay-and-accounts](../../issues/threat-model-refresh-for-replay-and-accounts.md).
 - No `Permissions-Policy` or COOP header:
-  [permissions-policy-and-coop-headers](../../issues/permissions-policy-and-coop-headers.md).
+  `permissions-policy-and-coop-headers` (done).
 - The management Worker answering on workers.dev too:
   retired with the app when it folds into Cookbook ([one-app-with-authz](../../issues/one-app-with-authz.md)).
 - A free second factor for managers:

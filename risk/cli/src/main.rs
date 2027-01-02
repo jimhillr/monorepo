@@ -1,7 +1,6 @@
 //! The `risk` command. See `risk/README.md`.
 
 mod check;
-mod live;
 mod model_text;
 mod summary;
 mod surfaces;
@@ -62,28 +61,6 @@ enum Command {
         /// Write the labels to this file, one per line.
         #[arg(long)]
         labels: Option<PathBuf>,
-    },
-    /// The weekly live check (standards/scripts/threat-live.sh runs it).
-    /// With only --account, prints the URLs to request, one per line. With
-    /// --probes too, compares the account and the responses with every
-    /// threat model, prints a Markdown report and exits 1 on any finding.
-    Live {
-        /// Repo root, as for `check`.
-        #[arg(long)]
-        root: Option<PathBuf>,
-        /// JSON: {"pages": [{"name", "domains", "preview_url"}], "workers": [names] or null}.
-        #[arg(long)]
-        account: PathBuf,
-        /// JSON: [{"url", "status" (0 when the request failed), "location", "headers": {lowercase name: value}}].
-        #[arg(long)]
-        probes: Option<PathBuf>,
-        /// Write an issue file for each unclaimed Pages project or Worker
-        /// under this directory (as issues/<name>.md).
-        #[arg(long)]
-        issues_dir: Option<PathBuf>,
-        /// The date for new issue files, YYYY-MM-DD. Defaults to today (UTC).
-        #[arg(long)]
-        today: Option<Date>,
     },
     /// The public surfaces inventory: every host the IaC makes public (each
     /// wrangler.toml, the infra stacks), the threat model surface and
@@ -149,29 +126,6 @@ fn run(cli: Cli) -> Result<ExitCode> {
                     .with_context(|| format!("writing {}", path.display()))?;
             }
             Ok(ExitCode::SUCCESS)
-        }
-        Command::Live {
-            root,
-            account,
-            probes,
-            issues_dir,
-            today,
-        } => {
-            let root = find_root(root)?;
-            let today = today.unwrap_or_else(utc_today).to_string();
-            let outcome = live::live(
-                &root,
-                &account,
-                probes.as_deref(),
-                issues_dir.as_deref(),
-                &today,
-            )?;
-            print!("{}", outcome.output);
-            Ok(if outcome.findings > 0 {
-                ExitCode::FAILURE
-            } else {
-                ExitCode::SUCCESS
-            })
         }
         Command::Surfaces { root, json, strict } => {
             let root = find_root(root)?;

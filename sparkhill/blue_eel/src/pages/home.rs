@@ -65,7 +65,7 @@ pub fn Home() -> Element {
     };
     let mut starts = use_context::<StartsAtOnce>().0;
     rsx! {
-        PageHead { head: page_head::HOME }
+        PageHead { head: page_head::HOME.head }
         div { class: "page landing",
             div { class: "landing-try",
                 if ended() {

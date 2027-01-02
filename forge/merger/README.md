@@ -203,6 +203,14 @@ approved change the stop holds up, with the reason and where to look, so
 the approver hears about it in minutes (2026-12-05: a GitHub auto-merge of
 #1130 stopped the gate for over 40 minutes before anyone noticed).
 
+**When one change can't land**, they comment once on it for each commit,
+with the reason ([`src/blocked.rs`](src/blocked.rs)). A conflict with main
+names the file and asks the author to merge main in and get a fresh
+approval; it never counts toward the 30-minute page, because nothing is
+broken. A forge that declined main is said once too, and the approval
+stands while the gate retries. A landing that couldn't finish says nothing:
+it is retried within minutes.
+
 ```json
 {"lease_id": 1, "kind": "Land", "runner": "github",
  "head_sha": "<40 hex>", "main_sha": "<40 hex>",
@@ -470,7 +478,8 @@ through the REST API as the gate App
    the old fork point, and refused PR 1299 for a change it already had), and merges the base, head and main trees path by path
    ([`src/trees.rs`](src/trees.rs)), reading only the trees along changed
    paths (one round per directory level, at most 8; on GitHub one
-   `GET /git/trees/<sha>` a tree). A regular file both
+   `GET /git/trees/<sha>` a tree). A folder both sides added is merged like
+   any other, from an empty one. A regular file both
    sides changed is merged by lines like `git merge-file`
    ([`src/lines.rs`](src/lines.rs), histogram diffs): its three versions are
    fetched, and the merged file goes in the push with the new trees. If both

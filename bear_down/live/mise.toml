@@ -21,7 +21,13 @@
 # affected-by: ../cli/src/clinch
 # affected-by: ../clinch
 # affected-by: ../cli/src/compute/standings.rs
-# Both carry the week bar (BEAR-025):
+# And the stats and matchups pages:
+# affected-by: ../cli/src/stats.rs
+# affected-by: ../cli/src/stats_page.rs
+# affected-by: ../cli/src/matchups.rs
+# affected-by: ../cli/src/matchups
+# affected-by: ../cli/src/compute/pages.rs
+# All but the matchups carry the week bar (BEAR-025):
 # affected-by: ../cli/src/static_weeks.rs
 
 [tools]

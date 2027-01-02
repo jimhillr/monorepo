@@ -104,6 +104,14 @@ impl Page {
         ))
     }
 
+    /// Whether it shows `words` now.
+    #[allow(dead_code, reason = "only the iPad's test asks")]
+    pub fn shows(&mut self, words: &str) -> Worked<bool> {
+        self.run(&format!(
+            "return (document.body?.innerText ?? '').includes({words:?});"
+        ))
+    }
+
     /// Where the page is, from touches it never acts on.
     fn place(&mut self, hands: &impl Hands) -> Worked<Place> {
         if let Some(place) = self.place {
@@ -177,7 +185,9 @@ impl Page {
              if (!named) return null; \
              named.scrollIntoView({{ block: 'center' }}); \
              if (window.watched !== named) {{ window.watched = named; window.felt = false; \
-               named.addEventListener('click', () => {{ window.felt = true; window.watched = null; }}, {{ capture: true, once: true }}); }} \
+               const feel = (e) => {{ if (!named.contains(e.target)) return; \
+                 window.felt = true; window.watched = null; window.removeEventListener('click', feel, true); }}; \
+               window.addEventListener('click', feel, true); }} \
              const box = named.getBoundingClientRect(); \
              return {{ x: box.x + box.width / 2, y: box.y + box.height / 2 }};"
         );

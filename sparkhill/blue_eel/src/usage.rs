@@ -242,17 +242,17 @@ mod tests {
     #[test]
     fn the_worker_takes_every_page_and_what_is_sent() {
         let crash = include_str!("../../blue_eel_manage_worker/src/usage/crash.rs");
-        let segments = include_str!("main.rs")
-            .lines()
-            .filter_map(|line| line.trim().strip_prefix("#[route(\"/"))
-            .filter_map(|rest| rest.split(['"', '/', '#']).next())
-            .filter(|first| !first.is_empty() && !first.starts_with(':'));
-        let mut pages = 0;
-        for page in segments {
-            assert!(crash.contains(&format!("\"{page}\"")), "no page {page}");
-            pages += 1;
+        // The Worker compiles in the same list of pages.
+        assert!(crash.contains("blue_eel/src/site_pages.rs"));
+        for page in crate::site_pages::ALL {
+            let name = match page.name {
+                "index" => "home",
+                "404" => "other",
+                name => name,
+            };
+            let route: Route = page.path.parse().expect("a route");
+            assert_eq!(page_name(&route), name);
         }
-        assert!(pages > 30, "found only {pages} routes in main.rs");
         for field in ["page", "place", "version"] {
             assert!(crash.contains(&format!("pub {field}: String")));
         }

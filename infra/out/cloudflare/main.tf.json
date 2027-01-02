@@ -705,6 +705,17 @@
         "service": "jhr-sv-p1-tf0wmm6e",
         "zone_id": "45326438cef725f2b5eb0e816b5504a8"
       },
+      "jimhillr_com_deploy": {
+        "account_id": "${var.cloudflare_account_id}",
+        "hostname": "deploy.jimhillr.com",
+        "lifecycle": {
+          "create_before_destroy": false,
+          "prevent_destroy": true,
+          "replace_triggered_by": []
+        },
+        "service": "jhr-sv-p1-j3a4ysq6",
+        "zone_id": "45326438cef725f2b5eb0e816b5504a8"
+      },
       "jimhillr_com_forge_lfs": {
         "account_id": "${var.cloudflare_account_id}",
         "depends_on": [

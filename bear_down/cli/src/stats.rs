@@ -33,6 +33,7 @@ use bear_down_core::stats::{
 use bear_down_core::{Date, Schedule, Season, names};
 use serde::Serialize;
 
+use crate::chrome::Content;
 use crate::static_weeks::Weeks;
 use crate::{download, stats_page, stats_weeks};
 
@@ -61,6 +62,19 @@ pub struct Args {
     games: String,
     team_stats: Option<String>,
     player_stats: Option<String>,
+}
+
+impl Args {
+    /// Where to read the stats; each file is the season's release when
+    /// `None`.
+    pub fn reading(games: &str, team_stats: Option<&str>, player_stats: Option<&str>) -> Args {
+        Args {
+            site: ".".to_string(),
+            games: games.to_string(),
+            team_stats: team_stats.map(str::to_string),
+            player_stats: player_stats.map(str::to_string),
+        }
+    }
 }
 
 pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
@@ -146,40 +160,87 @@ pub struct LastGame {
     pub opponent_line: Option<Line>,
 }
 
+/// What nflverse's files say now.
+struct Files {
+    stats: Stats,
+    /// Every team's games, empty when they couldn't be read.
+    games: Vec<TeamGame>,
+    /// `None` when the schedule couldn't be read.
+    schedule: Option<Schedule>,
+}
+
+impl Files {
+    /// Reads them as of `built_at`. A file that can't be read only leaves
+    /// its part out.
+    fn read(args: &Args, built_at: &str) -> Files {
+        let schedule = crate::read_games(&args.games)
+            .and_then(|text| crate::schedule::parse(&text))
+            .map_err(|error| eprintln!("bear_down: stats without the schedule: {error:#}"))
+            .ok();
+        let season = schedule
+            .as_ref()
+            .and_then(|schedule| schedule.latest_season().map(|season| season.year))
+            .unwrap_or_else(|| season_of(built_at));
+        let url = |template: &str| template.replace("{season}", &season.to_string());
+        let team_source = args.team_stats.clone().unwrap_or_else(|| url(TEAM_URL));
+        let player_source = args.player_stats.clone().unwrap_or_else(|| url(PLAYER_URL));
+        let built = fetch(&team_source).and_then(|(team, updated)| {
+            let player = fetch(&player_source)?.0;
+            let schedule = schedule.as_ref();
+            let stats = build(season, built_at, updated, &team, &player, schedule)?;
+            Ok((stats, parse_team_games(&team)?))
+        });
+        let (stats, games) = built.unwrap_or_else(|error| {
+            let stats = unavailable(season, built_at, &format!("{error:#}"));
+            (stats, Vec::new())
+        });
+        Files {
+            stats,
+            games,
+            schedule,
+        }
+    }
+}
+
 /// Writes `stats.json` and every page. It fails only when it can't write.
 pub fn run(args: &Args) -> anyhow::Result<()> {
-    let built_at = crate::rfc3339(SystemTime::now());
-    let schedule = crate::read_games(&args.games)
-        .and_then(|text| crate::schedule::parse(&text))
-        .map_err(|error| eprintln!("bear_down: stats without the schedule: {error:#}"))
-        .ok();
-    let season = schedule
-        .as_ref()
-        .and_then(|schedule| schedule.latest_season().map(|season| season.year))
-        .unwrap_or_else(|| season_of(&built_at));
-    let url = |template: &str| template.replace("{season}", &season.to_string());
-    let team_source = args.team_stats.clone().unwrap_or_else(|| url(TEAM_URL));
-    let player_source = args.player_stats.clone().unwrap_or_else(|| url(PLAYER_URL));
-    let (stats, games) = match fetch(&team_source).and_then(|(team, updated)| {
-        let player = fetch(&player_source)?.0;
-        let schedule = schedule.as_ref();
-        let stats = build(season, &built_at, updated, &team, &player, schedule)?;
-        Ok((stats, parse_team_games(&team)?))
-    }) {
-        Ok(built) => built,
-        Err(error) => {
-            eprintln!("bear_down: stats not built, writing the fallback pages: {error:#}");
-            let stats = unavailable(season, &built_at, &format!("{error:#}"));
-            (stats, Vec::new())
-        }
-    };
+    let files = Files::read(args, &crate::rfc3339(SystemTime::now()));
+    if let Some(why) = &files.stats.unavailable {
+        eprintln!("bear_down: stats not built, writing the fallback pages: {why}");
+    }
     let site = Path::new(&args.site);
-    let season = schedule.as_ref().and_then(Schedule::latest_season);
+    let season = files.schedule.as_ref().and_then(Schedule::latest_season);
     let weeks = season.as_ref().map(Weeks::of);
-    write(site, &stats, weeks.as_ref())?;
+    write(site, &files.stats, weeks.as_ref())?;
     match (season, weeks) {
-        (Some(season), Some(weeks)) => stats_weeks::write(site, &stats, &games, &season, &weeks),
+        (Some(season), Some(weeks)) => {
+            stats_weeks::write(site, &files.stats, &files.games, &season, &weeks)
+        }
         _ => Ok(()),
+    }
+}
+
+/// What the odds Container answers for these pages (`compute/pages.rs`), by
+/// team; `None` is the league's. Empty before the season's first stats.
+///
+/// # Errors
+///
+/// When a file can't be read: the live Worker then keeps the pages it has.
+pub fn latest(args: &Args, built_at: &str) -> anyhow::Result<Vec<(Option<&'static str>, Content)>> {
+    let files = Files::read(args, built_at);
+    let schedule = files.schedule.context("couldn't read the schedule")?;
+    let season = schedule.latest_season().context("games.csv has no games")?;
+    let today = built_at
+        .get(..10)
+        .and_then(|text| text.parse::<Date>().ok());
+    let begun = season
+        .games()
+        .iter()
+        .any(|game| game.is_played() && today.is_some_and(|today| game.gameday < today));
+    match files.stats.unavailable {
+        Some(_) if !begun => Ok(Vec::new()),
+        Some(why) => bail!(why),
+        None => Ok(stats_page::contents(&files.stats, &Weeks::of(&season))),
     }
 }
 

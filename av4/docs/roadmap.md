@@ -23,9 +23,9 @@ issue files in [`../issues/`](../issues/).
 
 ### Next
 
-- Import a customer's old database: layouts 2 to 13 are
-  [done](legacy/import.md); the layout 5.12.8 writes is
-  [next](../issues/import-layouts-14-to-18.md).
+- Import a customer's old database: layouts 2 to 18 are
+  [done](legacy/import.md), and the
+  [screen that offers it](../issues/import-screen.md) is next.
 - The [side-by-side suite](decisions/0003-side-by-side-test-suite.md)
   against release 5.12.8: its plan, runner and comparer are built
   (`av4_parity`); the Windows part is written and

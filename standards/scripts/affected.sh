@@ -23,7 +23,8 @@
 # docs change, with the exception of any .md files that are used in
 # buildable artifacts"). A docs file is one under a project's docs/ or
 # issues/, or a Markdown file at the project's top (README.md), except
-# docs/requirements.md, which the project's evals check. A change to
+# docs/requirements.md and docs/requirements/, which the project's evals
+# check. A change to
 # one affects no project by itself, only the projects whose code reads it,
 # found two ways:
 #   - derived: code that compiles it in (`include_str!`, `include_bytes!`,
@@ -142,7 +143,7 @@ owner() {
 # Whether $1, a path relative to its project, is a docs file.
 is_docs() {
   case "$1" in
-    docs/requirements.md) return 1 ;;  # what the project's evals check
+    docs/requirements.md|docs/requirements/*) return 1 ;;  # what the project's evals check
     docs/*|issues/*) return 0 ;;
     */*) return 1 ;;
     *.md) return 0 ;;

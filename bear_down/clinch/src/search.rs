@@ -34,12 +34,14 @@ use crate::certificate::{Leaf, Node};
 use crate::claim::{Claim, Given, Says};
 use crate::field::{Allowed, Field, Goal, points};
 use crate::margin::{Margin, Open, Strength};
-use crate::rules::{OUTCOMES, may_end_on, missed, played, range, reaches_unless, unsettled};
+use crate::rules::{
+    OUTCOMES, kept_under, may_end_on, missed, played, range, reaches_unless, unsettled,
+};
 
 /// How many positions one question may look at before giving up, which
 /// counts as "not certain". Real questions from week 15 on use a few
 /// hundred.
-const MOST_NODES: u32 = 20_000;
+pub const MOST_NODES: u32 = 20_000;
 
 /// How many games one question may fix only for a strength margin. Past it
 /// the tie counts as unsettled, as if nothing were known about it.
@@ -71,6 +73,13 @@ pub struct Proof {
 /// [`crate::check::claim`] has verified it.
 pub fn prove(field: &Field, claim: &Claim) -> Result<Proof, Finish> {
     hunt(field, claim).run()
+}
+
+/// [`prove`], giving up after `most` positions.
+pub fn prove_within(field: &Field, claim: &Claim, most: u32) -> Result<Proof, Finish> {
+    let mut hunt = hunt(field, claim);
+    hunt.most = most;
+    hunt.run()
 }
 
 /// [`prove`] with every tie that reaches strength of victory or schedule
@@ -175,6 +184,11 @@ struct Hunt<'a> {
     margin_splits: u32,
     /// A tie that can't be settled counts as won.
     lenient: bool,
+    /// The positions it may look at.
+    most: u32,
+    /// The tiebreakers gave a finish further up that may break a cap, so
+    /// from here the caps are played out and nothing else is asked.
+    caps_only: bool,
 }
 
 /// What the standings say once only the tiebreakers are left.
@@ -185,6 +199,9 @@ enum Verdict {
     Found(Finish),
     /// A strength margin can still go either way, and this game moves it.
     Split(usize),
+    /// No finish was built that keeps every capped team that has to stay
+    /// below this one there.
+    Unkept,
 }
 
 impl<'a> Hunt<'a> {
@@ -210,6 +227,8 @@ impl<'a> Hunt<'a> {
             doubt: None,
             margin_splits: MOST_MARGIN_SPLITS,
             lenient: false,
+            most: MOST_NODES,
+            caps_only: false,
         };
         for (index, (game, allowed)) in field.left.iter().zip(&mut hunt.allowed).enumerate() {
             if game.has(team) {
@@ -264,6 +283,14 @@ impl<'a> Hunt<'a> {
         })
     }
 
+    /// `team` and its first game without a result.
+    fn first_game(&self, team: Option<Team>) -> Option<(Team, usize)> {
+        let team = team?;
+        let game =
+            |&index: &usize| self.results[index].is_none() && self.field.left[index].has(team);
+        Some((team, (0..self.results.len()).find(game)?))
+    }
+
     /// The team's final half wins.
     fn mark(&self) -> u32 {
         self.low[self.team.index()]
@@ -298,7 +325,7 @@ impl<'a> Hunt<'a> {
             level: pool()
                 .filter(|&t| self.low[t.index()] <= mark && self.top(t) >= mark)
                 .collect(),
-            unsure: self.nodes > MOST_NODES,
+            unsure: self.nodes > self.most,
             fixed: self.results.clone(),
             positions: self.nodes,
         }
@@ -308,7 +335,7 @@ impl<'a> Hunt<'a> {
     /// `Err` with one that may be.
     fn step(&mut self) -> Result<Node, Finish> {
         self.nodes += 1;
-        if self.nodes > MOST_NODES {
+        if self.nodes > self.most {
             // Not certain, which is the answer both questions are safe with.
             return Err(self.finish());
         }
@@ -342,33 +369,39 @@ impl<'a> Hunt<'a> {
             _ => {}
         }
         let open = |team: Team| self.high[team.index()] > self.low[team.index()];
-        let next = self
+        let near = self
             .pool
             .iter()
             .copied()
             .filter(|&t| open(t) && self.low[t.index()] <= mark && self.top(t) >= mark)
-            .max_by_key(|&t| self.top(t))
-            .or(capped);
-        let (team, index) = if let Some(team) = next {
-            let Some(index) = (0..self.results.len())
-                .find(|&i| self.results[i].is_none() && self.field.left[i].has(team))
-            else {
-                // An open team always has a game without a result, so this
-                // isn't reached. With nothing to split on nothing is proven.
-                let mut finish = self.finish();
-                finish.unsure = true;
-                return Err(finish);
-            };
-            (team, index)
-        } else {
-            match self.judge() {
-                Verdict::Holds(leaf) => return Ok(Node::Leaf(leaf)),
-                Verdict::Found(finish) => return Err(finish),
-                Verdict::Split(index) => {
-                    self.margin_splits -= 1;
-                    (self.field.left[index].home, index)
-                }
+            .max_by_key(|&t| self.top(t));
+        let caps_only = self.caps_only;
+        // With no team left that can finish level, the tiebreakers decide. A
+        // team its cap keeps below this one is apart like any other, so a
+        // proof ends here. A finish doesn't: the one the tiebreakers gave
+        // may break a cap, and the caps are played out first.
+        let judged = (near.is_none() && !(capped.is_some() && caps_only)).then(|| self.judge());
+        let next = match (judged, capped) {
+            (None, capped) => self.first_game(near.or(capped)),
+            (Some(Verdict::Holds(leaf)), _) => return Ok(Node::Leaf(leaf)),
+            (Some(Verdict::Found(finish)), None) => return Err(finish),
+            (Some(Verdict::Split(index)), None) => {
+                self.margin_splits -= 1;
+                Some((self.field.left[index].home, index))
             }
+            (Some(Verdict::Unkept), capped) => self.first_game(capped),
+            (Some(Verdict::Found(_) | Verdict::Split(_)), capped) => {
+                self.caps_only = true;
+                self.first_game(capped)
+            }
+        };
+        let Some((team, index)) = next else {
+            // An open team always has a game without a result, so this
+            // isn't reached. With nothing to split on nothing is proven.
+            let mut finish = self.finish();
+            finish.unsure = true;
+            self.caps_only = caps_only;
+            return Err(finish);
         };
         let game = &self.field.left[index];
         let win = game.win(team);
@@ -407,8 +440,15 @@ impl<'a> Hunt<'a> {
                 Outcome::AwayWin => 1,
                 Outcome::Tie => 2,
             };
-            branches[place] = Some(Box::new(found?));
+            match found {
+                Ok(node) => branches[place] = Some(Box::new(node)),
+                Err(finish) => {
+                    self.caps_only = caps_only;
+                    return Err(finish);
+                }
+            }
         }
+        self.caps_only = caps_only;
         Ok(Node::Split {
             game: index,
             branches,
@@ -425,15 +465,15 @@ impl<'a> Hunt<'a> {
             .zip(&self.allowed)
             .map(|(result, &allowed)| result.map_or(allowed, Allowed::only))
             .collect();
-        let first: Vec<Outcome> = allowed
-            .iter()
-            .map(|allowed| {
-                OUTCOMES
-                    .into_iter()
-                    .find(|&outcome| allowed.allows(outcome))
-                    .unwrap_or(Outcome::Tie)
-            })
-            .collect();
+        let mark = self.mark();
+        let under = |team: Team| {
+            self.low[team.index()] <= mark
+                && self.high[team.index()] >= mark
+                && self.top(team) < mark
+        };
+        let Some(first) = kept_under(self.field, &allowed, under, mark) else {
+            return Verdict::Unkept;
+        };
         let standings = played(self.field, |index| first[index]);
         let open = Open {
             field: self.field,

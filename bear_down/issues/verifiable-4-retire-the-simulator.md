@@ -4,7 +4,7 @@ priority: backlog
 tags: [agent-generated]
 epic: Only what can be checked
 order: 40
-blocked_by: [bear_down/issues/verifiable-2-season-odds-leave.md, bear_down/issues/verifiable-3-how-it-works-is-the-proof.md, bear_down/issues/rules-first-live-games.md]
+blocked_by: [bear_down/issues/verifiable-2-season-odds-leave.md, bear_down/issues/verifiable-3-how-it-works-is-the-proof.md]
 added: 2026-12-27
 ---
 

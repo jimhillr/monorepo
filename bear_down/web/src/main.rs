@@ -20,7 +20,7 @@ use bear_down_core::words::costs_playoffs::TradeOff;
 mod early;
 mod kept;
 mod live;
-mod live_odds;
+mod live_numbers;
 mod live_poll;
 mod live_socket;
 mod odds;
@@ -1061,25 +1061,18 @@ fn Guide(
     let no_score = (playing && live_status.is_none())
         .then(|| no_score(&rooting.games, feed.as_ref(), now))
         .flatten();
-    // The team's odds moved by the games on now: an estimate beside the
-    // published odds, never in their place (the plan's estimate loop).
-    let estimate = feed
+    // What each game on now does to the magic numbers, as its score stands.
+    let numbers = rooting
+        .clinch
         .as_ref()
-        .filter(|_| !rooting.eliminated())
-        .and_then(|f| live_odds::estimate(&rooting, f, now));
-    // The games on now, each with its chance from the live score: each
-    // moves up or down by what it can still change (live-games-by-stakes).
-    let chances = feed
-        .as_ref()
-        .filter(|_| !rooting.eliminated())
-        .map(|f| live_odds::chances(&rooting, f, now))
+        .zip(feed.as_ref())
+        .map(|(clinch, f)| live_numbers::as_it_stands(clinch, f, &rooting.team, now))
         .unwrap_or_default();
     let over = |game: &Game| fold_of(game, arm, !archived, now) == Fold::Played;
     let proven_first = games.iter().any(|&game| {
         let answer = rooting.answer(game).filter(|_| !over(game));
         matches!(answer, Some(Answer::Side(_)))
     });
-    let by_stake = live_odds::by_stake(&mut games, &chances);
     // What the rules make certain goes before any estimate.
     rooting.rules_first(&mut games);
     let counting = games.iter().any(|g| {
@@ -1158,34 +1151,31 @@ fn Guide(
     let played_open = picks.is_empty();
     let row = |(rank, game, score): (usize, &Game, Option<live::Score>)| {
         let watch_on = live_watch.and_then(|watch| watch::guide_line(watch, &game.id, inside));
-        // A game on now: what it can still change, and the odds with it
-        // flipped (live-games-by-stakes).
-        let stake = chances
-            .iter()
-            .find(|c| c.id == game.id)
-            .map(|c| live_odds::stake(&game.champion, c.now))
-            .filter(|s| *s > 0.0);
-        let what_if = stake
-            .and(feed.as_ref())
-            .and_then(|f| live_odds::what_if(&rooting, f, now, &game.id));
-        // Where the team would be seeded with it flipped: the regular season
-        // only, like the playoff picture.
-        let what_if_picture = what_if
+        // A game on now, gone the other way: where the team would be seeded
+        // and what it does to the magic numbers. The regular season only,
+        // like the playoff picture, and nothing when it changes neither.
+        let what_ifs: Vec<(String, Vec<String>)> = feed
             .as_ref()
             .filter(|_| rooting.round.is_none())
-            .zip(feed.as_ref())
-            .zip(results.read().as_ref())
-            .and_then(|((flip, f), r)| {
-                picture::what_if_line(
-                    f,
-                    r,
-                    &rooting.team,
-                    rooting.season,
-                    now,
-                    &game.id,
-                    &flip.winner,
-                )
-            });
+            .map(|f| {
+                let clinch = rooting.clinch.as_ref();
+                let flips = live_numbers::what_ifs(clinch, f, &rooting.team, now, &game.id);
+                let seeded = |winner: &str| {
+                    let results = results.read();
+                    let results = results.as_ref()?;
+                    let (team, season) = (&rooting.team, rooting.season);
+                    picture::what_if_line(f, results, team, season, now, &game.id, winner)
+                };
+                flips
+                    .into_iter()
+                    .map(|flip| {
+                        let lines = seeded(&flip.winner).into_iter().chain(flip.numbers);
+                        (flip.winner, lines.collect::<Vec<_>>())
+                    })
+                    .filter(|(_, lines)| !lines.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default();
         rsx! {
             GameRow {
                 key: "{game.id}",
@@ -1198,9 +1188,7 @@ fn Guide(
                 live: !archived,
                 now,
                 score,
-                stake,
-                what_if,
-                what_if_picture,
+                what_ifs,
                 watch_on,
                 answer: rooting.answer(game),
                 certain: rooting.by_rules(&game.id).cloned(),
@@ -1263,25 +1251,11 @@ fn Guide(
                                 Stat { label: "Reach the divisional round", value: percent(odds.divisional_round) }
                             }
                         }
-                        if let Some(estimate) = &estimate {
-                            div { class: "live-odds", role: "status",
-                                p { class: "ds-eyebrow live-odds-head", "Live estimate" }
-                                dl { class: "odds live-odds-stats",
-                                    Stat { label: "Win the Super Bowl", value: percent(estimate.champion) }
-                                    if !rooting.playoffs_clinched() {
-                                        Stat { label: "Make the playoffs", value: percent(estimate.playoffs) }
-                                    }
-                                }
-                                p { class: "live-odds-note",
-                                    "{estimate.note} The next full simulation replaces it, and it never changes a pick."
-                                }
-                            }
-                        }
                     }
                 }
                 // The playoff picture if the scores hold, while games are on.
                 if playing && rooting.round.is_none() {
-                    picture::LivePicture { team: rooting.team.clone(), season: rooting.season, live_feed, clock, results }
+                    picture::LivePicture { team: rooting.team.clone(), season: rooting.season, live_feed, clock, results, numbers }
                 }
 
                 // The schedule, watch plan, standings, injuries and stats
@@ -1296,9 +1270,6 @@ fn Guide(
                             {proven_picks::order(&nick)}
                         } else {
                             {pick_words::order(&nick, counting)}
-                        }
-                        if by_stake && !proven_first {
-                            " A game on now moves up or down by how much it can still change."
                         }
                     }
                 }
@@ -1453,17 +1424,10 @@ fn GameRow(
     /// The live score, quarter and clock, when the live Worker has a fresh
     /// one (BEAR-015).
     score: Option<live::Score>,
-    /// For a game on now: how far the team's Super Bowl odds are expected
-    /// to move before the final whistle (`live_odds::stake`).
+    /// For a game on now: each team that isn't ahead, and what its win would
+    /// settle, behind a "What if" tap.
     #[props(default)]
-    stake: Option<f64>,
-    /// For a game on now: the team's odds with it flipped, behind the
-    /// "What if" tap.
-    #[props(default)]
-    what_if: Option<live_odds::WhatIf>,
-    /// For a game on now: where the team would be seeded with it flipped.
-    #[props(default)]
-    what_if_picture: Option<String>,
+    what_ifs: Vec<(String, Vec<String>)>,
     /// For the team's own game: its channel and the service that shows it,
     /// for the fan's market (BEAR-013).
     watch_on: Option<String>,
@@ -1668,9 +1632,6 @@ fn GameRow(
                         }
                     }
                     span { class: "ds-num meta", "{when}" }
-                    if let Some(stake) = stake {
-                        span { class: "ds-num meta at-stake", "{percent(stake)} Super Bowl odds still at stake" }
-                    }
                     if let Some(line) = watch_on {
                         span { class: "watch-on",
                             "Watch: {line} · "
@@ -1704,19 +1665,14 @@ fn GameRow(
             if trade_off.is_some() {
                 p { class: "trade-off", {pick_words::trade_off(&team)} }
             }
-            // The team's odds with this game going the other way, behind one
-            // tap (live-games-by-stakes). An estimate, like the live odds.
-            if let Some(flip) = what_if {
-                details { class: "what-if",
-                    summary { "What if the {teams::nickname(&flip.winner)} win?" }
-                    dl { class: "odds what-if-stats",
-                        Stat { label: "Win the Super Bowl", value: percent(flip.estimate.champion) }
-                        Stat { label: "Make the playoffs", value: percent(flip.estimate.playoffs) }
+            // What this game going the other way would settle, by the rules
+            // alone, behind one tap.
+            for (winner , lines) in what_ifs {
+                details { key: "{winner}", class: "what-if",
+                    summary { "What if the {teams::nickname(&winner)} win?" }
+                    for line in lines {
+                        p { class: "what-if-line", "{line}" }
                     }
-                    if let Some(line) = what_if_picture {
-                        p { class: "what-if-picture", "{line}" }
-                    }
-                    p { class: "what-if-note", "{flip.estimate.note} An estimate; it never changes a pick." }
                 }
             }
             // The numbers, why, and "Disagree? Tell us why", open from one

@@ -8,6 +8,7 @@ use crate::budget::DAILY_CAP;
 use crate::clients::{CLIENT_DAILY_SHARE, READS_PER_MINUTE};
 use crate::injuries::Tally;
 use crate::odds::CurrentRow;
+use crate::pages::Section;
 use crate::watch::{self, Board, Problem};
 
 /// The `Scoreboard`'s check of itself (its `/watch` route).
@@ -94,6 +95,16 @@ async fn problems(
         .and_then(|t| serde_json::from_value(t["standings"].clone()).ok())
         .unwrap_or_default();
     problems.extend(watch::standings(&standings, board.odds_after));
+    for (section, due) in [
+        // Its stats come overnight, so a final says nothing about them.
+        (Section::Stats, None),
+        (Section::Matchups, board.odds_after),
+    ] {
+        let tally = odds_tally
+            .and_then(|t| serde_json::from_value(t[section.name()].clone()).ok())
+            .unwrap_or_default();
+        problems.extend(watch::pages(section, &tally, due));
+    }
     problems.extend(watch::injuries(injuries, board.game_near, now));
     problems.extend(watch::owner(&staff::owner(env)));
     problems

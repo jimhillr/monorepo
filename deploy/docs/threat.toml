@@ -1,0 +1,69 @@
+# deploy: threat model. Format and rules: standards/docs/security.md
+reviewed = "2026-12-31"
+summary = "One Worker, the deploy service, on deploy.jimhillr.com. It keeps the bundles Push Main builds from a public repository for 30 days. No end-user data, no secret, and no way to deploy anything yet."
+notes = """
+The service has no deploy token and no signing secret, so its lease and
+deploy steps can't run (deploy/docs/issues/deploy-phase-2-service-live.md).
+What it holds matters later: a bundle in it is what
+forge/issues/deploys-4-first-target-from-our-runner.md will put live, so who
+may write one is the whole of its risk model.
+"""
+
+[[surface]]
+name = "deploy"
+kind = "worker"
+worker = "jhr-sv-p1-j3a4ysq6"
+url = "https://deploy.jimhillr.com/events"
+access = "token"
+data = "private"
+notes = "The deploy service Worker (jhr-sv-p1-j3a4ysq6) on its jimhillr.com host only (workers_dev = false, preview_urls = false), with the private R2 bucket jhr-os-p1-5jhyn77f bound and no storage key. The live check requests GET /events, which is a 404."
+[[surface.endpoint]]
+path = "/bundles/*"
+methods = ["PUT"]
+access = "token"
+notes = "Only a GitHub Actions OIDC token, audience jimhillr-deploy, of a push to main in push-main.yml itself, for the commit in the path (deploy/service/src/bundle.rs). Checked before the body is read; at most 95 MB; the bucket checks the SHA-256; a bundle already kept is never replaced. Nothing reads one back out."
+[[surface.endpoint]]
+path = "/events"
+methods = ["POST"]
+access = "token"
+notes = "The event hub's signed deliveries. With no signing secret set it answers 503 to everything, until phase 2."
+[[surface.endpoint]]
+path = "/version.json"
+methods = ["GET"]
+access = "public"
+data = "public"
+notes = "Also /infoz: what is deployed (project, commit, time). /livez, /readyz, /startupz and /healthz say live or degraded and never why (security rule 12)."
+
+[[secret]]
+name = "CLOUDFLARE_API_TOKEN"
+where = "github"
+used_by = ["mise-projects.yml deploy step"]
+scope = "jimhillr-deploy: Pages, Workers Scripts and D1 Write, Account Analytics Read, this account only"
+setting = "cloudflare-api-token-scopes"
+
+[[secret]]
+name = "CLOUDFLARE_ACCOUNT_ID"
+where = "github"
+used_by = ["mise-projects.yml deploy step"]
+scope = "An identifier, not a credential; kept as a secret so logs never show it"
+setting = "github-secret-cloudflare-account-id"
+
+[[threat]]
+id = "DEPLOY-T1"
+stride = "tampering"
+what = "Someone puts a bundle of their own in the store, for a later deploy to put live."
+mitigation = "A bundle comes in only with an OIDC token GitHub signed for a push to main of jimhillr/monorepo, in push-main.yml as main has it (job_workflow_ref), for the commit it is kept under. So a pull request, a branch, a fork, another workflow and the job that builds the bundle, which has no id-token permission, are all refused. The bucket checks the SHA-256 and the first bundle of a commit is never replaced."
+surface = "deploy"
+
+[[threat]]
+id = "DEPLOY-T2"
+stride = "tampering"
+what = "A dependency's build script changes what is built, or takes the deploy token."
+mitigation = "The bundle job holds no secret, no environment and no id-token, so there is nothing to take. The deploying job checks the bundle's hash, project and commit, unpacks only the files the project's mise.toml names, and stops if one changes a file of the commit. A dependency can still change the bundle itself, as in any build: the lockfiles, the cooldown on updates and the checks before landing are the defense there."
+
+[[threat]]
+id = "DEPLOY-T3"
+stride = "denial-of-service"
+what = "A flood of requests spends the account's Worker requests, or fills the bucket."
+mitigation = "Nothing is stored without a valid token, and the token is checked before the body is read. Bundles are deleted after 30 days. A flood of refused requests counts against the account's daily Workers budget like on any of our hosts (standards/docs/free-tiers.md)."
+surface = "deploy"

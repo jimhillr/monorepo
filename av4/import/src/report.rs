@@ -25,6 +25,8 @@ pub enum Note {
     BaselinePricesZeroed,
     /// Baseline regular prices were set to the prices on file.
     BaselinePricesKept,
+    /// Some order rows had no delivered mark and were marked delivered.
+    OrdersMarkedDelivered,
 }
 
 impl fmt::Display for Note {
@@ -36,7 +38,7 @@ impl fmt::Display for Note {
                  over, because this version of AV4 does not keep card details yet. Keep your \
                  old database file: nothing in it was changed."
             ),
-            // The three below are the original's own words.
+            // The four below are the original's own words.
             Self::SetLastCampaignOfYear => f.write_str(
                 "When upgrade completes, go to Main Menu/Options and set the 'Last C# of Year' \
                  on TAB 2.",
@@ -46,6 +48,9 @@ impl fmt::Display for Note {
             }
             Self::BaselinePricesKept => f.write_str(
                 "The baseline products prices has been set to the price currently on file.",
+            ),
+            Self::OrdersMarkedDelivered => f.write_str(
+                "Due to upgrade requirements some or all delivery flags have been set to DELIVERED.",
             ),
         }
     }

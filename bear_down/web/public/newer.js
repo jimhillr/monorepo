@@ -1,11 +1,12 @@
 // Shows newer content than this page was built with, when the live Worker
 // has some: the injuries page's reports (GET /api/injuries,
-// live/src/injuries.rs) and the standings (GET /api/standings,
-// live/src/standings.rs). The site is only built when it deploys; the Worker
-// reads nflverse every morning in season and after each final. The script's
-// data-from names the address and data-built-at the page's own time. A file
-// of the site's own, so the CSP's script-src 'self' allows it. The page
-// reads without it.
+// live/src/injuries.rs), the standings (GET /api/standings,
+// live/src/standings.rs) and the stats and matchups pages (GET
+// /api/stats/CHI and the like, live/src/pages.rs). The site is only built
+// when it deploys; the Worker reads nflverse every morning in season and
+// after each final. The script's data-from names the address and
+// data-built-at the page's own time. A file of the site's own, so the CSP's
+// script-src 'self' allows it. The page reads without it.
 //
 // The answer has the week bar (BEAR-025) last, since the Worker takes only a
 // body that starts with its heading; here it goes on top. A page for a week
@@ -20,7 +21,7 @@
     var main = document.querySelector("main");
     // Never takes the page from under someone using it with a keyboard.
     if (!main || main.contains(document.activeElement)) return;
-    var open = [].map.call(main.querySelectorAll("details[open] span[id]"), function (team) {
+    var open = [].map.call(main.querySelectorAll("details[open][id], details[open] span[id]"), function (team) {
       return team.id;
     });
     var asked = decodeURIComponent(window.location.hash.slice(1));

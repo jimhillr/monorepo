@@ -13,7 +13,7 @@ Cloudflare Worker, `jimhillr-sponsor`, at
 | `POST /go` | Checks the form ([src/go.rs](src/go.rs)) and redirects to Stripe's hosted checkout with the app and placement written on the payment ([pay](../pay/README.md)). |
 | `/<app>/thanks` | After checkout. |
 | `/privacy` | What we keep, what Stripe keeps, for how long and how to ask, built from [docs/privacy.toml](docs/privacy.toml). |
-| `/llms.txt`, `/livez`, `/healthz`, `/startupz`, `/version.json` | For agents and probes. |
+| `/llms.txt`, `/sitemap.xml`, `/livez`, `/healthz`, `/startupz`, `/version.json` | For agents and probes. |
 | `/readyz` | `200 live`, or `503 degraded` when the Stripe seat is `on` without a usable key. It never says why; the reason is only in the Worker's logs. |
 
 [seats.toml](seats.toml) is the only switch: Stripe takes payments only
@@ -25,7 +25,10 @@ the `jimhillr` theme and its sunrise, and each app's pages wear that app's
 `theme` and icon from [apps.toml](apps.toml), so someone who follows
 "Sponsor" out of an app lands on a page that looks like the app.
 `release:assets` in [mise.toml](mise.toml) copies the style sheets and
-icons into `public/`; [static/style.css](static/style.css) is layout only.
+icons into `public/`; [static/style.css](static/style.css) is layout only, and
+[static/_headers](static/_headers) gives these files the Worker's security
+headers. The browser tab shows the portal's own icon
+([docs/favicon.toml](docs/favicon.toml)), or the app's on its pages.
 
 No JavaScript, no cookies, no personal data: the Worker counts views and
 checkouts by app, event and placement in Analytics Engine, nothing more.
@@ -37,5 +40,6 @@ the portal never touches the ledger.
 ```bash
 mise run ci        # fmt, clippy (host and wasm32), wasm build, tests
 mise run release   # worker-build
+cargo kani         # the proofs in src/verification.rs (`chores verify setup` first)
 mise run dev       # wrangler dev, with "opens soon" until a test key is set
 ```

@@ -9,17 +9,17 @@
 //! **Tokens stay in memory**, here between two loads and then in the app
 //! above, as on the website. Nothing about a sign-in is kept or logged.
 //!
-//! On Android the browser comes back another way: `app_link.rs`.
+//! On a tablet the browser comes back another way: `app_link.rs`.
 //!
 //! **The browser forgets them at once.** Auth0 would keep the person signed
 //! in there, for whoever uses that browser next. The website signs it out
 //! when they sign out; the app has no page to send it from, and opening one
 //! when a learner's time is up would put a web page before a child. So the
 //! browser is signed out as soon as the app has its tokens
-//! (`sign_out_browser`), and signing out of the app is forgetting them.
+//! (`sign_out_browser`; an iPad's sheet forgets them itself), and signing out of the app is forgetting them.
 
 use super::answers::Answer;
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 use super::app_link;
 use super::grown_up_check::Check;
 use super::kept_file::Kept;
@@ -114,7 +114,7 @@ impl SignIns {
         "ok".into()
     }
 
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     fn start(&self) -> Started {
         tokio::spawn(browser::sign_in())
     }
@@ -129,6 +129,15 @@ impl SignIns {
         // With nothing to hear from any more, the sign-in ends and says so.
         app_link::open_each(ends.to_open, move || now.borrow_mut().back = None);
         tokio::spawn(app_link::sign_in(ways))
+    }
+
+    /// The iPad's sheet opens over the window, from its thread too.
+    #[cfg(target_os = "ios")]
+    fn start(&self) -> Started {
+        let (ways, ends) = app_link::ways();
+        let signing_in = tokio::spawn(app_link::sign_in(ways));
+        app_link::show(ends, signing_in.abort_handle());
+        signing_in
     }
 
     /// Hands `address`, which the app was opened with, to the sign-in that
@@ -160,12 +169,11 @@ impl SignIns {
 type Started = tokio::task::JoinHandle<Result<SignedIn, AuthError>>;
 
 /// Signing in through the system's browser.
-#[cfg_attr(target_os = "ios", allow(dead_code))]
 pub(super) mod browser {
     use super::super::servers::PRETENDS;
     use crate::learner_session::{AUDIENCE, AUTH0_DOMAIN, CLIENT_ID, SCOPE};
     use auth_sdk::native::Ask;
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     use auth_sdk::native::SignedIn;
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     use auth_sdk::native::loopback::{self, LoopbackConfig};
@@ -180,16 +188,6 @@ pub(super) mod browser {
             ..LoopbackConfig::default()
         };
         loopback::sign_in_with(config()?, &ways, loopback::open_system_browser).await
-    }
-
-    /// Signing in on an iPad waits for its own way back from the browser
-    /// (`../../../issues/native-2-ipad-sign-in.md`): iPadOS stops an app that
-    /// isn't on screen, so it might never hear an answer on this device's own
-    /// address. Until then the app says that sign-in didn't finish, with this
-    /// code.
-    #[cfg(target_os = "ios")]
-    pub async fn sign_in() -> Result<SignedIn, AuthError> {
-        Err(AuthError::AuthorizationDenied("not_on_ipad_yet".into()))
     }
 
     /// Whose sign-in, and where: the website's own Auth0 application, which

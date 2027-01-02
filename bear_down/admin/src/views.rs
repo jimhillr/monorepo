@@ -7,7 +7,7 @@ use auth_sdk_access_ui::ui::{
 use auth_sdk_access_ui::wire::flags::FLAGS_PATH;
 use auth_sdk_access_ui::wire::sign_in::Outcome;
 use auth_sdk_access_ui::wire::{OWNER_PATH, PATH as ACCESS_PATH};
-use design_system_dioxus::{SIGN_IN_LABEL, SIGN_OUT_LABEL, SchemeToggle};
+use design_system_dioxus::{Copyright, SIGN_IN_LABEL, SIGN_OUT_LABEL, SchemeToggle};
 use dioxus::prelude::*;
 
 use crate::account::{Me, Standing, Token};
@@ -65,6 +65,7 @@ pub fn Page(
         footer { class: "admin-footer",
             a { href: "/", "This week's picks" }
             a { href: "/help#privacy", "Privacy" }
+            Copyright {}
         }
     }
 }

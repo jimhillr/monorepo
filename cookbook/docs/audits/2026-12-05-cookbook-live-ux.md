@@ -88,7 +88,7 @@ findings 2 and 3 are about.
   [requirement-book-progress](../../issues/requirement-book-progress.md),
   [kitchen-tested-mark](../../issues/kitchen-tested-mark.md).
 - The web standard: the seven `web-*` issues from 2026-11-29 and
-  [web-standard-public-recipes](../../issues/web-standard-public-recipes.md).
+  `web-standard-public-recipes` (done).
 - Removing the public sign-in:
   [remove-public-sign-in](../../issues/remove-public-sign-in.md).
 - Setting themes and staples: [manage-plan-editor](../../issues/manage-plan-editor.md).

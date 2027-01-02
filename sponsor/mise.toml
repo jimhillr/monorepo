@@ -29,7 +29,8 @@ set -e
 rm -rf public && mkdir -p public/themes public/icons
 cp static/* public/
 cp ../design_system/dist/tokens.css ../design_system/dist/base.css public/
-cp ../jimhillr/docs/favicon.svg public/favicon.svg
+cp docs/favicon.svg public/favicon.svg
+cp ../jimhillr/docs/favicon.svg public/icons/jimhillr.svg
 cp ../bear_down/web/design/theme.css public/themes/bear-down.css
 cp ../sparkhill/blue_eel/design/theme.css public/themes/blue-eel.css
 cp ../bear_down/docs/favicon.svg public/icons/bear-down.svg

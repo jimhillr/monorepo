@@ -48,6 +48,7 @@ cargo run --release -p bear_down_clinch_truth -- last-week 2024 2025
 | `lemmas` | Lemmas 1 to 6 and Theorem A on each last week's 65,536 finishes with no tie, each with one game changed | Three seasons |
 | `short` | Made-up seasons of one and two games a team, everyone 0-0, each of the 65,536 finishes with no tie | One of each length |
 | `drawn` | 1,000 random finishes before every week of every season | Four weeks, 500 each |
+| `aimed` | Finishes built to reach each set of magic numbers and no more, 40 for each set, before each of a season's last three weeks. A random finish almost never has eight rivals lose just enough | One week, 6 for each set |
 | `score` | Every game of every week of five seasons, asked for all 32 teams: how many the picks in use prove, and whether each answer is right | Four weeks |
 | `numbers` | Nothing. It counts why each magic number before the last three weeks isn't lower, in the calculator's own words ([clinch/README.md](../clinch/README.md#how-low-a-number-is)) | One week |
 | `compare` | Two scored versions of the picks: whether the newer may replace the older | On the committed scores |

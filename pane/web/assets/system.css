@@ -182,6 +182,37 @@
   margin: 0;
 }
 
+/* Flag this: a note about what is open. */
+.flag {
+  border-top: var(--ds-border-width) solid var(--ds-color-border);
+  margin-top: var(--ds-space-4);
+  padding-top: var(--ds-space-2);
+}
+
+.flag summary {
+  cursor: pointer;
+  min-height: var(--ds-target-min);
+  padding: var(--ds-space-2) 0;
+}
+
+.flag textarea {
+  box-sizing: border-box;
+  display: block;
+  font: inherit;
+  margin: var(--ds-space-1) 0 var(--ds-space-2);
+  width: 100%;
+}
+
+.flag button {
+  font: inherit;
+  min-height: var(--ds-target-min);
+  padding: 0 var(--ds-space-3);
+}
+
+.flag pre {
+  white-space: pre-wrap;
+}
+
 /* A computer: the map and the details side by side. */
 @media (min-width: 1000px) {
   .system-view.with-details {

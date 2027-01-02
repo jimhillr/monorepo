@@ -100,12 +100,13 @@ fn the_pages_open_with_four_weeks_left_and_close_after_the_last() -> anyhow::Res
         html.contains("<p>This opens after week 14, with four weeks of the regular season left.")
     );
     assert!(!html.contains("<details"));
-    let schedule = Schedule::parse(SEASONS)?;
-    let season = schedule.season(2024).context("no 2024 season")?;
-    let over = Matchups::new(&season);
-    assert!(matches!(over, Matchups::Over));
-    let html = team(&over, "DET", BUILT);
-    assert!(html.contains("on <a href=\"/standings?team=DET\">Standings</a>"));
+    // After the last week the page follows the playoffs, and points to the
+    // field either way.
+    assert!(matches!(before(19)?, Matchups::Playoffs(_)));
+    for over in [before(19)?, Matchups::Over] {
+        let html = team(&over, "DET", BUILT);
+        assert!(html.contains("on <a href=\"/standings?team=DET\">Standings</a>"));
+    }
     Ok(())
 }
 

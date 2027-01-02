@@ -1,9 +1,10 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './app';
 import AxeBuilder from '@axe-core/playwright';
 import { pageReady } from './nav';
 
 /**
- * When Auth0 can't be reached, the account button shows its error state: a
+ * When someone signs in and Auth0 can't be reached, the account button shows its error state: a
  * red avatar and a small "Sign in" cue. Both must stay readable against the
  * header in every theme and scheme (WCAG 1.4.3 and 1.4.11, COOK-005), so a
  * header's own button styles can't paint a background behind them.
@@ -18,6 +19,7 @@ test.describe('Account button error state', { tag: '@req:COOK-005' }, () => {
       await page.goto('/');
       await pageReady(page);
 
+      await page.locator('#header .ds-account-sign-in').click();
       const account = page.locator('#header .ds-account[data-state="error"]');
       await expect(account).toHaveCount(1);
       await expect(account.locator('.ds-account-cue')).toBeVisible();

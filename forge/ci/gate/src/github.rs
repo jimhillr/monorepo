@@ -695,6 +695,7 @@ mod tests {
             "cookbook/docs/guide.md",
             "cookbook/README.md",
             "cookbook/docs/requirements.md",
+            "cookbook/docs/requirements/COOK-001.md",
             "cookbook/docs/cost.toml",
             "cookbook/wrangler.toml",
             "cookbook/docs/threat.toml",
@@ -714,6 +715,7 @@ mod tests {
         // Even alongside a regular product source file, protected domains fail.
         for protected in [
             "cookbook/docs/requirements.md",
+            "cookbook/docs/requirements/COOK-001.md",
             "cookbook/docs/cost.toml",
             "cookbook/docs/threat.toml",
             "cookbook/quality.toml",

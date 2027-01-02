@@ -223,8 +223,10 @@ description = "Use the built iPad app in a simulator, with touches; pictures in 
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-# Built first, so nothing slows the iPad down once it is on.
+# Built first, so nothing slows the iPad down once it is on: the test, and
+# the API Worker someone signs in to.
 cargo test --test ipad --no-run
+(cd ../blue_eel_manage_worker && worker-build --release)
 id=$(xcrun simctl create "Blue Eel" "iPad (A16)")
 trap 'xcrun simctl shutdown "$id" || true; xcrun simctl delete "$id" || true' EXIT
 xcrun simctl bootstatus "$id" -b

@@ -1,53 +1,41 @@
 //! The weekly live check: compares what is deployed on Cloudflare with what
 //! the threat models claim, and what each declared URL actually answers
-//! with what its surface says. No network here: `standards/scripts/threat-live.sh`
-//! lists the account and makes the requests, and passes the results in.
+//! with what its surface says. No network here: the job engine's
+//! `public-surfaces` job (`operate/job_engine`) lists the account and makes
+//! the requests, and passes the results in ([`crate::LiveCheck`]).
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
-
-use serde::Deserialize;
 
 use crate::security_txt::{self, WELL_KNOWN};
 use crate::{Access, Date, Kind, REQUIRED_HEADERS, Surface, ThreatFile};
 
-/// What the Cloudflare account has, as `threat-live.sh` lists it.
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
+/// What the Cloudflare account has.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Account {
-    #[serde(default)]
     pub pages: Vec<PagesProject>,
-    /// Worker script names. `None` when the token can't list Workers.
-    #[serde(default)]
-    pub workers: Option<Vec<String>>,
+    /// Worker script names.
+    pub workers: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PagesProject {
     pub name: String,
     /// `<name>.pages.dev` and any custom domains.
-    #[serde(default)]
     pub domains: Vec<String>,
     /// The newest preview deployment's URL, if it has one.
-    #[serde(default)]
     pub preview_url: Option<String>,
 }
 
 /// One HTTP response, fetched without following redirects.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Probe {
     pub url: String,
     /// `0` when the request failed (DNS, TLS, timeout).
     pub status: u16,
-    #[serde(default)]
     pub location: Option<String>,
     /// Response headers, names lowercase.
-    #[serde(default)]
     pub headers: BTreeMap<String, String>,
     /// The body, only for `security.txt` requests (THR-014).
-    #[serde(default)]
     pub body: Option<String>,
 }
 
@@ -81,49 +69,6 @@ pub struct LiveFinding {
     /// deployed that no threat model claims.
     pub project: Option<String>,
     pub message: String,
-}
-
-/// An issue file to add for something deployed that nobody claims.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Orphan {
-    /// `pages` or `worker`.
-    pub kind: &'static str,
-    pub name: String,
-}
-
-impl Orphan {
-    /// Its file name in the report folder; it is committed to
-    /// `infra/issues/`, which owns what is deployed.
-    pub fn issue_path(&self) -> String {
-        format!(
-            "issues/claim-or-delete-{}-{}.md",
-            self.kind,
-            slug(&self.name)
-        )
-    }
-
-    /// The issue file, in the format of `standards/docs/issue-management.md`.
-    pub fn issue_text(&self, today: &str) -> String {
-        let what = match self.kind {
-            "pages" => format!("Cloudflare Pages project `{}`", self.name),
-            _ => format!("Cloudflare Worker `{}`", self.name),
-        };
-        format!(
-            "---\nkind: fix\npriority: priority\ntags: [agent-generated]\nepic: Threat check\nadded: {today}\n---\n\nThe weekly live threat check found the {what} deployed, but no project's `docs/threat.toml` has a surface on it, so nothing checks its access or headers. Claim it (add the surface to the owning project's threat model) or, if nothing uses it, delete it; deleting a Cloudflare project is a human task in `issues/human/` with a runbook.\n"
-        )
-    }
-}
-
-fn slug(name: &str) -> String {
-    name.chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() {
-                c.to_ascii_lowercase()
-            } else {
-                '-'
-            }
-        })
-        .collect()
 }
 
 /// The lowercase host of `https://host[:port]/...`, or `None`.
@@ -247,9 +192,8 @@ pub fn check_live(
     account: &Account,
     probes: &[Probe],
     today: Date,
-) -> (Vec<LiveFinding>, Vec<Orphan>) {
+) -> Vec<LiveFinding> {
     let mut findings = Vec::new();
-    let mut orphans = Vec::new();
     let surfaces = || models.iter().flat_map(|m| m.file.surface.iter());
 
     for p in &account.pages {
@@ -261,23 +205,15 @@ pub fn check_live(
                     p.name
                 ),
             });
-            orphans.push(Orphan {
-                kind: "pages",
-                name: p.name.clone(),
-            });
         }
     }
-    for w in account.workers.iter().flatten() {
+    for w in &account.workers {
         if !surfaces().any(|s| claims_worker(s, w)) {
             findings.push(LiveFinding {
                 project: None,
                 message: format!(
                     "Worker `{w}` is deployed, but no docs/threat.toml names it (`worker`) or has a surface on its workers.dev address"
                 ),
-            });
-            orphans.push(Orphan {
-                kind: "worker",
-                name: w.clone(),
             });
         }
     }
@@ -367,7 +303,7 @@ pub fn check_live(
             }
         }
     }
-    (findings, orphans)
+    findings
 }
 
 /// What is wrong with one origin's `security.txt` answer: a 200 whose body
@@ -411,51 +347,6 @@ fn is_pages(models: &[Model], t: &Target) -> bool {
         .filter(|m| m.project == t.project)
         .flat_map(|m| m.file.surface.iter())
         .any(|s| s.name == t.surface && s.kind == Kind::Pages)
-}
-
-/// The Markdown report for the job summary.
-pub fn render_live(
-    account: &Account,
-    targets: usize,
-    findings: &[LiveFinding],
-    orphans: &[Orphan],
-    today: &str,
-) -> String {
-    let mut out = String::from("## Live threat check\n\n");
-    let workers = account.workers.as_ref().map_or(
-        "not listed (the token can't read Workers)".to_string(),
-        |w| w.len().to_string(),
-    );
-    let _ = writeln!(
-        out,
-        "{} Pages project(s), {workers} Worker(s), {targets} URL(s) requested.\n",
-        account.pages.len()
-    );
-    if findings.is_empty() {
-        out.push_str("Everything deployed matches its threat model.\n");
-        return out;
-    }
-    out.push_str("| Project | Finding |\n| --- | --- |\n");
-    for f in findings {
-        let _ = writeln!(
-            out,
-            "| {} | {} |",
-            f.project.as_deref().unwrap_or("(none)"),
-            f.message.replace('|', "\\|")
-        );
-    }
-    if !orphans.is_empty() {
-        out.push_str("\nPR triage adds these issue files (standards/docs/repo-health.md):\n");
-        for o in orphans {
-            let _ = write!(
-                out,
-                "\n`{}`\n\n```markdown\n{}```\n",
-                o.issue_path(),
-                o.issue_text(today)
-            );
-        }
-    }
-    out
 }
 
 #[cfg(test)]
@@ -529,7 +420,7 @@ previews = "cloudflare-access"
                     preview_url: None,
                 },
             ],
-            workers: Some(vec!["jimhillr-app-api".into(), "stray".into()]),
+            workers: vec!["jimhillr-app-api".into(), "stray".into()],
         }
     }
 
@@ -607,7 +498,7 @@ previews = "cloudflare-access"
         ]
     }
 
-    fn run(probes: &[Probe]) -> (Vec<String>, Vec<Orphan>) {
+    fn run(probes: &[Probe]) -> Vec<String> {
         let files = files();
         let models: Vec<Model> = files
             .iter()
@@ -616,8 +507,10 @@ previews = "cloudflare-access"
                 file: f,
             })
             .collect();
-        let (findings, orphans) = check_live(&models, &account(), probes, today());
-        (findings.into_iter().map(|f| f.message).collect(), orphans)
+        check_live(&models, &account(), probes, today())
+            .into_iter()
+            .map(|f| f.message)
+            .collect()
     }
 
     #[test]
@@ -678,28 +571,14 @@ previews = "cloudflare-access"
     }
 
     #[test]
-    fn test_only_unclaimed_deployments_are_orphans() {
-        let (findings, orphans) = run(&good());
+    fn test_only_unclaimed_deployments_are_findings() {
         assert_eq!(
-            findings,
+            run(&good()),
             [
                 "Pages project `pane-dbc` is deployed, but no docs/threat.toml has a surface on it",
                 "Worker `stray` is deployed, but no docs/threat.toml names it (`worker`) or has a surface on its workers.dev address",
             ]
         );
-        assert_eq!(
-            orphans.iter().map(Orphan::issue_path).collect::<Vec<_>>(),
-            [
-                "issues/claim-or-delete-pages-pane-dbc.md",
-                "issues/claim-or-delete-worker-stray.md"
-            ]
-        );
-        let text = orphans[0].issue_text("2026-11-30");
-        assert!(
-            text.starts_with("---\nkind: fix\npriority: priority\n"),
-            "{text}"
-        );
-        assert!(text.contains("added: 2026-11-30\n"), "{text}");
     }
 
     /// A private Worker, or one only on a custom domain, has no
@@ -724,12 +603,12 @@ data = "private"
         }];
         let account = Account {
             pages: vec![],
-            workers: Some(vec!["jhr-sv-p1-jobs".into(), "jhr-sv-p1-jobs2".into()]),
+            workers: vec!["jhr-sv-p1-jobs".into(), "jhr-sv-p1-jobs2".into()],
         };
         assert!(targets(&models, &account).is_empty(), "nothing to request");
-        let (findings, orphans) = check_live(&models, &account, &[], today());
+        let findings = check_live(&models, &account, &[], today());
         assert_eq!(findings.len(), 1, "{findings:?}");
-        assert_eq!(orphans[0].name, "jhr-sv-p1-jobs2");
+        assert!(findings[0].message.contains("`jhr-sv-p1-jobs2`"));
     }
 
     #[test]
@@ -745,7 +624,7 @@ data = "private"
         probes[3].status = 200;
         probes[4] = probe("https://jimhillr-dash.pages.dev", 200, None, headers());
         probes.remove(5);
-        let (findings, _) = run(&probes);
+        let findings = run(&probes);
         assert_eq!(
             &findings[2..],
             [
@@ -763,7 +642,7 @@ data = "private"
         let mut probes = good();
         probes[1].status = 0;
         probes[3].status = 500;
-        let (findings, _) = run(&probes);
+        let findings = run(&probes);
         assert_eq!(
             &findings[2..],
             [
@@ -779,7 +658,7 @@ data = "private"
         let answer = |p: Probe| {
             let mut probes = good();
             probes[0] = p;
-            run(&probes).0[2..].to_vec()
+            run(&probes)[2..].to_vec()
         };
         assert!(
             answer(security_txt(
@@ -812,40 +691,5 @@ data = "private"
                 "surface `site` at {url} expires in 18 days: bump Expires in risk/docs/security.txt and redeploy every site (THR-014)"
             )]
         );
-    }
-
-    #[test]
-    fn test_unlisted_workers_are_skipped() {
-        let files = files();
-        let models: Vec<Model> = files
-            .iter()
-            .map(|(p, f)| Model {
-                project: p,
-                file: f,
-            })
-            .collect();
-        let mut account = account();
-        account.workers = None;
-        let (findings, _) = check_live(&models, &account, &good(), today());
-        assert_eq!(findings.len(), 1, "{findings:?}");
-        let report = render_live(&account, 5, &findings, &[], "2026-11-30");
-        assert!(report.contains("not listed"), "{report}");
-    }
-
-    #[test]
-    fn test_render() {
-        let (_, orphans) = run(&good());
-        let findings = vec![LiveFinding {
-            project: None,
-            message: "a | b".into(),
-        }];
-        let report = render_live(&account(), 5, &findings, &orphans, "2026-11-30");
-        assert!(report.contains("| (none) | a \\| b |"), "{report}");
-        assert!(
-            report.contains("`issues/claim-or-delete-pages-pane-dbc.md`"),
-            "{report}"
-        );
-        let clean = render_live(&account(), 5, &[], &[], "2026-11-30");
-        assert!(clean.contains("Everything deployed matches"), "{clean}");
     }
 }

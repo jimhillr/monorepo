@@ -6,16 +6,23 @@
 //! to here. `auth_sdk`'s `native::app_link` does the rest, and passes over
 //! an address no sign-in of ours asked for: any page or app can open one.
 //!
-//! Nothing here but the two calls to the page is Android's own, so the iPad
-//! can use it too (`../../../issues/native-2-ipad-sign-in.md`).
+//! An iPad comes back to the same address, but shows the sign-in over the
+//! app itself (`ipad/sheet.rs`): it hands the answer to the app that opened
+//! the sheet and to no other, and no page or app can open Blue Eel with one.
 
 #![cfg_attr(test, allow(dead_code, reason = "only a tablet signs in with it"))]
 
+#[cfg(target_os = "ios")]
+use super::ipad::sheet::{self, Ended};
+#[cfg(any(target_os = "android", test))]
 use super::links::Window;
-use super::sign_in::{SignIns, browser};
+#[cfg(any(target_os = "android", test))]
+use super::sign_in::SignIns;
+use super::sign_in::browser;
 use auth_sdk::native::SignedIn;
 use auth_sdk::native::app_link::{self, AppLink};
 use auth_sdk::provider::AuthError;
+#[cfg(any(target_os = "android", test))]
 use dioxus::prelude::*;
 use std::task::{Context, Poll};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
@@ -28,13 +35,15 @@ const SIGNED_IN: &str = "com.jimhillr.ajm4nd0cm://signed-in";
 
 /// Hands over each address the app is opened with, and whether that was
 /// before the page could listen.
+#[cfg(any(target_os = "android", test))]
 const LISTEN: &str = "window.blueEelOnReturn((back) => dioxus.send(back)); \
                       await new Promise(() => {});";
 
 fn link() -> AppLink {
     AppLink {
         callback: CALLBACK.to_owned(),
-        signed_in: Some(SIGNED_IN.to_owned()),
+        // An iPad's sheet forgets them by itself.
+        signed_in: (!cfg!(target_os = "ios")).then(|| SIGNED_IN.to_owned()),
         ask: browser::asks(),
     }
 }
@@ -57,7 +66,7 @@ pub fn ways() -> (Ways, Ends) {
     (Ways { open, returned }, Ends { to_open, back })
 }
 
-/// Signs in with the tablet's browser.
+/// Signs in with the tablet's browser, or the iPad's sheet.
 pub async fn sign_in(ways: Ways) -> Result<SignedIn, AuthError> {
     let Ways { open, mut returned } = ways;
     let open = |address: &str| {
@@ -70,6 +79,7 @@ pub async fn sign_in(ways: Ways) -> Result<SignedIn, AuthError> {
 
 /// Opens each address a sign-in asks for, until it is over. When the tablet
 /// has no browser, `no_browser` is told.
+#[cfg(any(target_os = "android", test))]
 pub fn open_each(mut to_open: UnboundedReceiver<String>, no_browser: impl FnOnce() + 'static) {
     // Not the page's own task: the page is gone once they are signed in,
     // and the browser is signed out after that.
@@ -82,8 +92,33 @@ pub fn open_each(mut to_open: UnboundedReceiver<String>, no_browser: impl FnOnce
     });
 }
 
+/// Shows the one address a sign-in asks for in the iPad's sheet, and hands
+/// back what it came to. `closed` stops the sign-in when the person closes
+/// the sheet: as on the website, they are then where they were.
+#[cfg(target_os = "ios")]
+pub fn show(ends: Ends, closed: tokio::task::AbortHandle) {
+    let Ends { mut to_open, back } = ends;
+    dioxus::core::spawn_forever(async move {
+        let Some(address) = to_open.recv().await else {
+            return;
+        };
+        let scheme = CALLBACK
+            .split_once(':')
+            .map_or(CALLBACK, |(scheme, _)| scheme);
+        match sheet::sign_in(&address, scheme).await {
+            Ended::CameBack(address) => {
+                let _ = back.send(address);
+            }
+            Ended::Closed => closed.abort(),
+            // With nothing to hear from any more, the sign-in ends and says so.
+            Ended::NeverOpened => {}
+        }
+    });
+}
+
 /// Opens `address` over the app, in the tablet's browser, and says whether
 /// there is one.
+#[cfg(any(target_os = "android", test))]
 async fn open(address: String) -> bool {
     let Some(window) = try_consume_context::<Window>() else {
         return false;
@@ -98,12 +133,14 @@ async fn open(address: String) -> bool {
 /// meanwhile. `early` is when the page wasn't listening yet, so it has only
 /// just opened. An open Blue Eel never moves for an address it didn't ask
 /// for: a page could send one while a learner is tracing.
+#[cfg(any(target_os = "android", test))]
 fn too_late(address: &str, early: bool) -> bool {
     early && link().is_callback(address)
 }
 
 /// Passes on what the app is opened with, for as long as it is open. Called
 /// once, at the root.
+#[cfg(any(target_os = "android", test))]
 pub fn use_returns(sign_ins: &SignIns) {
     let window = try_use_context::<Window>();
     let sign_ins = sign_ins.clone();

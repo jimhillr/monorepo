@@ -16,8 +16,6 @@ fn pay(amount: &str) -> Payment {
         date: "2007-03-20T12:00:00".to_owned(),
         kind: "Check".to_owned(),
         check_number: "1041".to_owned(),
-        delivered: true,
-        banked: false,
     }
 }
 

@@ -101,7 +101,7 @@ Measured in a cloud sandbox on 2026-11-29 at `b80444a`: clean
 8. **chores README claims no network.** `chores creds` calls the secrets
    broker through curl and pushes to both forges; the "about a minute"
    first build is 12 s.
-   Issue: [chores/issues/readme-network-claim.md](../../../chores/issues/readme-network-claim.md).
+   Issue: `readme-network-claim` (closed 2027-01-01).
 9. **Skills spell out CLI invocations, in two shapes.** AGENTS.md says
    skills point at Dev commands instead; four skills inline
    `cargo run --manifest-path ...`, and human-issues-digest uses

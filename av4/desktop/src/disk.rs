@@ -30,6 +30,20 @@ pub fn first_bytes(path: &Path, count: usize) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
+/// The whole of a database file of the original, which its import reads at
+/// once.
+///
+/// # Errors
+///
+/// Fails when the file cannot be read.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "reads the old database the user chose to open"
+)]
+pub fn read_database(path: &Path) -> io::Result<Vec<u8>> {
+    std::fs::read(path)
+}
+
 /// Gives a file another name in the same folder.
 ///
 /// # Errors
@@ -140,4 +154,42 @@ pub fn settings_folder() -> Option<PathBuf> {
 pub fn documents_folder() -> Option<PathBuf> {
     let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })?;
     Some(PathBuf::from(home).join("Documents"))
+}
+
+/// Holds a lock file for as long as it is kept. The system lets go of it
+/// when the program ends, however it ends.
+#[derive(Debug)]
+pub struct OnlyCopy {
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the open file is the lock that says this copy is running"
+    )]
+    _file: std::fs::File,
+}
+
+/// Takes the lock that says a copy of the program is running. `None` when
+/// another copy has it.
+///
+/// # Errors
+///
+/// Fails when the lock file cannot be made or this system cannot lock it.
+#[expect(
+    clippy::disallowed_methods,
+    clippy::disallowed_types,
+    reason = "makes and locks an empty file in the program's own settings folder, so that two copies do not run at once"
+)]
+pub fn only_copy(path: &Path) -> io::Result<Option<OnlyCopy>> {
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    let file = std::fs::File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(path)?;
+    match file.try_lock() {
+        Ok(()) => Ok(Some(OnlyCopy { _file: file })),
+        Err(std::fs::TryLockError::WouldBlock) => Ok(None),
+        Err(std::fs::TryLockError::Error(error)) => Err(error),
+    }
 }

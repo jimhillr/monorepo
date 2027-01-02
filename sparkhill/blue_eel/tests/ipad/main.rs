@@ -13,9 +13,18 @@ mod door;
 mod pad;
 #[path = "../tablet/page.rs"]
 mod page;
+mod screen;
+#[path = "../tablet/servers.rs"]
+mod servers;
+mod signed_in;
+mod waits;
+#[allow(dead_code, reason = "only the window's test asks the account service")]
+#[path = "../../src/native/window_test/worker.rs"]
+mod worker;
 
-use pad::Pad;
+use pad::{Connected, Pad};
 use page::Page;
+use servers::Servers;
 use std::error::Error;
 
 type Worked<T = ()> = Result<T, Box<dyn Error>>;
@@ -37,9 +46,24 @@ fn the_built_app_is_for_ipads_and_says_what_it_uses() -> Worked {
 #[ignore = "needs a simulator; `mise run ipad:simulator` starts it"]
 fn a_learner_uses_it_on_an_ipad() -> Worked {
     let pad = Pad::with_blue_eel()?;
-    let used = use_it(&pad);
-    // Whatever went wrong, what was on screen and what the Mac said of it.
-    pad.picture("at-the-end")?;
+    worked(&pad, "at-the-end", use_it(&pad))
+}
+
+#[test]
+#[ignore = "needs a simulator; `mise run ipad:simulator` starts it"]
+fn a_grown_up_signs_in_on_an_ipad() -> Worked {
+    let servers = Servers::start()?;
+    let pad = Pad::with_blue_eel()?;
+    let used = signed_in::use_it(&pad, &servers);
+    if used.is_err() {
+        eprintln!("The Worker:\n{}", servers.log());
+    }
+    worked(&pad, "signed-in-at-the-end", used)
+}
+
+/// Whatever went wrong, what was on screen and what the Mac said of it.
+fn worked(pad: &Pad, picture: &str, used: Worked) -> Worked {
+    pad.picture(picture)?;
     let crashes = pad.crashes()?;
     if let Err(e) = &used {
         eprintln!("{e}\n{}\nCrashes:\n{crashes}", pad.what_happened());
@@ -54,7 +78,7 @@ fn a_learner_uses_it_on_an_ipad() -> Worked {
 
 fn use_it(pad: &Pad) -> Worked {
     // A learner needs no connection (SPRK-035).
-    let mut page = pad.open(false)?;
+    let mut page = pad.open(Connected::ToNothing)?;
     page.wait_for("Try a letter")?;
     pad.picture("opened")?;
     practice(pad, &mut page)?;
@@ -104,7 +128,7 @@ fn turning_keeps_the_page(pad: &Pad, page: &mut Page) -> Worked {
 fn progress_is_kept_after_a_restart(pad: &Pad, page: Page) -> Worked {
     drop(page);
     pad.close()?;
-    let mut page = pad.open(false)?;
+    let mut page = pad.open(Connected::ToNothing)?;
     page.wait_for("Carry on with letters")?;
     pad.picture("opened-again")?;
     // A page of its own opens too, still with no connection.
@@ -132,7 +156,7 @@ fn progress_is_kept_after_a_restart(pad: &Pad, page: Page) -> Worked {
 /// With a connection: a request to Blue Eel's real API, which needs the
 /// iPad's own list of website certificates, and a link out.
 fn a_grown_up_reaches_the_servers_and_the_browser(pad: &Pad) -> Worked {
-    let mut page = pad.open(true)?;
+    let mut page = pad.open(Connected::ToTheRealServers)?;
     page.wait_for("Carry on with letters")?;
     page.link("/join")?;
     page.asked()?;

@@ -44,7 +44,7 @@ Worker, with no deploy and no new odds ([live/src/injuries.rs](../live/src/injur
 
 `GET /api/problems`, for the admin, says under `injuries` when the kept report was
 read, how old nflverse's file was, when the next look is due and how many
-looks failed. The same look brings the standings up to date
+looks failed. The same look brings the standings, stats and matchups up to date
 ([rooting-json.md](rooting-json.md#between-deploys)). `injuries.json` itself is written only by a deploy. The schedule
 is Bear Down's own, listed by `chores schedules` from
 [alarms.toml](../live/alarms.toml), and not the job engine's, which no

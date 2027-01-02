@@ -16,6 +16,7 @@
 use bear_down_core::BEARS;
 use bear_down_core::names::{name, nickname};
 use bear_down_core::nav::{self, Place};
+use design_system_copyright::{html, this_year};
 use design_system_icons::{IconName, svg};
 
 use crate::prerender::escape;
@@ -200,13 +201,15 @@ pub(crate) fn icon(name: IconName) -> String {
 }
 
 /// The bottom of a static page: the app footer's own links, keeping
-/// `team` as the menu does.
+/// `team` as the menu does, and the copyright line with the year of the
+/// build.
 pub fn footer(team: Option<&str>) -> String {
     format!(
-        "<footer class=\"site-foot\"><a href=\"{help}\">Help</a> · <a href=\"{privacy}\">Privacy</a> · <a href=\"{money}\">Where the money goes</a></footer>\n",
+        "<footer class=\"site-foot\"><a href=\"{help}\">Help</a> · <a href=\"{privacy}\">Privacy</a> · <a href=\"{money}\">Where the money goes</a> · {copyright}</footer>\n",
         help = nav::keep_team(crate::help::PATH, team),
         privacy = nav::keep_team(&format!("{}#privacy", crate::help::PATH), team),
         money = nav::keep_team(crate::money::PATH, team),
+        copyright = html(this_year()),
     )
 }
 
@@ -323,6 +326,9 @@ mod tests {
         assert!(html.contains("<a href=\"/standings\" aria-current=\"page\">Standings</a>"));
         assert!(html.contains("<a href=\"/how-it-works\">How it works</a>"));
         assert!(html.contains("<a href=\"/help#privacy\">Privacy</a>"));
+        // Whose it is, with this year (COPY-101).
+        let copyright = design_system_copyright::html(design_system_copyright::this_year());
+        assert!(html.contains(&format!("{copyright}</footer>")));
         assert!(html.contains("<title>T · Bear Down</title>"));
         // Tab's first stop, and where it goes (WCAG 2.4.1).
         assert!(html.contains("<body class=\"static-page\">\n<a class=\"skip-link\" href=\"#content\">Skip to content</a>\n<header"));

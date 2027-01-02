@@ -18,11 +18,13 @@ pub mod error;
 pub mod jet;
 pub mod layout;
 pub mod legacy;
+pub mod product_file;
 pub mod report;
 pub mod table;
 mod upgrade;
 pub mod value;
 mod write;
+mod zip;
 
 use std::path::Path;
 

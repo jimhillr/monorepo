@@ -89,7 +89,7 @@ is working.
 | Musts met | 37.5% | 100% |
 | Requirements green | 29 of 92 (32%) | over 80% (the coverage warning line) |
 | Non-green requirements with an open issue | none filed yet | 100%, filed by triage within a day |
-| Production evals that check content | 9 status-only warnings (EVL-006) | 0, and EVL-006 an error |
+| Production evals that check content | 0 that check only the status, and EVL-006 is an error (2027-01-01) | 0 |
 
 ## Product roadmap
 
@@ -108,9 +108,6 @@ work. These are `priority` issues.
 
 | Order | Issue | Effort |
 | --- | --- | --- |
-| 10 | [Count musts with production results, not evals](../issues/count-musts-with-production-results.md) | S |
-| 30 | [EVL-006 should accept header checks](../issues/evl-006-counts-header-checks.md) | S |
-| 40 | [Make EVL-006 an error](../issues/evl-006-an-error.md) | S |
 | 50 | [Review the first triage runs](../issues/review-the-first-triage-runs.md) | S |
 | 60 | [bear_down smoke tests after deploy](../../bear_down/issues/smoke-tests-after-deploy.md) | S |
 | 70 | [pane smoke tests after deploy](../../pane/issues/smoke-tests-after-deploy.md) | S |

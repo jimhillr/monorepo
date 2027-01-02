@@ -71,7 +71,7 @@ fn main() -> std::process::ExitCode {
 #[component]
 fn App() -> Element {
     // Before the router below, which rewrites `/?code=...` to `/`.
-    account::use_sign_in_provider();
+    account::use_sign_in();
 
     rsx! {
         // Include this CSP in server response headers for defense in depth redundancy
@@ -214,69 +214,39 @@ mod tests {
     use super::*;
     use crate::account::AUTH0_DOMAIN;
 
+    /// Every source the policy allows, so a new one fails here until someone
+    /// adds it on purpose, to this list and to CAHO-004. Cloudflare Pages
+    /// injects its Web Analytics beacon, which loads a script from one host
+    /// and reports to another (`web_apps()` in `infra/src/stacks/mod.rs`
+    /// turns it on for cahokia).
     #[test]
-    fn test_csp_contains_auth0_domain() {
-        // Verify CSP includes the Auth0 domain for OAuth requests
-        assert!(
-            CONTENT_SECURITY_POLICY.contains("https://account.jimhillr.com"),
-            "CSP should include Auth0 domain"
-        );
-    }
-
-    #[test]
-    fn test_csp_blocks_default_sources() {
-        // Verify CSP starts with default-src 'none' to block all by default
-        assert!(
-            CONTENT_SECURITY_POLICY.starts_with("default-src 'none'"),
-            "CSP should block all sources by default"
-        );
-    }
-
-    #[test]
-    fn test_csp_allows_wasm() {
-        // Verify CSP includes wasm-unsafe-eval for WebAssembly
-        assert!(
-            CONTENT_SECURITY_POLICY.contains("'wasm-unsafe-eval'"),
-            "CSP should allow WASM evaluation"
-        );
-    }
-
-    #[test]
-    fn test_csp_blocks_inline_styles() {
-        assert!(
-            CONTENT_SECURITY_POLICY.contains("style-src 'self';"),
-            "style-src must allow only same-origin stylesheets"
-        );
-        assert!(
-            !CONTENT_SECURITY_POLICY.contains("'unsafe-inline'"),
-            "CSP must not allow inline styles or scripts"
-        );
-    }
-
-    /// Pages injects Cloudflare Web Analytics' beacon, which loads a script
-    /// from one host and reports to another (`web_apps()` in
-    /// `infra/src/stacks/mod.rs` turns it on for cahokia).
-    #[test]
-    fn test_csp_allows_the_cloudflare_web_analytics_beacon() {
-        let directive = |name: &str| {
-            CONTENT_SECURITY_POLICY
-                .split(';')
-                .map(str::trim)
-                .find_map(|d| d.strip_prefix(name))
-                .unwrap_or_default()
-                .split_whitespace()
-                .collect::<Vec<_>>()
-        };
-        assert!(directive("script-src ").contains(&"https://static.cloudflareinsights.com"));
-        assert!(directive("connect-src ").contains(&"https://cloudflareinsights.com"));
-    }
-
-    #[test]
-    fn test_csp_allows_fonts() {
-        // Verify CSP includes font-src for web fonts
-        assert!(
-            CONTENT_SECURITY_POLICY.contains("font-src 'self'"),
-            "CSP should allow fonts from same origin"
+    fn test_csp_allows_exactly_these_sources() {
+        let allowed: Vec<Vec<&str>> = CONTENT_SECURITY_POLICY
+            .split(';')
+            .map(|directive| directive.split_whitespace().collect())
+            .collect();
+        assert_eq!(
+            allowed,
+            [
+                vec!["default-src", "'none'"],
+                vec![
+                    "script-src",
+                    "'self'",
+                    "'wasm-unsafe-eval'",
+                    "https://static.cloudflareinsights.com",
+                ],
+                vec![
+                    "connect-src",
+                    "'self'",
+                    "https://account.jimhillr.com",
+                    "https://cloudflareinsights.com",
+                ],
+                vec!["img-src", "'self'"],
+                vec!["style-src", "'self'"],
+                vec!["font-src", "'self'"],
+                vec!["base-uri", "'self'"],
+                vec!["form-action", "'self'"],
+            ]
         );
     }
 

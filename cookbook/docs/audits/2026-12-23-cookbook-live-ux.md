@@ -101,7 +101,7 @@ could see are still open and still true.
 - Landmarks and two top headings:
   `web-one-h1-and-main-landmark` (done).
 - Every path answers 200 with the app shell:
-  [web-shell-answers-every-path](../../issues/web-shell-answers-every-path.md).
+  `web-shell-answers-every-path` (done).
 - The 404 page's debug text:
   [not-found-debug-dump](../../issues/not-found-debug-dump.md).
 - Emoji icons, including a calendar that says July 17:

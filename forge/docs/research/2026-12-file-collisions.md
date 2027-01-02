@@ -14,9 +14,8 @@ another pull request landed **while it was already open**.
 - When a pull request opened is not in git, so it is bounded: it was open by
   the time any higher-numbered one landed. That misses changes that were
   being written but had no number yet, so these counts are a floor.
-- Lines that only sit next to each other count. The gate has treated those
-  as a conflict too
-  ([issue](../issues/land-merge-silent-wait-on-adjacent-lines.md)).
+- Lines that only sit next to each other count: git and the gate both treat
+  them as a conflict.
 - Conflicts an agent resolved can't be read back directly, because each
   branch ends as one squashed commit.
 
@@ -71,16 +70,16 @@ One file per requirement was designed on 2026-12-22
 ([standards 0054](../../../standards/docs/decisions/0054-one-file-per-requirement.md)),
 but on 2026-12-30 all 29 projects with requirements still keep them in one
 `docs/requirements.md`. The tools can read the
-split layout; the next to-do is
-[the path rules](../../../evals/issues/requirements-folder-path-rules.md).
+split layout, and since 2027-01-01 the approval rules know it too; the next
+to-do is [splitting Cookbook](../../../evals/issues/requirements-split-pilot.md).
 
 ## What to do, in order
 
 1. Done with this survey: the lists that kept growing no longer state their
    length (FTM-101), and Blue Eel's epic notes no longer record what is done
    (FTM-106).
-2. [Requirements, one file each](../../../evals/issues/requirements-folder-path-rules.md).
-3. [Blue Eel: a page's route, title and words in one place](../../../sparkhill/issues/blue-eel-page-in-one-place.md).
+2. [Requirements, one file each](../../../evals/issues/requirements-split-pilot.md).
+3. Blue Eel: a page's route, title and words in one place (done: `sparkhill/blue_eel/src/site_pages.rs`).
 4. [Each product's privacy state in its own project](../../../standards/issues/privacy-state-per-product.md).
 5. [Risks, one file each](../../../risk/issues/move-risk-entries-to-files.md).
 6. [Bear Down's web `main.rs` by page](../../../bear_down/issues/web-main-by-page.md).

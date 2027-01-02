@@ -50,7 +50,7 @@ How much of the code is tested, whether risk-critical code is proven, how many r
 
 ### Threats
 
-Code scanning, dependency advisories, leaked secrets, live threats and free-tier limits.
+Code scanning, dependency advisories, leaked secrets, live sites and free-tier limits.
 
 | Area | Status | Runs | Checks |
 | --- | --- | --- | --- |
@@ -59,8 +59,8 @@ Code scanning, dependency advisories, leaked secrets, live threats and free-tier
 | Threats: Dependabot | [![Dependabot](https://github.com/jimhillr/monorepo/actions/workflows/dynamic/dependabot/dependabot-updates/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/dynamic/dependabot/dependabot-updates) | Dependabot's schedule | Dependabot's update runs (a red run means a manifest it can't update) |
 | Free tiers | On pane | Daily | Our own [job engine](operate/job_engine/README.md) reads live usage against every Cloudflare free allowance, and Cloudflare's bill against its [budget](cost/budgets/README.md). Red at our budget, or at 80% of a free limit with no budget |
 | Secrets in history | On pane | Weekly | gitleaks over every commit on every branch and tag, so a new rule finds an old secret (SEC-001, [Secrets](standards/docs/security.md#secrets)). Runs on our [job runner](operate/job_runner/README.md) |
-| Live threats | [![Security scans](https://github.com/jimhillr/monorepo/actions/workflows/all-security-scans.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-security-scans.yml) | Weekly | GitHub security settings, the live threat check, and the resource sweep |
-| Threats: public surfaces | On pane | Weekly, and within a day of a change on `main` to what is exposed | The live Cloudflare account against the code: every host the IaC makes public, the threat model surface and endpoints that claim it, and every Worker, Pages domain and Access application that is live (THR-012, THR-013, [Public surfaces](standards/docs/security.md#public-surfaces)). Runs on our own [job engine](operate/job_engine/README.md) |
+| Resource sweep | [![Security scans](https://github.com/jimhillr/monorepo/actions/workflows/all-security-scans.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-security-scans.yml) | Weekly | Every live Cloudflare and GitHub resource against what the repo claims ([resources.md](standards/docs/resources.md#the-weekly-sweep)) |
+| Threats: public surfaces | On pane | Weekly, and within a day of a change on `main` to what is exposed | The live Cloudflare account against the code: every host the IaC makes public, the threat model surface and endpoints that claim it, and every Worker, Pages domain and Access application that is live (THR-012, THR-013, [Public surfaces](standards/docs/security.md#public-surfaces)). Then it asks each live site whether it answers as its threat model says: sign-in, security headers and security.txt ([Live check](standards/docs/security.md#live-check)). Runs on our own [job engine](operate/job_engine/README.md) |
 
 ### Infrastructure
 
@@ -69,12 +69,13 @@ Whether the OpenTofu stacks apply, match what's live, and rotate their secrets.
 | Area | Status | Runs | Checks |
 | --- | --- | --- | --- |
 | Infra apply | [![Infra apply](https://github.com/jimhillr/monorepo/actions/workflows/infra-apply.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/infra-apply.yml) | Push to `main` | OpenTofu plan with the plan guards (IAC-001 to IAC-006), then apply (decision 0007) |
-| Infra drift | On pane | Weekly | Refresh-only plan of every stack: red when a live setting differs from state. Runs on our [job runner](operate/job_runner/README.md), with read-only credentials |
+| Infra drift | On pane | Weekly | Refresh-only plan of every stack: red when a live setting differs from state, or GitHub's private vulnerability reporting is off. Runs on our [job runner](operate/job_runner/README.md), with read-only credentials |
 | Infra mint | [![Infra mint](https://github.com/jimhillr/monorepo/actions/workflows/infra-mint.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/infra-mint.yml) | Quarterly, after Jim approves | Rotates the minted infra passwords and tokens ([rotation plan](standards/docs/secret-rotation.md)) |
 | Temporary resources | On pane | Daily | Deletes Pages previews older than 14 days and production deployments older than 30, never the current one ([resources.md](standards/docs/resources.md#temporary-resources)). Runs on our own [job engine](operate/job_engine/README.md) |
 | Retired resources | [![All Retire Resources](https://github.com/jimhillr/monorepo/actions/workflows/all-retire-resources.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-retire-resources.yml) | Weekly | Deletes the projects, Workers and Containers Jim approved for deletion, once they are due, and branches 7 days after their PR closed ([resources.md](standards/docs/resources.md#safe-deletion-order)) |
 | CI minutes | [![CI minutes](https://github.com/jimhillr/monorepo/actions/workflows/all-ci-minutes.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-ci-minutes.yml) | Daily | Yesterday's CI jobs against the [minutes budgets](forge/ci-budgets.toml), and how the minutes are trending |
 | Actions storage | [![All Prune Actions Storage](https://github.com/jimhillr/monorepo/actions/workflows/all-prune-actions-storage.yml/badge.svg)](https://github.com/jimhillr/monorepo/actions/workflows/all-prune-actions-storage.yml) | Daily | Deletes superseded Rust caches, caches idle for 3 days and smoke-test reports older than 1 day, then the caches used longest ago until 80% of the budget is left ([resources.md](standards/docs/resources.md#temporary-resources)) |
+| Pane reads GitHub | On pane | Each time pane loads, at most every 5 minutes | Whether pane's own Worker can read GitHub, which Approve and Acknowledge need ([its GitHub App](standards/docs/runbooks/make-pane-github-app.md)) |
 
 ### Data
 

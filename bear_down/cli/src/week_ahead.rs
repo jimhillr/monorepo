@@ -62,7 +62,7 @@ pub fn fill(guide: &mut Guide, season: &Season) -> anyhow::Result<()> {
 /// it before the week's first kickoff (Jim, 2026-12-14: show every game of
 /// the week, finished ones as the final score and whether it was good or
 /// bad for the team).
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PlayedEntry {
     pub id: String,
     pub gameday: String,
@@ -80,6 +80,10 @@ pub struct PlayedEntry {
     pub champion: Verdict,
     /// The verdict on the playoff goal before the week began.
     pub playoffs: Verdict,
+    /// The side the rules alone took before the week began, where they took
+    /// one ([`crate::clinch::fill`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by_rules: Option<String>,
     /// The betting line, as on [`crate::rooting::GameEntry`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spread_line: Option<f64>,
@@ -137,6 +141,7 @@ pub fn played(before: &Simulation, season: &Season) -> Vec<PlayedEntry> {
                 .to_string(),
                 champion: verdict(&impact.champion),
                 playoffs: verdict(&impact.playoffs),
+                by_rules: None,
                 spread_line: None,
                 tv: None,
             })

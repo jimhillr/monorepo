@@ -73,7 +73,8 @@ Jim, 2026-12-08: "we should not do code builds if only docs change, with the
 exception of any .md files that are used in buildable artifacts like user
 docs or docs that become generated static web content." A docs file is one
 under a project's `docs/` or `issues/`, or a Markdown file at the top of a
-project (`README.md`, `CONTRIBUTING.md`), except `docs/requirements.md`,
+project (`README.md`, `CONTRIBUTING.md`), except its
+requirements (`docs/requirements.md` or `docs/requirements/`),
 which the project's evals check. Changing one runs no project's
 `ci` or `deploy` by itself; it runs only the projects that use it:
 
@@ -137,6 +138,26 @@ wrangler otherwise always runs) and runs binaries it built, so no
 dependency's build script or proc macro runs while the Cloudflare token
 is set. A Pages site whose data needs the token (Bear Down's D1 reads)
 writes it in a `deploy:data` task with those binaries.
+
+#### Bundles
+
+A project whose deploy uploads only files its release built can name them,
+with its `wrangler.toml`, in `DEPLOY_BUNDLE` in the same table (paths apart by
+spaces, inside the project):
+
+```toml
+DEPLOY_BUNDLE = "wrangler.toml build"
+```
+
+Then the `bundle` job of `mise-projects.yml` runs `mise run release`, with no
+secret, no environment and no identity token. The job that deploys unpacks
+what it built, after checking the hash, instead of building it beside the
+deploy token. On a landing, Push Main's `hand-over` job also gives the bundle
+to the [deploy service](../../deploy/service/README.md), whose limit is 95 MB.
+Today only `operate/events` does this
+([the rest](../../forge/issues/deploys-5-every-other-deploy.md)).
+
+#### Addresses and order
 
 A Cloudflare Pages project is named `jimhillr-<project>`, so its
 `DEPLOY_URL` is `https://jimhillr-<project>.pages.dev` (see "Cloudflare

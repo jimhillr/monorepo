@@ -12,60 +12,11 @@ use std::fmt::Write as _;
 /// jimhillr.com (`../issues/jimhillr-com-phase-4-move-to-subdomain.md`).
 pub const ORIGIN: &str = "https://blue-eel.jimhillr.com";
 
-/// The app's routes other than the home page, each served from its own
-/// `<route>.html` (tests/config.rs checks this matches `../blue_eel`'s
-/// router), with whether it belongs in the sitemap. The congratulations
-/// screen is reached only by finishing a level, so it isn't listed.
-pub const ROUTES: &[(&str, bool)] = &[
-    ("letter", true),
-    ("word", true),
-    ("capital", true),
-    ("congratulations", false),
-    ("experts", false),
-    // The admin's home, their Inbox (standards decision 0055 item 8).
-    ("admin", false),
-    ("flags", false),
-    ("usage", false),
-    ("agent-access", false),
-    // The admin's inbox (user feedback phase 6).
-    ("support-inbox", false),
-    ("feedback-inbox", false),
-    ("start-here", false),
-    ("questions", false),
-    ("shared-learners", false),
-    ("tracings", false),
-    ("feedback", false),
-    ("lettering", false),
-    ("contact-sheets", false),
-    ("setup-links", false),
-    ("practice-lab", false),
-    ("settings", false),
-    ("sign-in", false),
-    ("create-account", false),
-    ("welcome", false),
-    ("personas", false),
-    ("session", false),
-    ("learners", false),
-    ("data", false),
-    ("account", false),
-    ("students", false),
-    ("sharing", false),
-    ("grown-ups", true),
-    // An invitation's page (sparkhill decision 0008 item 8): opened by a
-    // link someone was sent, never searched for.
-    ("join", false),
-    // The user guide, compiled into the app (../blue_eel/src/pages/help.rs).
-    ("help", true),
-    ("privacy", true),
-    // Send feedback and Ask for help (user feedback phase 6): forms, not
-    // content. `support` is the page the Worker answers every private
-    // link, `/support/<id>`, with (../blue_eel_manage_worker/src/help_desk.rs).
-    ("send-feedback", false),
-    ("ask", false),
-    ("support", false),
-    // Where the money goes, which the runway bar links (../blue_eel/src/health.rs).
-    ("money", true),
-];
+/// The app's pages, from its own list.
+#[path = "../../blue_eel/src/site_pages.rs"]
+pub mod pages;
+
+use pages::Search;
 
 /// Crawlers that collect training data, blocked by WEB-206 ("Agents yes,
 /// training no", Jim 2026-11-28). The same list as jimhillr/www and me.
@@ -102,10 +53,9 @@ pub fn sitemap(lastmod: &str) -> String {
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
     );
     let paths = std::iter::once(String::new()).chain(
-        ROUTES
-            .iter()
-            .filter(|(_, listed)| *listed)
-            .map(|(route, _)| (*route).to_owned()),
+        pages::routes()
+            .filter(|page| page.search == Search::Listed)
+            .map(|page| page.name.to_owned()),
     );
     for path in paths {
         let _ = writeln!(
@@ -114,6 +64,25 @@ pub fn sitemap(lastmod: &str) -> String {
         );
     }
     out.push_str("</urlset>\n");
+    out
+}
+
+/// The `_headers` rules of every page with an address of its own: checked
+/// again on every load (WEB-305), and out of search where the page's entry
+/// says so. Release adds them to the bundle's `_headers`.
+#[must_use]
+pub fn page_headers() -> String {
+    let mut out = String::new();
+    for page in pages::routes() {
+        let _ = write!(
+            out,
+            "\n/{}\n  Cache-Control: public, max-age=0, must-revalidate\n",
+            page.name
+        );
+        if page.search == Search::KeptOut {
+            out.push_str("  X-Robots-Tag: noindex, nofollow\n");
+        }
+    }
     out
 }
 
@@ -316,7 +285,7 @@ mod tests {
                 "llms.txt should link {name}"
             );
             assert!(
-                ROUTES.iter().any(|(r, _)| r == route),
+                pages::routes().any(|page| page.name == *route),
                 "{route} should be one of the app's routes"
             );
         }

@@ -17,6 +17,21 @@ DX_PACKAGE = "web"  # app inside a Cargo workspace; see standards/tasks/dioxus-w
 description = "Debug build (locked to ../Cargo.lock)"
 run = "cargo build --locked"
 
+[tasks.dev]
+description = "Serve with hot reload, with the recipe and plan files the app fetches"
+# The native build of the app writes them into public/ (git-ignored), which
+# dx serves. Run it again after changing a recipe.
+run = [
+  "cargo run --quiet --locked -- files public",
+  "dx serve --platform web --port 8080 --package $DX_PACKAGE",
+]
+
 [tasks.release]
-description = "Release bundle into dist/ (locked to ../Cargo.lock)"
-run = "dx bundle --locked --platform web --release --out-dir dist --package $DX_PACKAGE"
+description = "Release bundle into dist/, a file for every page (locked to ../Cargo.lock)"
+# The app, then each page's words in its own HTML with the files agents read
+# (src/site.rs), dated by the commit. Native, not wasm.
+run = [
+  "rm -rf dist/public",
+  "dx bundle --locked --platform web --release --out-dir dist --package $DX_PACKAGE",
+  "cargo run --quiet --locked -- site dist/public \"$(git log -1 --format=%cs)\"",
+]

@@ -76,8 +76,16 @@ const COUNTED: &str = "When someone opens Blue Eel's website or comes back to it
 
 /// When a learner's use is never counted (`usage::counts`).
 const NEVER_COUNTED: &str = "Nothing is counted or sent this way during a learner's session. A \
-    browser that sends Do Not Track or Global Privacy Control isn't counted at all, and neither is \
+    browser that sends Do Not Track or Global Privacy Control isn't counted this way, and neither is \
     anyone in the app for tablets and computers.";
+
+/// The adults' total (`usage::adults` in the Worker). It is counted from a
+/// date the learner notice says Blue Eel keeps, so nothing a browser sends
+/// changes it.
+const ADULTS: &str = "We also count how many guardians and educators used Blue Eel in the last 30 \
+    days. That count uses only the date Blue Eel already keeps of when you last signed in, on the \
+    website or in the app, and sends nothing new from your browser, so it includes you even if \
+    your browser asks not to be tracked. We keep only the total, never who was in it.";
 
 /// The end of [`NEVER_COUNTED`] on the website: the native app counts
 /// nothing, so it has no button.
@@ -133,7 +141,7 @@ fn CountedHere() -> Element {
 pub fn Privacy() -> Element {
     let asked = words_of(InvitationKind::FollowLearner);
     rsx! {
-        PageHead { head: page_head::PRIVACY }
+        PageHead { head: page_head::PRIVACY.head }
         article {
             class: "page privacy eel-page eel-page-words eel-page-wide",
             h1 { class: "eel-plain eel-teal", "Privacy" }
@@ -205,6 +213,7 @@ pub fn Privacy() -> Element {
                         "{TO_STOP}"
                     }
                 }
+                p { class: "eel-plain", "{ADULTS}" }
                 p { class: "eel-plain", "{CRASHES}" }
                 if cfg!(not(feature = "native")) {
                     CountedHere {}
@@ -277,10 +286,13 @@ mod tests {
     #[test]
     fn the_page_says_what_is_counted_and_what_a_crash_report_holds() {
         let page = text(&crate::prerender::markup("/privacy"));
-        for says in [COUNTED, NEVER_COUNTED, CRASHES] {
+        for says in [COUNTED, NEVER_COUNTED, ADULTS, CRASHES] {
             assert!(page.contains(says), "missing: {says}");
         }
         assert!(!page.contains("no analytics"));
+        // The adults' total is on, so the page has to say it is.
+        let vars = include_str!("../../../blue_eel_manage_worker/wrangler.toml");
+        assert!(vars.contains("\nCOUNT_ADULTS = \"on\"\n"));
         assert_eq!(telemetry_visits::page::AWAY_MS, 30 * 60 * 1000);
         let worker = include_str!("../../../blue_eel_manage_worker/src/usage/crash.rs");
         assert!(worker.contains("pub const KEEP_DAYS: u64 = 90;"));

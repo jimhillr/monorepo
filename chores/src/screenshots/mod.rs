@@ -112,8 +112,15 @@ fn publish(root: &Path, dir: &Path, remote: &str, out: Option<&Path>) -> Result<
         .output()
         .context("running git remote")?;
     let url = String::from_utf8_lossy(&url.stdout);
-    let forge = publish::forge(&url)
-        .with_context(|| format!("can't tell the forge from remote {remote:?} ({url:?})"))?;
+    let forge = if publish::is_relay(&url, &crate::creds::secrets_url()) {
+        publish::behind_relay(
+            crate::relay::forge_of(&crate::creds::current_branch(root)?).as_deref(),
+        )
+    } else {
+        publish::forge(&url)
+    };
+    let forge =
+        forge.with_context(|| format!("can't tell the forge from remote {remote:?} ({url:?})"))?;
     let shots = publish::shots_in(dir)?;
     let commit = publish::commit_shots(root, dir, &shots)?;
     let section = publish::render(&shots, |file| {

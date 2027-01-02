@@ -6,8 +6,8 @@
 //! with a dash ("123-456") or without, and the whole product list and
 //! every saved order line are brought to that spelling.
 //!
-//! Ported from `Cmd_Import_Click` in `Av4_Utilities.frm`. Reading the
-//! file itself is not done here: see `docs/legacy/products.md`.
+//! Ported from `Cmd_Import_Click` in `Av4_Utilities.frm`. The file
+//! itself is read by `av4_import::product_file`.
 
 use rusqlite::{Connection, params};
 
@@ -46,6 +46,11 @@ pub struct FileProduct {
     /// not: a product added from one has no regular price, and one
     /// updated from it keeps the regular price it had.
     pub reg_price: Option<Money>,
+    /// The notes, when the file has that column (layout 16 on). Like
+    /// the regular price, a file without it leaves them as they were.
+    pub notes: Option<String>,
+    /// The special price, when the file has that column (layout 16 on).
+    pub special_price: Option<Money>,
 }
 
 /// What an import did.
@@ -202,9 +207,31 @@ pub fn import(
             add(db, &product, "Y")?;
             counts.added += 1;
         }
+        keep_notes(db, &product, row)?;
     }
     baseline::update_from_campaigns(db)?;
     Ok(counts)
+}
+
+/// Writes the two columns layout 16 added, for a file that has them.
+fn keep_notes(db: &Connection, product: &Product, row: &FileProduct) -> Result<()> {
+    if row.notes.is_none() && row.special_price.is_none() {
+        return Ok(());
+    }
+    db.execute(
+        "UPDATE products
+         SET notes = COALESCE(?1, notes), special_price = COALESCE(?2, special_price)
+         WHERE campaign_year = ?3 AND campaign_number = ?4
+           AND catalog_number = ?5 COLLATE NOCASE",
+        params![
+            row.notes,
+            row.special_price.map(Money::raw),
+            product.campaign.year,
+            product.campaign.number,
+            product.catalog_number,
+        ],
+    )?;
+    Ok(())
 }
 
 /// Overwrites a product already in its catalog and marks it for the

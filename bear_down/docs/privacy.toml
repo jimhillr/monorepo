@@ -86,16 +86,6 @@ lifetime = "Until you close the tab; used for a minute at most"
 why = "The latest odds the page read and the team they are for, so a reload doesn't ask for them each time. It is never sent."
 
 [[stored]]
-key = "static.cloudflareinsights.com"
-kind = "script"
-set_by = "Cloudflare"
-purpose = "measurement"
-lifetime = "Keeps nothing in your browser"
-leaves_device = true
-why = "Cloudflare Web Analytics counts page views without cookies or a personal id."
-exempt = "aggregate"
-
-[[stored]]
 key = "challenges.cloudflare.com"
 kind = "script"
 set_by = "Cloudflare"
@@ -157,18 +147,9 @@ why = "To show live scores and odds."
 kept = "No log of who asked is kept"
 purpose = "necessary"
 
-[[sent]]
-what = "Page views, without cookies or a personal id."
-to = "Cloudflare Web Analytics"
-why = "To count visits."
-kept = "As Cloudflare keeps Web Analytics data"
-purpose = "measurement"
-counts_only = true
-exempt = "aggregate"
-
 [[vendor]]
 name = "Cloudflare"
-role = "Hosts the site, its database and our feedback and scoreboard services, and runs Web Analytics and Turnstile"
+role = "Hosts the site, its database and our feedback and scoreboard services, and runs Turnstile"
 location = "Cloudflare's global network (United States company)"
 
 [[vendor]]

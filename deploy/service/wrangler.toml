@@ -1,11 +1,13 @@
-# deploy/service: the deploy service (deploy decision 0001). PHASE 0: LOCAL
-# ONLY. The conformance test runs it under `wrangler dev`; `mise run deploy`
-# deploys nothing. Going live is phase 2 and needs Jim's approval
-# (../docs/issues/deploy-phase-2-service-live.md).
+# deploy/service: the deploy service (deploy decision 0001). LIVE FOR ONE THING:
+# it keeps the bundles Push Main builds (README.md, "A bundle is handed
+# over"). It still deploys nothing: it has no deploy token, no signing
+# secret for the event hub and no target map, so every other route is shut
+# until phase 2 (../docs/issues/deploy-phase-2-service-live.md).
+# Free plan only: no usage_model, no [limits] (standards/docs/free-tiers.md).
+# Served on deploy.jimhillr.com by infra's zones.rs.
 
-# A resource ID with the local lifecycle (NAM-202): the record is
-# ../docs/resources/jhr-sv-l1-4r41kkpq.toml.
-name = "jhr-sv-l1-4r41kkpq"
+# A resource ID (NAM-202): ../docs/resources/jhr-sv-p1-j3a4ysq6.toml.
+name = "jhr-sv-p1-j3a4ysq6"
 main = "build/worker/shim.mjs"
 compatibility_date = "2026-11-01"
 workers_dev = false
@@ -22,8 +24,21 @@ command = "cargo install -q worker-build --version 0.9.0 --locked && worker-buil
 # RETRY_SECONDS, DEPLOY_WEBHOOK_SECRET and TARGET_MAP.
 [vars]
 
+# Only what the Worker writes itself. No invocation logs: they would keep
+# callers' IPs.
 [observability]
 enabled = true
+
+  [observability.logs]
+  invocation_logs = false
+
+# The bundles, by project and commit: private, bound only here, so no key for
+# it exists. Its resource ID is ../docs/resources/jhr-os-p1-5jhyn77f.toml. The
+# deploy makes it within the R2 bucket budget and has each bundle deleted
+# after 30 days, the shared default (3 is the aim: forge/issues/deploys-2).
+[[r2_buckets]]
+binding = "BUNDLES"
+bucket_name = "jhr-os-p1-5jhyn77f"
 
 # One SQLite-backed Durable Object for each target.
 [[durable_objects.bindings]]

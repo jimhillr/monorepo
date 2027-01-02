@@ -236,7 +236,8 @@ source holds the full rule. Terms are in alphabetical order.
 
 ## Evals, requirements and verdicts
 
-- **Means:** a project's requirements live in `docs/requirements.md`; its
+- **Means:** a project's requirements live in `docs/requirements/`, one file
+  each (`docs/requirements.md` until the project is split); its
   evals (`evals.toml`) check them, and each requirement gets a verdict:
   `met`, `degraded`, `not met` or `unknown`. **Degraded** means it isn't
   failing in production, but its evidence is weak: an eval errors, is

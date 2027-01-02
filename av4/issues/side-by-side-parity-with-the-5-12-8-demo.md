@@ -70,7 +70,6 @@ Every difference we keep on purpose is listed in `docs/parity-differences.md`, e
 
 - The version shown is 6, and the run history records it.
 - The database is SQLite, not Jet, and card details are stored encrypted.
-- Two unused payment columns (see `payments-has-two-columns-the-original-never-made.md`).
 - Palm sync, web order submission and FTP are left out.
 - Fonts and window chrome follow the new toolkit.
 

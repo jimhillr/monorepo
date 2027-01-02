@@ -48,8 +48,8 @@ pub fn count(full: &Schedule, year: u16, week: u8) -> Result<Count, Box<dyn Erro
     for team in Team::all() {
         let seeds = (1..=DIVISION_SEEDS).map(|seed| Goal::seeded(seed, field.wild_cards));
         for goal in seeds.chain([Goal::Playoffs]) {
-            let facts = search(&field, team, goal).facts;
-            for limit in limits(&field, team, goal, &facts) {
+            let answer = search(&field, team, goal);
+            for limit in limits(&field, team, goal, &answer) {
                 let (kind, place) = (&limit.kind, limit.place);
                 *match &limit.why {
                     Tight::Shown(results)

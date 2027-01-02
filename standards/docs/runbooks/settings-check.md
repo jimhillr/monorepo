@@ -2,8 +2,9 @@
 
 - **Kind:** recurring. Each setting in `standards/settings.toml` has its own
   period (`every`, 30 or 90 days).
-- **Status:** ongoing. Each due check is an
-  `issues/human/settings-check-<id>.md` task, written by the weekly digest.
+- **Status:** ongoing. Pane's [Human issues](https://pane.jimhillr.com/human-issues)
+  page lists the checks that are due. A few have a task of their own,
+  `issues/human/settings-check-<id>.md`.
 - **Time:** about 1 to 3 minutes per check
 - **Cost:** $0
 
@@ -27,8 +28,8 @@ access).
 
 ## Steps
 
-1. Open the task (or the digest's "Checks due" line). It says the setting's
-   id, what it should be, and where to look.
+1. Open the check under "Settings to check" on that page (or its task). It
+   says the setting's id, what it should be, and where to look.
 2. Open that page (`where` in `standards/settings.toml`) and compare it
    with `expect`.
 3. Reply in the Claude project with "ok", or what is wrong, naming the id.
@@ -41,8 +42,9 @@ not, and its scopes.
 ## Verify
 
 An agent records your answer in `standards/settings-checks.jsonl` with
-`evals_cli human-checks answer` and deletes the task in a PR. An answer
-other than "ok" files a fix, and the check comes back next week until it's
+`evals_cli human-checks answer` and deletes the task, if it had one, in a PR.
+Pane stops asking when that PR is deployed. An answer
+other than "ok" files a fix, and the check stays on the page until it's
 "ok".
 
 ## Undo or rotate

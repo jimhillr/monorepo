@@ -35,7 +35,7 @@ decision 0026 that allows it, and the checker
 | Own game | 5, a team's own better result never hurts | The game is the team's, the result is its worst still allowed (best for "out of reach"), and the move stays inside the claim's caps. Never for "no finish has this seed": another win can take the team past the seed, so that claim lists every way its own games can go |
 | Split on a game | Every result is covered | A branch for each result still allowed, and no other |
 | Records leaf | 1, records come first | The bounds on every record, added up again: no team that can still finish level or ahead is enough to keep the team out (or the teams already past it are enough). For "no finish has this seed", one of three: out for the seed, in for the next better one, or the seeds ahead of the team, counted in one go, can't add up to the seed |
-| Settled leaf | 2, depth 2 is local | The team and every team that can finish level with it have all their games fixed. One such finish is played through the standings code. Where a tie goes past conference record, the claim has to hold at the best and at the worst seed that tie can leave the team (`seed_range` in [`rules.rs`](src/rules.rs)) |
+| Settled leaf | 2, depth 2 is local | The team and every team that can finish level with it have all their games fixed. A rival the claim's own cap keeps below the team's record can't, so its games may stay open, and the finish played has it below (`kept_under` in [`rules.rs`](src/rules.rs)). One such finish is played through the standings code. Where a tie goes past conference record, the claim has to hold at the best and at the worst seed that tie can leave the team (`seed_range` in [`rules.rs`](src/rules.rs)) |
 | Margin leaf | 3, strength margins are sums | As the settled leaf, for ties that go on to strength of victory or of schedule: the range of each margin, added up again with one term for each game left ([`margin.rs`](src/margin.rs)), stays on one side of zero |
 | Capped leaf | The claim's own condition | A team is already past what the claim lets it finish on, so no finish here is covered |
 
@@ -125,6 +125,9 @@ question, and [`tight.rs`](src/tight.rs) has three answers:
 | Tight | A finish reaches one fewer and the team isn't In | The checker plays it (`check::tight`) |
 | Says the same | One fewer covers the same finishes, because the team's own results or another rival's number already ask for as much. The number stays where records put it, so the page keeps naming a rival that is still in the race | The search, held against random finishes in the tests |
 | Not known | The search ran out of time, or stopped at a tie it can't settle | Nobody, and the build counts it |
+
+Most of what is not known is a No. 2 or No. 3 seed two or three weeks out
+([exact-12](../issues/exact-12-settle-more-games-in-time.md)).
 
 When one fewer is enough and says more, the number goes lower. So a rival
 that can't win the division in any finish has no number, as the Saints had

@@ -47,6 +47,10 @@ pub fn defaults(products: &mut Table, before: i64, answers: &Answers, notes: &mu
             Note::BaselinePricesKept
         });
     }
+    if before < 16 {
+        products.set_all("Products Notes", &Value::Text(String::new()));
+        products.set_all("Products Special Price", &Value::Money(0));
+    }
 }
 
 /// Layout 6 added the regular price. The original asked whether the

@@ -26,18 +26,24 @@ fn locked_package_version(lockfile: &str, package_name: &str) -> Option<String> 
     None
 }
 
+/// What the task runs: its one command, or its list, a command to a line.
 fn task_run_line(mise_toml: &str, task: &str) -> Option<String> {
     let header = format!("[tasks.{task}]");
-    mise_toml
+    let mut lines = mise_toml
         .lines()
         .map(str::trim)
         .skip_while(|line| *line != header)
         .skip(1)
-        .take_while(|line| !line.starts_with('['))
-        .find_map(|line| {
-            let (key, value) = line.split_once('=')?;
-            (key.trim() == "run").then(|| value.trim().to_string())
-        })
+        .take_while(|line| !line.starts_with('['));
+    let run = lines.by_ref().find_map(|line| {
+        let (key, value) = line.split_once('=')?;
+        (key.trim() == "run").then(|| value.trim().to_string())
+    })?;
+    if run != "[" {
+        return Some(run);
+    }
+    let commands: Vec<&str> = lines.take_while(|line| *line != "]").collect();
+    Some(commands.join("\n"))
 }
 
 fn pinned_tool_version(mise_toml: &str, tool: &str) -> Option<String> {
@@ -105,9 +111,21 @@ fn test_build_and_release_tasks_use_locked() {
     for task in ["build", "release"] {
         let run = task_run_line(&web_mise, task)
             .unwrap_or_else(|| panic!("cookbook/web/mise.toml should define [tasks.{task}]"));
+        // One command, or a list with one on each line.
+        let builds = run
+            .lines()
+            .filter(|line| line.contains("cargo ") || line.contains("dx "));
+        let mut any = false;
+        for command in builds {
+            any = true;
+            assert!(
+                command.contains("--locked"),
+                "cookbook/web/mise.toml [tasks.{task}] should pass --locked, got {command}"
+            );
+        }
         assert!(
-            run.contains("--locked"),
-            "cookbook/web/mise.toml [tasks.{task}] should pass --locked, got {run}"
+            any,
+            "cookbook/web/mise.toml [tasks.{task}] builds nothing: {run}"
         );
     }
 

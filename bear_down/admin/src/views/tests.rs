@@ -59,6 +59,14 @@ fn only_an_admin_sees_the_admin_pages() {
     }
 }
 
+/// The foot of the page says whose it is, with this year (COPY-101).
+#[test]
+fn the_footer_says_whose_it_is() {
+    let html = admin(Some(Some(vec![])));
+    let footer = html.split("admin-footer").nth(1).expect("a footer");
+    assert!(footer.contains("Jim Hill") && footer.contains("/help#privacy"));
+}
+
 #[test]
 fn what_is_wrong_comes_first_each_with_its_fix() {
     let html = admin(Some(Some(vec![problem("scores"), problem("odds")])));

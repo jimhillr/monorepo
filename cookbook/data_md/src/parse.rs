@@ -219,6 +219,13 @@ fn tags(content: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// The recipe day in the file's `day-N` tag.
+pub(crate) fn day(content: &str) -> Option<u32> {
+    tags(content)
+        .iter()
+        .find_map(|tag| tag.strip_prefix("day-")?.parse().ok())
+}
+
 /// The trimmed value of the first line starting with `field`, or `None` if it is missing or empty.
 fn text_field(content: &str, field: &str) -> Option<String> {
     let value = content

@@ -1,7 +1,8 @@
 //! The public surfaces inventory and audit: every host the code makes public,
-//! what claims it, and the live Cloudflare account against both. The rules
-//! (THR-012, THR-013 and the live comparison) are `risk_model`'s; "Public
-//! surfaces" in `standards/docs/security.md` explains them.
+//! what claims it, the live Cloudflare account against both, and what each
+//! declared address answers against its threat model. The rules (THR-012 to
+//! THR-014 and the live comparisons) are `risk_model`'s; "Public surfaces" and
+//! "Live check" in `standards/docs/security.md` explain them.
 //!
 //! `build.rs` builds the files the inventory reads into the Worker, so they
 //! are `main`'s as of its last deploy. A change to one of them redeploys it
@@ -10,8 +11,8 @@
 use std::collections::BTreeMap;
 
 use risk_model::{
-    Domain, EndpointRow, Host, Inventory, LiveAccessApp, LiveAccount, LivePages, LiveWorker,
-    inventory_of,
+    Account, Date, Domain, EndpointRow, Host, Inventory, LiveAccessApp, LiveAccount, LiveCheck,
+    LivePages, LiveWorker, PagesProject, Probe, inventory_of,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -30,10 +31,20 @@ const DUE_AFTER_MS: u64 = (7 * 24 - 1) * 60 * 60 * 1000;
 /// `standards/resources.toml` keeps or retires by hand.
 const WARNING: &str = "warning: ";
 
-/// What the job read of the account, and each read that failed.
+/// The report's format. A report in an older one is due again at once.
+const VERSION: u32 = 3;
+
+/// The most of a `security.txt` that is kept.
+const BODY_CHARS: usize = 4096;
+
+/// What the job read of the account, what each address answered, and each
+/// read that failed.
 #[derive(Debug, Default)]
 pub struct Reads {
     pub live: LiveAccount,
+    /// The newest preview address of each Pages project that has one.
+    pub previews: BTreeMap<String, String>,
+    pub probes: Vec<Probe>,
     pub errors: Vec<String>,
 }
 
@@ -43,9 +54,37 @@ impl Reads {
         read.map_err(|e| self.errors.push(format!("{what}: {e}")))
             .ok()
     }
+
+    /// The account read so far against the threat models of the files built
+    /// into this Worker.
+    #[must_use]
+    pub fn live_check(&self) -> LiveCheck {
+        self.check_of(&built_in_files())
+    }
+
+    fn check_of(&self, files: &BTreeMap<String, String>) -> LiveCheck {
+        let project = |p: &LivePages| PagesProject {
+            name: p.name.clone(),
+            domains: p.domains.clone(),
+            preview_url: self.previews.get(&p.name).cloned(),
+        };
+        let account = Account {
+            pages: self.live.pages.iter().map(project).collect(),
+            workers: self.live.workers.iter().map(|w| w.name.clone()).collect(),
+        };
+        LiveCheck::new(files, account)
+    }
 }
 
-/// `reports/public-surfaces.json`, version 2.
+/// The files built into this Worker, by repo-relative path.
+fn built_in_files() -> BTreeMap<String, String> {
+    built_in::FILES
+        .iter()
+        .map(|(path, text)| ((*path).to_owned(), (*text).to_owned()))
+        .collect()
+}
+
+/// `reports/public-surfaces.json`, version [`VERSION`].
 #[derive(Debug, Serialize)]
 pub struct PublicSurfacesReport {
     pub version: u32,
@@ -54,6 +93,11 @@ pub struct PublicSurfacesReport {
     pub files: String,
     /// What breaks a rule or differs from the code.
     pub findings: Vec<String>,
+    /// What a live address or deployment does that its threat model doesn't
+    /// say.
+    pub mismatches: Vec<String>,
+    /// How many addresses were asked.
+    pub asked: usize,
     /// Live, but kept or retired by hand on purpose.
     pub warnings: Vec<String>,
     /// What the job couldn't read, so didn't check.
@@ -67,11 +111,7 @@ impl PublicSurfacesReport {
     /// The report on the files built into this Worker.
     #[must_use]
     pub fn new(taken_at: String, reads: Reads) -> Self {
-        let files = built_in::FILES
-            .iter()
-            .map(|(path, text)| ((*path).to_owned(), (*text).to_owned()))
-            .collect();
-        Self::of(&files, taken_at, reads)
+        Self::of(&built_in_files(), taken_at, reads)
     }
 
     fn of(files: &BTreeMap<String, String>, taken_at: String, reads: Reads) -> Self {
@@ -95,13 +135,23 @@ impl PublicSurfacesReport {
                 None => findings.push(found),
             }
         }
+        let check = reads.check_of(files);
         let mut errors = reads.errors;
         errors.extend(left_out);
+        let mismatches = match taken_at.get(..10).unwrap_or_default().parse::<Date>() {
+            Ok(today) => check.findings(&reads.probes, today),
+            Err(why) => {
+                errors.push(format!("today's date: {why}"));
+                Vec::new()
+            }
+        };
         Self {
-            version: 2,
+            version: VERSION,
             taken_at,
             files: files_id(),
             findings,
+            mismatches,
+            asked: reads.probes.len(),
             warnings,
             errors,
             hosts,
@@ -114,10 +164,12 @@ impl PublicSurfacesReport {
     #[must_use]
     pub fn failed(taken_at: String, error: String) -> Self {
         Self {
-            version: 2,
+            version: VERSION,
             taken_at,
             files: files_id(),
             findings: Vec::new(),
+            mismatches: Vec::new(),
+            asked: 0,
             warnings: Vec::new(),
             errors: vec![error],
             hosts: Vec::new(),
@@ -130,9 +182,11 @@ impl PublicSurfacesReport {
     #[must_use]
     pub fn summary(&self) -> String {
         format!(
-            "public-surfaces: {} host(s), {} finding(s), {} warning(s), {} error(s)",
+            "public-surfaces: {} host(s), {} finding(s), {} address(es) asked, {} mismatch(es), {} warning(s), {} error(s)",
             self.hosts.len(),
             self.findings.len(),
+            self.asked,
+            self.mismatches.len(),
             self.warnings.len(),
             self.errors.len()
         )
@@ -154,11 +208,13 @@ pub fn files_id() -> String {
 /// Whether the daily cron should run the check: weekly (Jim, 2026-12-09:
 /// "We don't need to run the API surface audit everyday. More like once a
 /// week."), and sooner when the files have changed since the last report,
-/// written at `at_ms`, or it couldn't read everything.
+/// written at `at_ms`, it couldn't read everything, or an older version of
+/// this job wrote it.
 #[must_use]
 pub fn due(last: Option<(&str, u64)>, now_ms: u64) -> bool {
     #[derive(Deserialize)]
     struct Last {
+        version: u32,
         files: String,
         errors: Vec<String>,
     }
@@ -167,7 +223,7 @@ pub fn due(last: Option<(&str, u64)>, now_ms: u64) -> bool {
     };
     now_ms.saturating_sub(at_ms) >= DUE_AFTER_MS
         || serde_json::from_str::<Last>(json).map_or(true, |last| {
-            !last.errors.is_empty() || last.files != files_id()
+            last.version != VERSION || !last.errors.is_empty() || last.files != files_id()
         })
 }
 
@@ -235,6 +291,47 @@ pub fn parse_pages_projects_page(body: &str) -> Result<Vec<LivePages>, String> {
             })
         })
         .collect())
+}
+
+/// Parses `GET /accounts/{id}/pages/projects/{name}/deployments?env=preview&per_page=1`:
+/// the newest preview's address, or `None` when there is no preview.
+///
+/// # Errors
+///
+/// When the answer isn't a success or has no list.
+pub fn parse_newest_preview(body: &str) -> Result<Option<String>, String> {
+    Ok(list(body)?
+        .first()
+        .and_then(|d| d["url"].as_str())
+        .map(ToOwned::to_owned))
+}
+
+/// One address's answer. `headers` may repeat a name; the values are joined.
+/// `body` is what the caller read of a `security.txt`, `None` for any other.
+#[must_use]
+pub fn probe(
+    url: String,
+    status: u16,
+    headers: impl Iterator<Item = (String, String)>,
+    body: Option<&str>,
+) -> Probe {
+    let mut by_name: BTreeMap<String, String> = BTreeMap::new();
+    for (name, value) in headers {
+        by_name
+            .entry(name.to_ascii_lowercase())
+            .and_modify(|all| {
+                all.push_str(", ");
+                all.push_str(&value);
+            })
+            .or_insert(value);
+    }
+    Probe {
+        url,
+        status,
+        location: by_name.get("location").cloned(),
+        headers: by_name,
+        body: body.map(|text| text.chars().take(BODY_CHARS).collect()),
+    }
 }
 
 /// Parses `GET /accounts/{id}/access/apps`.
@@ -334,6 +431,9 @@ mod tests {
         assert_eq!(report.errors, Vec::<String>::new());
         assert_eq!(report.findings, Vec::<String>::new());
         assert!(report.hosts.len() > 20 && !report.endpoints.is_empty());
+        assert_eq!(report.asked, 0);
+        let targets = Reads::default().live_check().targets();
+        assert!(targets.len() > 20, "{}", targets.len());
     }
 
     #[test]
@@ -345,11 +445,81 @@ mod tests {
         assert!(due(None, day));
         assert!(!due(Some((&good, day)), 7 * day));
         assert!(due(Some((&good, day)), 8 * day - 5));
+        let older = good.replace("\"version\":3", "\"version\":2");
+        assert!(older != good && due(Some((&older, day)), day));
         report.files = "other".into();
         assert!(due(Some((&json(&report), day)), day));
         let failed = PublicSurfacesReport::failed(AT.into(), "HTTP 503".into());
         assert!(due(Some((&json(&failed), day)), day));
         assert!(due(Some(("{}", day)), day));
+    }
+
+    #[test]
+    fn reads_the_newest_preview_and_an_answer() {
+        let one = r#"{"success":true,"result":[{"url":"https://abc.p.pages.dev"}]}"#;
+        assert_eq!(
+            parse_newest_preview(one),
+            Ok(Some("https://abc.p.pages.dev".to_string()))
+        );
+        assert_eq!(
+            parse_newest_preview(r#"{"success":true,"result":[]}"#),
+            Ok(None)
+        );
+        assert!(parse_newest_preview(r#"{"success":false,"errors":["no"]}"#).is_err());
+
+        let headers = [("Location", "https://a"), ("Vary", "a"), ("vary", "b")]
+            .map(|(k, v)| (k.to_string(), v.to_string()));
+        let long = "é".repeat(5000);
+        let got = probe("https://x".into(), 302, headers.into_iter(), Some(&long));
+        assert_eq!(got.location.as_deref(), Some("https://a"));
+        assert_eq!(got.headers["vary"], "a, b");
+        assert_eq!(got.body.map(|b| b.chars().count()), Some(4096));
+    }
+
+    /// A site is held to its threat model from the same listing.
+    #[test]
+    fn reports_a_site_that_does_not_answer_as_its_threat_model_says() {
+        let files = [
+            (
+                "app/wrangler.toml",
+                "name = \"app\"\npages_build_output_dir = \"dist\"\n",
+            ),
+            (
+                "app/docs/threat.toml",
+                "reviewed = \"2026-12-09\"\nsummary = \"s\"\n[[surface]]\nname = \"site\"\nkind = \"pages\"\nurl = \"https://app.pages.dev/x\"\naccess = \"public\"\ndata = \"public\"\n",
+            ),
+        ]
+        .map(|(path, text)| (path.to_owned(), text.to_owned()))
+        .into();
+        let mut reads = Reads::default();
+        reads.live.access = Some(Vec::new());
+        reads.live.pages = vec![LivePages {
+            name: "app".into(),
+            domains: Vec::new(),
+        }];
+        reads
+            .previews
+            .insert("app".into(), "https://abc.app.pages.dev".into());
+        let urls: Vec<String> = reads
+            .check_of(&files)
+            .targets()
+            .into_iter()
+            .map(|t| t.url)
+            .collect();
+        assert_eq!(
+            urls,
+            ["https://app.pages.dev/x", "https://abc.app.pages.dev"]
+        );
+        reads.probes = urls
+            .into_iter()
+            .zip([200, 404])
+            .map(|(url, status)| probe(url, status, std::iter::empty(), None))
+            .collect();
+        let report = PublicSurfacesReport::of(&files, AT.into(), reads);
+        assert_eq!(report.errors, Vec::<String>::new());
+        assert_eq!((report.asked, report.mismatches.len()), (2, 2));
+        assert!(report.mismatches[0].contains("is public but doesn't send"));
+        assert!(report.mismatches[1].contains("answered 404"));
     }
 
     /// Every way the account can differ from the code.

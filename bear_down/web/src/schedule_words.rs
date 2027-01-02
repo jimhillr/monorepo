@@ -102,6 +102,47 @@ pub fn finished(answer: &Answer, team: &str, winner: Option<&str>, past: bool) -
     }
 }
 
+/// What is settled of a game before the odds have a say: the team's `own` game
+/// is always its pick, in a week the calculator can't settle and once the
+/// team is out too (BEAR-001); any other game is what the calculator says.
+pub fn settled(answer: Option<Answer>, own: bool) -> Option<Answer> {
+    if own { Some(Answer::Own) } else { answer }
+}
+
+/// What a finished game says when the rules took a side before its week's
+/// first game and the calculator hadn't settled it: the result is good or
+/// bad for `pick`, whatever the odds made of it (decision 0024, point 3).
+pub fn finished_by_rules(pick: &str, team: &str, winner: Option<&str>, past: bool) -> Final {
+    let nick = nickname(team);
+    let outcome = Outcome::of(Some(pick), winner);
+    let lead = if past { "Root for" } else { "We rooted for" };
+    Final {
+        outcome,
+        label: words::outcome_label(outcome, "matters", nick),
+        said: format!(
+            "{lead} the {}: by the standings and tiebreakers alone, {} could help the {nick}.",
+            nickname(pick),
+            a_win(pick)
+        ),
+    }
+}
+
+/// What a finished game says without the odds, as the page picked it before:
+/// what is [`settled`], then the side `by_rules`. `None` leaves it to the
+/// odds of then.
+pub fn finished_without_odds(
+    answer: Option<Answer>,
+    by_rules: Option<&str>,
+    (team, own): (&str, bool),
+    winner: Option<&str>,
+    past: bool,
+) -> Option<Final> {
+    settled(answer, own).map_or_else(
+        || by_rules.map(|pick| finished_by_rules(pick, team, winner, past)),
+        |answer| Some(finished(&answer, team, winner, past)),
+    )
+}
+
 /// The pill on a game the calculator hasn't settled, and whether it holds a
 /// pick: the side `by_rules`
 /// takes first, then the odds' `root_for`, "Probably" when it is a `lean`,
@@ -182,6 +223,53 @@ mod tests {
         let own = finished(&Answer::Own, "CHI", Some("GB"), false);
         assert_eq!(own.label, "Bad for the Bears");
         assert_eq!(own.said, "We rooted for the Bears: the Bears' own game.");
+    }
+
+    /// The odds called these games "Barely mattered" on a past week the
+    /// calculator can't settle.
+    #[test]
+    fn a_finished_game_goes_by_the_rules_where_the_calculator_has_no_answer() {
+        let said = |answer, rule, own, winner, past| {
+            finished_without_odds(answer, rule, ("CHI", own), winner, past)
+        };
+        let won = said(None, Some("LAC"), false, Some("LAC"), false);
+        assert_eq!(
+            won,
+            Some(Final {
+                outcome: Outcome::Good,
+                label: "Good for the Bears".to_string(),
+                said: "We rooted for the Chargers: by the standings and tiebreakers alone, a Chargers win could help the Bears.".to_string(),
+            })
+        );
+        let lost = said(None, Some("LAC"), false, Some("SF"), true);
+        assert_eq!(
+            lost.as_ref().map(|said| said.label.as_str()),
+            Some("Bad for the Bears")
+        );
+        assert!(lost.is_some_and(|lost| lost.said.starts_with("Root for the Chargers: ")));
+        // What is proven goes first, and the odds come last.
+        let either = said(Some(Answer::EitherWay), Some("LAC"), false, None, false);
+        assert_eq!(
+            either.map(|said| said.label).as_deref(),
+            Some(WAS_EITHER_WAY)
+        );
+        assert_eq!(said(None, None, false, Some("SF"), false), None);
+    }
+
+    #[test]
+    fn the_teams_own_game_is_always_its_pick() {
+        // Out of the playoffs, in a week the calculator can't settle.
+        assert_eq!(settled(None, true), Some(Answer::Own));
+        assert_eq!(settled(None, false), None);
+        let lost = finished_without_odds(None, None, ("ARI", true), Some("LA"), true);
+        let lost = lost.map(|said| (said.label, said.said));
+        assert_eq!(
+            lost,
+            Some((
+                "Bad for the Cardinals".to_string(),
+                "Root for the Cardinals: the Cardinals' own game.".to_string()
+            ))
+        );
     }
 
     #[test]

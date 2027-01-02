@@ -39,7 +39,8 @@ pub struct ProjectRequirements {
     /// Active `must` requirements.
     #[serde(default)]
     pub musts: u32,
-    /// `must` requirements with at least one production-stage result.
+    /// `must` requirements with a production-stage pass or fail in the last
+    /// few days.
     #[serde(default)]
     pub musts_in_production: u32,
     #[serde(default)]

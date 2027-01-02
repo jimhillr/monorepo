@@ -28,16 +28,19 @@
 //! It also serves `/livez`, `/readyz`, `/startupz`, `/healthz`, `/infoz`
 //! and `/version.json`, like every deployed thing. It holds no secret and
 //! no fan data, and its only outbound calls are nflverse's `games.csv` and,
-//! for `POST /injuries`, its injury reports (`injuries.rs`). `POST
-//! /standings` answers the standings page and the season's finals
-//! (`standings.rs`).
+//! for `POST /injuries`, its injury reports (`injuries.rs`), and for `POST
+//! /stats`, its stats. `POST /standings` answers the standings page and the
+//! season's finals (`standings.rs`), and `POST /stats` and `POST /matchups`
+//! every page of theirs (`pages.rs`).
 //!
 //! Usage: `bear_down compute serve [--listen <addr:port>] [--games <path or
-//! URL>] [--simulations <n>] [--injuries <path or URL>]`.
+//! URL>] [--simulations <n>] [--injuries <path or URL>] [--team-stats <path
+//! or URL>] [--player-stats <path or URL>]`.
 
 mod answer;
 mod http;
 mod injuries;
+mod pages;
 mod standings;
 
 use anyhow::{Context, bail};
@@ -46,7 +49,7 @@ use anyhow::{Context, bail};
 /// because its Durable Object reaches it from outside the instance.
 pub const LISTEN: &str = "0.0.0.0:8080";
 
-const USAGE: &str = "usage: bear_down compute serve [--listen <addr:port>] [--games <path or URL>] [--simulations <n>] [--injuries <path or URL>]";
+const USAGE: &str = "usage: bear_down compute serve [--listen <addr:port>] [--games <path or URL>] [--simulations <n>] [--injuries <path or URL>] [--team-stats <path or URL>] [--player-stats <path or URL>]";
 
 /// The `compute` subcommand's options.
 #[derive(Debug, Clone, PartialEq)]
@@ -61,6 +64,9 @@ pub struct Args {
     /// A local path or an http(s) URL for nflverse's injuries file, read on
     /// every `POST /injuries`; the season's release file when `None`.
     pub injuries: Option<String>,
+    /// The same for its team and player stats, read on every `POST /stats`.
+    pub team_stats: Option<String>,
+    pub player_stats: Option<String>,
 }
 
 pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args> {
@@ -75,6 +81,8 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
         games: crate::GAMES_URL.to_string(),
         simulations: None,
         injuries: None,
+        team_stats: None,
+        player_stats: None,
     };
     while let Some(arg) = args.next() {
         let mut value = || args.next().with_context(|| format!("{arg} needs a value"));
@@ -82,6 +90,8 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> anyhow::Result<Args
             "--listen" => parsed.listen = value()?,
             "--games" => parsed.games = value()?,
             "--injuries" => parsed.injuries = Some(value()?),
+            "--team-stats" => parsed.team_stats = Some(value()?),
+            "--player-stats" => parsed.player_stats = Some(value()?),
             "--simulations" => {
                 let text = value()?;
                 let count: u32 = text
@@ -188,6 +198,8 @@ mod tests {
                 games: crate::GAMES_URL.to_string(),
                 simulations: None,
                 injuries: None,
+                team_stats: None,
+                player_stats: None,
             })
         );
     }
@@ -204,13 +216,19 @@ mod tests {
                 "--simulations",
                 "500",
                 "--injuries",
-                "i.csv"
+                "i.csv",
+                "--team-stats",
+                "t.csv",
+                "--player-stats",
+                "p.csv"
             ]),
             Ok(Args {
                 listen: "127.0.0.1:0".to_string(),
                 games: "g.csv".to_string(),
                 simulations: Some(500),
                 injuries: Some("i.csv".to_string()),
+                team_stats: Some("t.csv".to_string()),
+                player_stats: Some("p.csv".to_string()),
             })
         );
     }

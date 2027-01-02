@@ -40,7 +40,7 @@ pub const COMPARED: [(&str, &str, &str); 6] = [
 #[component]
 pub fn GrownUps() -> Element {
     rsx! {
-        PageHead { head: page_head::GROWN_UPS }
+        PageHead { head: page_head::GROWN_UPS.head }
         section {
             class: "eel-page eel-page-wide",
             "aria-labelledby": "grown-ups-title",

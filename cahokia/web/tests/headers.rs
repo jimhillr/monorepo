@@ -44,4 +44,12 @@ fn pages_headers_send_the_security_headers() {
         pages_header("Strict-Transport-Security"),
         Some("max-age=31536000; includeSubDomains")
     );
+    assert_eq!(
+        pages_header("Permissions-Policy"),
+        Some("camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+    );
+    assert_eq!(
+        pages_header("Cross-Origin-Opener-Policy"),
+        Some("same-origin")
+    );
 }

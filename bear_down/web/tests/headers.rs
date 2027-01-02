@@ -50,6 +50,8 @@ fn pages_headers_send_security_headers_and_no_wildcard_cache_control() {
         rule_headers("/*", "Cross-Origin-Opener-Policy"),
         vec!["same-origin"]
     );
+    // Bear Down counts its own visits (decision 0023): no other counter loads.
+    assert!(!PAGES_HEADERS.contains("cloudflareinsights"));
     // Keep Cache-Control off `/*` so more specific rules don't emit two
     // conflicting Cache-Control headers.
     assert_eq!(rule_headers("/*", "Cache-Control"), [] as [&str; 0]);
@@ -73,11 +75,7 @@ fn only_the_admins_page_may_call_sign_in_and_nothing_measures_it() {
     let admin = rule_headers("/admin", "Content-Security-Policy");
     assert!(admin[0].contains(SIGN_IN), "{admin:?}");
     assert!(!rule_headers("/*", "Content-Security-Policy")[0].contains(SIGN_IN));
-    for left_out in [
-        "cloudflareinsights",
-        "challenges.cloudflare.com",
-        "'unsafe-inline'",
-    ] {
+    for left_out in ["challenges.cloudflare.com", "'unsafe-inline'"] {
         assert!(!admin[0].contains(left_out), "{left_out}");
     }
     // Without this both policies would apply, and sign-in would be blocked.

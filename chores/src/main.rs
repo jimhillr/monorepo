@@ -8,6 +8,7 @@ mod ask;
 mod authz;
 mod badges;
 mod big_files;
+mod carry_files;
 mod ci_inputs;
 mod ci_passes;
 mod ci_reuse;
@@ -19,6 +20,7 @@ mod deploy_envs;
 mod deploy_ref;
 mod diagrams;
 mod effects;
+mod email_columns;
 mod favicons;
 mod feedback;
 mod forge;
@@ -221,6 +223,10 @@ enum Command {
     /// infra/docs/secrets.toml, otherwise `production` (iam decision 0002).
     /// Prints a JSON object, project folder to environment.
     DeployEnvs(deploy_envs::Args),
+    /// Put the files of the live build a deploy replaces into the new one, so
+    /// an open tab still finds its parts (deploy decision 0005, item 1), and
+    /// list both in build-files.txt for the next deploy and the page.
+    CarryFiles(carry_files::Args),
     /// Stake a claim on a project on the `claims` data branch (genai decision
     /// 0003): claim, renew, release, list.
     Claims(claims::Args),
@@ -446,9 +452,9 @@ enum Command {
         json: bool,
     },
     /// The evals check (EVL-*, standards/docs/evals.md): run the evals
-    /// project's `evals check` once any project has a docs/requirements.md
-    /// or evals.toml. Exits 1 when one of those files can't be read
-    /// (EVL-009) or a rule doesn't hold (EVL-010); the rest are warnings.
+    /// project's `evals check` once any project has requirements or an
+    /// evals.toml. Exits 1 when it finds an error, such as a file that
+    /// can't be read (EVL-009); the rest are warnings.
     /// Run by `mise run //:audit`.
     EvalsCheck,
     /// The royalty check (ROY-001, RTOML-*, standards/docs/configuration.md):
@@ -550,6 +556,13 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// PID-101, PID-102: no database keeps an email, a mail address or a phone
+    /// number outside an open request or invitation, or finds people by one
+    /// (standards/docs/account-ids.md). Reads every migration and the `CREATE
+    /// TABLE`s in Rust against standards/email-columns.toml, by column name: an
+    /// email inside a JSON or note column isn't seen. Run by `mise run
+    /// //:audit`.
+    EmailColumns(email_columns::Args),
     /// QUAL-404: fail on a tracked .sh file not listed in
     /// standards/shell-scripts.toml, or a listed one that is gone. Scripts
     /// stay Rust-only; the list only shrinks. Run by `mise run //:audit`.
@@ -1164,6 +1177,7 @@ fn run() -> Result<ExitCode> {
             }
         }
         Command::DeployEnvs(args) => deploy_envs::run(&root, &args)?,
+        Command::CarryFiles(args) => carry_files::run(&args)?,
         Command::CiReuse(args) => ci_reuse::run(&root, &args)?,
         Command::MainDeploy(args) => main_deploy::run(&root, &args)?,
         Command::RetireTemporary { live, json, today } => {
@@ -1445,6 +1459,7 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
+        Command::EmailColumns(args) => return email_columns::run(&root, &args),
         Command::ShellScripts { json } => {
             return only_shrinks(&root, shell_scripts::SHELL, json);
         }

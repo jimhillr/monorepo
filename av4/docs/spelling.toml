@@ -13,4 +13,7 @@
 #   tema, cliente, producto, titre, partiel, sur: Spanish and French words
 #     of the invoice translations release 5.12.8 puts in every database
 #     (core/src/db/translations.sql). They are the original's data.
-words = ["quanity", "sucessfully", "positon", "tema", "cliente", "producto", "titre", "partiel", "sur"]
+#   acutal: the original's own spelling in its question about baseline prices,
+#     kept for the same reason as "sucessfully".
+#   behaviour: part of names in the Dioxus library (WindowCloseBehaviour).
+words = ["quanity", "sucessfully", "positon", "tema", "cliente", "producto", "titre", "partiel", "sur", "acutal", "behaviour"]

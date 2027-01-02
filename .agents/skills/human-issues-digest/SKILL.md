@@ -68,16 +68,15 @@ checks it.
 
 ## 3. Act on the resource sweep
 
-The weekly resource sweep (the `threat-live` job of the All Free Tier
-Usage workflow, Mondays) sorts every live Cloudflare and GitHub resource
+The weekly resource sweep (the All Security Scans workflow, Mondays) sorts every live Cloudflare and GitHub resource
 against what the repo claims ("The weekly sweep" in
 `standards/docs/resources.md`). A workflow can't make the judgement calls,
 so this step does, with no extra scheduled task
 ([plan](../../../standards/docs/plans/2026-11-resource-cleanup.md), Part 3).
 
-1. With your GitHub tools, find the latest completed run of All Free Tier
-   Usage on `main` and read `resource-sweep/report.json` from its
-   `threat-live` artifact (kept 7 days). It has `today`, `rows` (each a
+1. With your GitHub tools, find the latest completed run of All Security
+   Scans on `main` and read `report.json` from its
+   `resource-sweep` artifact (kept 7 days). It has `today`, `rows` (each a
    `kind`, `name`, `status` and `note`) and `unlisted` (kinds a token
    couldn't read). If there is no run in the last 8 days, or no report in
    it, say so under **Resources** in the digest and skip the rest of this

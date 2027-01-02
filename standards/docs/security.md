@@ -165,7 +165,7 @@ is owned by the risk domain: [risk decision 0001](../../risk/docs/decisions/0001
 | SEC-005 | A workflow has a medium or high [zizmor](https://docs.zizmor.sh/audits/) finding: `pull_request_target` or `workflow_run` running PR code, template injection into `run:`, secrets reaching PR code, broad permissions or app tokens, credentials persisted by `actions/checkout`, or an action not pinned to a commit. Offline, with our ignores in [`.github/zizmor.yml`](../../.github/zizmor.yml). | The hooks and PR CI (**Workflow audit**, as annotations on the lines) for the workflows a change touches (every workflow when `.github/zizmor.yml` changed), through [`standards/scripts/workflows-check.sh`](../scripts/workflows-check.sh), and daily over all of them on `main`, with the same version and flags, on the [job runner](../../operate/job_runner/README.md), with a light on pane. | Phase 3, as a warning |
 | PQC-101 to PQC-106 | A `Cargo.lock` has `rustls` older than 0.23.48 or on `ring`, another crate on `ring`, `ureq` older than 3.6.0, `openssl-sys` older than 0.9.110, or `native-tls` ([rules](../../risk/docs/rust-post-quantum.md)). | `//:audit` over every lockfile, through `chores pqc-deps`. | 2026-12-07, as a warning until [rustls-off-ring](../../risk/docs/issues/rustls-off-ring.md) is done |
 | THR-* | A project's [threat model](#threat-models) is missing, breaks a rule above, or has drifted from its code (THR-004). | `//:audit` (and so the hooks and PR CI, for the affected projects), through `chores threat-check` ([chores](../../chores/README.md)). | Phase 2 (THR-004 phase 3), as warnings, except THR-015, an error since 2026-12-23, and THR-002, an error since 2026-12-24 |
-| Live | What is deployed doesn't match the threat models (see [Live check](#live-check)). | Weekly, the **Live threat check** job of `all-security-scans.yml`, through [`standards/scripts/threat-live.sh`](../scripts/threat-live.sh). | Phase 3, as an error |
+| Live | What is deployed doesn't match the threat models (see [Live check](#live-check)). | Weekly, the `public-surfaces` job of our [job engine](../../operate/job_engine/README.md). | Phase 3, as an error |
 
 CodeQL scans our own code (not dependencies): JavaScript/TypeScript and
 GitHub Actions on every PR, and Rust weekly, in
@@ -433,21 +433,21 @@ reason, like any other detector.
 
 ## Live check
 
-Once a week (Mondays, with the free-tier usage run, using the same
-read-only Cloudflare token), `threat-live.sh` compares what is deployed with
-what the threat models say, through `threat live`:
+The `public-surfaces` job of our own [job engine](../../operate/job_engine/README.md)
+also asks each live site whether it answers as its threat model says, when
+[its weekly run](#public-surfaces) has listed the account. The rules are
+`risk_model`'s `check_live`; anything they find is in the report's
+`mismatches`, and the "Threats: public surfaces" light turns red and names
+the first few.
 
-- **Orphans.** Every Pages project and Worker on the account must be
-  claimed by a surface: a Pages project when a surface's `url` is on
-  `<name>.pages.dev` or one of its custom domains, a Worker when a surface's
-  `url` is on `<name>.<account>.workers.dev` or its `worker` is the
-  Worker's name (a private Worker, or one only on a custom domain, has no
-  workers.dev address). An unclaimed one (a stray such
-  as `pane-dbc.pages.dev`) fails the run, and the run's `threat-live`
-  artifact holds a `kind: fix` issue file for it, which PR triage commits
-  (see [repo-health.md](repo-health.md)). The fix is to claim it in the
-  owning project's `docs/threat.toml`, or to delete it, which is a human
-  task with a runbook.
+- **Unclaimed deployments.** Every Pages project and Worker a
+  `wrangler.toml` defines must be claimed by a surface: a Pages project when
+  a surface's `url` is on `<name>.pages.dev` or one of its custom domains, a
+  Worker when a surface's `url` is on `<name>.<account>.workers.dev` or its
+  `worker` is the Worker's name (a private Worker, or one only on a custom
+  domain, has no workers.dev address). Claim it in the owning project's
+  `docs/threat.toml`. One that no `wrangler.toml` defines (a stray such as
+  `pane-dbc.pages.dev`) is the inventory's finding, so it is named once.
 - **Access.** Each reachable web surface's `url` (globs skipped) and the
   newest preview of each claimed Pages project are requested once, without
   following redirects. A `cloudflare-access` surface (or preview) must
@@ -469,8 +469,9 @@ what the threat models say, through `threat live`:
   `risk/docs/security.txt`; the `affected-by` lines redeploy every site.
 
 Requests send the `jimhillr-threat-live` user agent and
-`x-jimhillr-synthetic: 1`, so analytics can leave them out. A token that
-can't list Workers is a warning; the Pages checks still run.
+`x-jimhillr-synthetic: 1`, so analytics can leave them out, and no
+credential. A site that doesn't answer within 10 seconds is asked once
+more, then reported as not answering.
 
 ## security.txt
 
@@ -537,7 +538,8 @@ Access applications. It finds a live Worker or Pages project no
 `standards/resources.toml` keeps or retires it), a Worker with workers.dev
 or preview URLs on that its `wrangler.toml` turns off or leaves to the
 default, a custom domain no IaC defines, and an Access application no
-`infra` stack defines (rule 8), besides THR-012 and THR-013. The inventory
+`infra` stack defines (rule 8), besides THR-012 and THR-013. The same run then
+asks each live site what it answers ([Live check](#live-check)). The inventory
 and what it found go to `reports/public-surfaces.json` in operate's private
 bucket, and the "Threats: public surfaces" light on pane's Health page is
 red and names the first few findings, or says what couldn't be read. A
@@ -559,6 +561,6 @@ by default.
 The `github` stack in `infra` holds secret scanning, push protection,
 Dependabot alerts and security updates. Private vulnerability reporting has
 no OpenTofu resource, so Jim set it by hand
-([runbook](runbooks/github-code-security.md)), and the weekly **GitHub
-security settings** job of `all-security-scans.yml` fails if it is ever
-turned off.
+([runbook](runbooks/github-code-security.md)), and the weekly
+[infra drift check](../../operate/docs/runbooks/infra-drift.md) turns its
+light red if it is ever turned off.

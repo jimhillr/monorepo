@@ -29,7 +29,7 @@ pub fn needs(field: &Field, team: Team, goal: Goal) -> Needs {
 /// numbers a page shows and not for those worked out on the way.
 pub fn needs_and_limits(field: &Field, team: Team, goal: Goal) -> Needs {
     let answer = search(field, team, goal);
-    for limit in limits(field, team, goal, &answer.facts) {
+    for limit in limits(field, team, goal, &answer) {
         let checked = match &limit.why {
             Tight::Shown(results) => Some(check::tight(
                 field,

@@ -111,6 +111,7 @@ pub(crate) async fn gather(env: &Env, stack: Stack) -> Result<TofuAsk, String> {
         secret(env, "TOFU_STATE_PASSPHRASE")?,
     )]);
     let mut rulesets = None;
+    let mut private_reporting = None;
     match stack {
         Stack::Auth0 => {
             for (name, slot) in [
@@ -142,6 +143,10 @@ pub(crate) async fn gather(env: &Env, stack: Stack) -> Result<TofuAsk, String> {
                 serde_json::from_value::<Vec<Ruleset>>(listed)
                     .map_err(|_| "GitHub didn't list the rulesets".to_string())?,
             );
+            let url = format!("{GITHUB}/repos/{REPOSITORY}/private-vulnerability-reporting");
+            let on = get(&url, &token).await?["enabled"].as_bool();
+            private_reporting =
+                Some(on.ok_or("GitHub didn't say whether private vulnerability reporting is on")?);
             vars.insert("GITHUB_TOKEN".to_string(), token);
         }
     }
@@ -160,6 +165,7 @@ pub(crate) async fn gather(env: &Env, stack: Stack) -> Result<TofuAsk, String> {
         written_at: text(&stored, "written_at"),
         env: vars,
         rulesets,
+        private_reporting,
     };
     ask.check(stack)?;
     Ok(ask)

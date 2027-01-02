@@ -46,8 +46,9 @@ This will create build artifacts in `../web/dist/` directory.
 mise run deploy
 ```
 
-This runs `mise run release` in `../web` (a `dx bundle` into `../web/dist`)
-and then `wrangler pages deploy`, which reads `wrangler.toml` for the project
+This runs `mise run release` in `../web` (a `dx bundle` into `../web/dist`,
+then a file for every page; see
+[its README](../web/README.md#pages-before-the-app)) and then `wrangler pages deploy`, which reads `wrangler.toml` for the project
 name and output directory. Pushes to `main` that touch this project or its
 web app deploy automatically; see `.github/workflows/push-main.yml`.
 

@@ -41,170 +41,13 @@
 # so each path gets exactly one rule below. The hashed wasm and JavaScript
 # get theirs from release (mise.toml), which adds one rule per hashed file
 # it finds, because /assets/ also holds the unhashed fonts, icons and
-# manifest, which must not be cached for a year.
+# manifest, which must not be cached for a year. Each page's own rule, with
+# whether search may list it, comes from its entry in
+# ../blue_eel/src/site_pages.rs: release's site_files adds them.
 /
   Cache-Control: public, max-age=0, must-revalidate
 
 /index.html
-  Cache-Control: public, max-age=0, must-revalidate
-
-/letter
-  Cache-Control: public, max-age=0, must-revalidate
-
-/word
-  Cache-Control: public, max-age=0, must-revalidate
-
-/capital
-  Cache-Control: public, max-age=0, must-revalidate
-
-/congratulations
-  Cache-Control: public, max-age=0, must-revalidate
-
-# The experts' pages (../blue_eel/src/experts.rs): kept out of search, as
-# the management app was.
-/experts
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-# An expert's views (sparkhill decision 0007 item 2), out of search too.
-/start-here
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/questions
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/shared-learners
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/tracings
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/feedback
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/lettering
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/contact-sheets
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/setup-links
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/practice-lab
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/flags
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/usage
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/personas
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/agent-access
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-# Practice settings (sparkhill decision 0007): a form, not content.
-/settings
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-# Sign in and a guardian's views (sparkhill decision 0007): forms for a
-# signed-in adult, not content.
-/sign-in
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/create-account
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-# A new account's one question (sparkhill decision 0008 item 4).
-/welcome
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/session
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/learners
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/data
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/account
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/students
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/sharing
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/grown-ups
-  Cache-Control: public, max-age=0, must-revalidate
-
-/join
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/help
-  Cache-Control: public, max-age=0, must-revalidate
-
-/privacy
-  Cache-Control: public, max-age=0, must-revalidate
-
-# Blue Eel's help desk (user feedback phase 6): forms, the page every
-# private support link opens (the Worker serves /support/<id> with it and
-# these headers, ../blue_eel_manage_worker/src/help_desk.rs), and the
-# admin's inbox. None of it is content to search.
-/send-feedback
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/ask
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/support
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/admin
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/support-inbox
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/feedback-inbox
-  Cache-Control: public, max-age=0, must-revalidate
-  X-Robots-Tag: noindex, nofollow
-
-/money
   Cache-Control: public, max-age=0, must-revalidate
 
 /version.json
@@ -217,6 +60,9 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /assets/first-paint.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/load-again.js
   Cache-Control: public, max-age=0, must-revalidate
 
 /assets/app.css

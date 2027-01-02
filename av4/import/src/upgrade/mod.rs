@@ -1,10 +1,15 @@
 //! The original's upgrade, from the layout a database has to layout
-//! 13 (`Gs_Upgrade_DB` in `Av4_Load.bas`), in the original's order.
+//! 18, in the original's order.
+//!
+//! The steps to layout 13 are `Gs_Upgrade_DB` in the v5.8.30 source
+//! (`Av4_Load.bas`). The steps after it, and the layout each belongs
+//! to, were read from the 5.12.8 program (`docs/legacy/layout-18.md`).
 
 mod baseline;
-mod conform;
+pub(crate) mod conform;
 mod customers;
 mod helpers;
+mod inventory;
 mod options;
 mod orders;
 mod payments;
@@ -16,13 +21,13 @@ use crate::error::Error;
 use crate::legacy::Legacy;
 use crate::report::Report;
 
-/// Brings every table to layout 13. `before` is the layout the
+/// Brings every table to layout 18. `before` is the layout the
 /// database had. Counts and notes go into the report.
 ///
 /// # Errors
 ///
 /// Fails when a column holds a value that cannot be what the column of
-/// that name is in layout 13.
+/// that name is in layout 18.
 pub fn run(
     legacy: &mut Legacy,
     before: i64,
@@ -44,7 +49,7 @@ pub fn run(
         answers,
         &mut report.notes,
     );
-    orders::defaults(legacy.table_mut("Orders"), before);
+    orders::defaults(legacy.table_mut("Orders"), before, &mut report.notes);
     if before < 13 {
         report.payments_renumbered = payments::from_order_rows(legacy);
     }
@@ -56,6 +61,9 @@ pub fn run(
     );
     if before < 9 {
         helpers::percents_from_customers(legacy);
+    }
+    if before < 16 {
+        inventory::from_stock_on_hand(legacy);
     }
     report.values_rounded += repair::run(legacy);
     baseline::update(legacy.table_mut("Products"));

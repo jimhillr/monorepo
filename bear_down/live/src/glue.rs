@@ -45,9 +45,6 @@ mod watch;
 const BOARD: &str = "board";
 const BUDGET: &str = "budget";
 const SECOND_AT: &str = "second_at";
-/// Where the real replies of Friday 2026-12-25 were kept, for `forget_replies`:
-/// their index, the latest, and up to 24 more at `sample/<slot>`.
-const REPLIES: &str = "samples";
 /// What the adapter understood of the replies so far (`src/reply_check.rs`).
 const REPLY_CHECK: &str = "reply_check";
 /// The least time between two asks of the second source, in seconds, so a
@@ -345,6 +342,10 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         Route::Injuries => injuries::serve(&req, &env).await,
         Route::Standings => oddsmaker::kept(&req, &env, "/standings").await,
         Route::Results => oddsmaker::kept(&req, &env, "/results").await,
+        Route::Page { section, team } => {
+            let route = format!("/{}", section.key(team));
+            oddsmaker::kept(&req, &env, &route).await
+        }
         Route::Pass => pass_in_time(req, &env).await,
         Route::First => first::serve(req, &env).await,
         Route::Staff(page) => staff::page(req, &env, page).await,
@@ -602,26 +603,6 @@ impl Scoreboard {
         self.state.storage().put(key, text).await
     }
 
-    /// Deletes the real replies kept on Friday 2026-12-25 to check the adapter,
-    /// which nothing reads any more. A failure is only logged and tried again
-    /// at the next poll (issue `live-forget-replies-cleanup`).
-    async fn forget_replies(&self) {
-        let storage = self.state.storage();
-        let forgotten = match storage.get::<String>(REPLIES).await {
-            Ok(None) => return,
-            Ok(Some(_)) => {
-                let mut keys: Vec<String> = (0..24).map(|n| format!("sample/{n}")).collect();
-                keys.push("sample/latest".to_owned());
-                keys.push(REPLIES.to_owned());
-                storage.delete_multiple(keys).await.map(|_| ())
-            }
-            Err(e) => Err(e),
-        };
-        if let Err(e) = forgotten {
-            console_log!("deleting the kept replies failed: {e}");
-        }
-    }
-
     /// Counts what the adapter understood of a real reply, for the admin
     /// (`src/reply_check.rs`). A failure is only logged: checking never
     /// stops the scores.
@@ -742,7 +723,6 @@ impl DurableObject for Scoreboard {
         };
         let previous: Option<File> = self.load(BOARD).await?;
         let reply = fetch_reply(seat.as_ref(), now).await;
-        self.forget_replies().await;
         self.check_reply(seat.as_ref(), reply.as_deref().ok(), now)
             .await;
         let fetched = reply.and_then(|body| seat.parse(&body));

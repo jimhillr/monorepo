@@ -1,35 +1,52 @@
-//! The cookbook's calendar for today, from the embedded recipes and plans.
+//! The cookbook's calendar for today, from the app's index of the recipes
+//! and plans.
 //!
-//! Thin wrappers over [`cookbook_core::calendar`] that pass the embedded
-//! stores and, where a function needs it, today's local date.
+//! Thin wrappers over [`cookbook_core::calendar`] that pass the [`Index`]
+//! and say what day it is. The ones that need whole recipes (the shopping
+//! list) are for native builds, which write them into files.
 
 use chrono::{Datelike, Local, NaiveDate};
 use cookbook_core::calendar::{self, PlanDay};
+#[cfg(not(target_arch = "wasm32"))]
 use cookbook_core::shopping::ShoppingList;
 use cookbook_core::{Plan, PlanReader, RecipeReader, RecipeStatus};
+#[cfg(not(target_arch = "wasm32"))]
 use cookbook_data_md::embedded::{EmbeddedPlanStore, EmbeddedRecipeStore};
+use dioxus::prelude::try_consume_context;
 
-/// The plan for ISO `week`, if one exists.
+use crate::index::Index;
+
+/// In the context of a page that is written at release (`site.rs`) and read
+/// on some later day.
+#[derive(Clone, Copy)]
+pub struct WrittenAhead;
+
+/// Whether the page on screen is being written at release.
+pub fn written_ahead() -> bool {
+    try_consume_context::<WrittenAhead>().is_some()
+}
+
+/// Today's local date; `None` in a page written ahead, which can't know it.
+pub fn today() -> Option<NaiveDate> {
+    (!written_ahead()).then(|| Local::now().date_naive())
+}
+
+/// The plan for ISO `week`, if one exists. Its staples are in the week's
+/// file ([`crate::content::use_plan_sheet`]).
 pub fn get_week_plan(week: u32) -> Option<Plan> {
-    EmbeddedPlanStore::global().get_by_week(week).ok()
+    Index::global().get_by_week(week).ok()
 }
 
 /// The recipe day (1-365) the week's plan puts on `date`.
 pub fn recipe_day_for_date(date: NaiveDate) -> u32 {
-    calendar::recipe_day_for_date(
-        EmbeddedPlanStore::global(),
-        EmbeddedRecipeStore::global(),
-        date,
-    )
+    calendar::recipe_day_for_date(Index::global(), Index::global(), date)
 }
 
 /// The dinner the week's plan puts on `date`; `None` only when its recipe is
 /// missing.
 pub fn dinner_on(date: NaiveDate) -> Option<PlanDay> {
     let day = recipe_day_for_date(date);
-    let recipe = EmbeddedRecipeStore::global()
-        .get_by_id(&format!("day-{day}"))
-        .ok()?;
+    let recipe = Index::global().get_by_id(&format!("day-{day}")).ok()?;
     Some(PlanDay {
         day,
         title: recipe.title,
@@ -39,81 +56,78 @@ pub fn dinner_on(date: NaiveDate) -> Option<PlanDay> {
     })
 }
 
-/// Today's recipe day (1-365) in local time: the plan's recipe for today.
-pub fn get_current_day_of_year() -> u32 {
-    recipe_day_for_date(Local::now().date_naive())
-}
-
 /// The ISO 8601 week (1-53) containing `date`.
 pub fn iso_week(date: NaiveDate) -> u32 {
     date.iso_week().week()
 }
 
-/// The ISO 8601 week (1-53) containing today, in local time.
-pub fn get_current_week_of_year() -> u32 {
-    iso_week(Local::now().date_naive())
-}
-
 /// The plan for ISO `week` as `(recipe day, title)`, Monday to Sunday.
-#[cfg(test)]
 pub fn get_week_recipes(week: u32) -> Vec<(u32, String)> {
-    calendar::week_recipes(
-        EmbeddedPlanStore::global(),
-        EmbeddedRecipeStore::global(),
-        week,
-    )
+    calendar::week_recipes(Index::global(), Index::global(), week)
 }
 
-/// The plan for ISO `week` with the date each recipe falls on, seen from `today`,
-/// and whether each is a placeholder.
-pub fn get_week_plan_days(week: u32, today: NaiveDate) -> Vec<PlanDay> {
-    calendar::week_plan_days(
-        EmbeddedPlanStore::global(),
-        EmbeddedRecipeStore::global(),
-        week,
-        today,
-    )
+/// The plan for ISO `week`, and whether each recipe is a placeholder. Each
+/// has the date it falls on seen from `today`, or none without one.
+pub fn get_week_plan_days(week: u32, today: Option<NaiveDate>) -> Vec<PlanDay> {
+    let seen_from = today.unwrap_or_default();
+    let mut days = calendar::week_plan_days(Index::global(), Index::global(), week, seen_from);
+    if today.is_none() {
+        for day in &mut days {
+            day.date = None;
+        }
+    }
+    days
 }
 
 /// The dinners of the week containing `today`, Monday to Sunday.
 pub fn this_weeks_dinners(today: NaiveDate) -> Vec<PlanDay> {
-    get_week_plan_days(iso_week(today), today)
+    get_week_plan_days(iso_week(today), Some(today))
 }
 
-/// This week and the next three, as `(ISO week, "28-Dec")`, in local time.
-pub fn get_sidebar_plan_weeks() -> Vec<(u32, String)> {
-    calendar::upcoming_plan_weeks(Local::now().date_naive())
+/// The week of `today` and the next three, as `(ISO week, "28-Dec")`.
+pub fn sidebar_plan_weeks(today: NaiveDate) -> Vec<(u32, String)> {
+    calendar::upcoming_plan_weeks(today)
 }
 
 /// The ISO week whose plan has recipe `day` and the date it falls on, seen
 /// from `today`; `None` when no plan has it.
 pub fn recipe_day_in_plan(day: u32, today: NaiveDate) -> Option<(u32, NaiveDate)> {
-    calendar::recipe_day_in_plan(
-        EmbeddedPlanStore::global(),
-        EmbeddedRecipeStore::global(),
-        day,
-        today,
-    )
+    calendar::recipe_day_in_plan(Index::global(), Index::global(), day, today)
+}
+
+/// The first week whose plan has recipe `day`, and its weekday there (0 is
+/// Monday), for a page that has no date; `None` when no plan has it.
+pub fn recipe_weekday_in_plan(day: u32) -> Option<(u32, usize)> {
+    (1..=calendar::PLAN_WEEKS).find_map(|week| {
+        let recipes = get_week_recipes(week);
+        let weekday = recipes.iter().position(|(planned, _)| *planned == day)?;
+        Some((week, weekday))
+    })
 }
 
 /// The recipe days before and after recipe `day`, by the `date` its plan
 /// puts it on.
 pub fn adjacent_recipe_days(day: u32, date: Option<NaiveDate>) -> (u32, u32) {
-    calendar::adjacent_recipe_days(
-        EmbeddedPlanStore::global(),
-        EmbeddedRecipeStore::global(),
-        day,
-        date,
-    )
+    calendar::adjacent_recipe_days(Index::global(), Index::global(), day, date)
 }
 
 /// The shopping list for ISO `week`; empty when the week has no plan.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn get_week_shopping_list(week: u32) -> ShoppingList {
     calendar::week_shopping_list(
         EmbeddedPlanStore::global(),
         EmbeddedRecipeStore::global(),
         week,
     )
+}
+
+/// The staples the plan for ISO `week` names; empty when it has no plan.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn get_week_staples(week: u32) -> Vec<String> {
+    EmbeddedPlanStore::global()
+        .get_by_week(week)
+        .map(|plan| plan.staples)
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -131,6 +145,18 @@ mod tests {
             .into_iter()
             .filter_map(|dinner| Some((dinner.day, format_recipe_day(dinner.date?))))
             .collect()
+    }
+
+    fn get_current_day_of_year() -> u32 {
+        recipe_day_for_date(Local::now().date_naive())
+    }
+
+    fn get_current_week_of_year() -> u32 {
+        iso_week(Local::now().date_naive())
+    }
+
+    fn get_sidebar_plan_weeks() -> Vec<(u32, String)> {
+        sidebar_plan_weeks(Local::now().date_naive())
     }
 
     fn get_sidebar_recipe_days() -> Vec<(u32, String)> {
@@ -214,7 +240,7 @@ mod tests {
     fn test_every_week_plan_has_seven_dated_recipes() {
         let today = test_date(2026, 11, 26);
         for week in 1..=53 {
-            let days = get_week_plan_days(week, today);
+            let days = get_week_plan_days(week, Some(today));
             assert_eq!(days.len(), 7, "week {week} should have 7 recipes");
             assert!(days.iter().all(|d| d.date.is_some()));
             // The shopping list holds only real recipes, so a week of
@@ -231,7 +257,10 @@ mod tests {
     #[test]
     fn test_every_week_plan_has_theme_and_staples() {
         for week in 1..=53 {
-            let plan = get_week_plan(week).unwrap_or_else(|| panic!("week {week} should exist"));
+            let plan = EmbeddedPlanStore::global()
+                .get_by_week(week)
+                .ok()
+                .unwrap_or_else(|| panic!("week {week} should exist"));
             assert!(
                 plan.theme.as_deref().is_some_and(|t| !t.trim().is_empty()),
                 "week {week} should have a theme"
@@ -316,7 +345,7 @@ mod tests {
         for day in 1..=MAX_DAY_OF_YEAR {
             let (week, date) =
                 recipe_day_in_plan(day, today).unwrap_or_else(|| panic!("day {day} in no plan"));
-            let on_plan = get_week_plan_days(week, today)
+            let on_plan = get_week_plan_days(week, Some(today))
                 .into_iter()
                 .find(|planned| planned.day == day)
                 .and_then(|planned| planned.date);
@@ -369,7 +398,10 @@ mod tests {
         // The plan page lists the staples once (with the amounts the week's
         // recipes use), and the shopping list doesn't repeat them.
         for week in 1..=53 {
-            let plan = get_week_plan(week).unwrap_or_else(|| panic!("week {week}"));
+            let plan = EmbeddedPlanStore::global()
+                .get_by_week(week)
+                .ok()
+                .unwrap_or_else(|| panic!("week {week}"));
             let list = get_week_shopping_list(week);
             let staples = cookbook_core::shopping::staples_on_hand(&plan.staples, &list.staples);
             assert!(!staples.is_empty(), "week {week} lists no staples");
@@ -392,7 +424,10 @@ mod tests {
         // Until a curator sets one, a week's theme is the generator's
         // placeholder, which the plan page leaves off.
         for week in 1..=53 {
-            let plan = get_week_plan(week).unwrap_or_else(|| panic!("week {week}"));
+            let plan = EmbeddedPlanStore::global()
+                .get_by_week(week)
+                .ok()
+                .unwrap_or_else(|| panic!("week {week}"));
             if let Some(theme) = plan.curated_theme() {
                 assert!(!theme.contains("placeholder"), "week {week}: {theme}");
             }
@@ -1046,7 +1081,7 @@ mod tests {
     fn test_get_week_shopping_list_valid_weeks() {
         // Every valid week has a list, empty while all its recipes are placeholders.
         for week in 1..=53 {
-            let has_real_recipe = get_week_plan_days(week, test_date(2026, 12, 5))
+            let has_real_recipe = get_week_plan_days(week, Some(test_date(2026, 12, 5)))
                 .iter()
                 .any(|d| !d.placeholder);
             assert_eq!(

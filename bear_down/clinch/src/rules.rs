@@ -103,6 +103,52 @@ impl Bounds {
     }
 }
 
+/// One finish of the games left in which every team `under` names ends
+/// below `mark`, or `None` when this way of building one finds none. A game
+/// without such a team gets the first result still allowed. A game with one
+/// gets the result that leaves those teams the most room under `mark`, the
+/// first such in the order of [`OUTCOMES`]. The finish is checked before it
+/// is handed back, so how it is built is not trusted.
+pub fn kept_under(
+    field: &Field,
+    allowed: &[Allowed],
+    under: impl Fn(Team) -> bool,
+    mark: u32,
+) -> Option<Vec<Outcome>> {
+    let mut ends = Bounds::of(field, allowed)?.low;
+    let room = |ends: u32| i64::from(mark) - 1 - i64::from(ends);
+    let mut results = Vec::with_capacity(allowed.len());
+    for (game, &allowed) in field.left.iter().zip(allowed) {
+        let (home, away) = (game.home.index(), game.away.index());
+        let ((low_home, low_away), _) = range(allowed);
+        let more = |outcome: Outcome| {
+            let (h, a) = points(outcome);
+            (h - low_home, a - low_away)
+        };
+        let least_room = |outcome: Outcome| {
+            let (h, a) = more(outcome);
+            let home = under(game.home).then(|| room(ends[home] + h));
+            let away = under(game.away).then(|| room(ends[away] + a));
+            home.into_iter().chain(away).min().unwrap_or(0)
+        };
+        let mut best: Option<(i64, Outcome)> = None;
+        for outcome in OUTCOMES.into_iter().filter(|&o| allowed.allows(o)) {
+            let room = least_room(outcome);
+            if best.is_none_or(|(most, _)| room > most) {
+                best = Some((room, outcome));
+            }
+        }
+        let (_, result) = best?;
+        let (h, a) = more(result);
+        ends[home] += h;
+        ends[away] += a;
+        results.push(result);
+    }
+    Team::all()
+        .all(|team| !under(team) || ends[team.index()] < mark)
+        .then_some(results)
+}
+
 /// Whether `team` misses `goal` when exactly the teams `ahead` names finish
 /// ahead of it. Naming more teams never turns a miss into a make, so naming
 /// every team that could be level or ahead is the safe way to ask "can it

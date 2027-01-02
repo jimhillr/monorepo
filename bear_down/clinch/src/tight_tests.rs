@@ -19,7 +19,7 @@ fn all_limits(field: &Field) -> Vec<(Team, Goal, Limit)> {
         .into_iter()
         .flat_map(|(team, answer)| {
             let goal = answer.needs.goal;
-            limits(field, team, goal, &answer.facts)
+            limits(field, team, goal, &answer)
                 .into_iter()
                 .map(move |limit| (team, goal, limit))
         })
@@ -107,8 +107,8 @@ fn a_finish_that_shows_nothing_is_refused() {
     let field = before(&seasons(), 2014, 17);
     let (panthers, goal) = (team("CAR"), Goal::Division);
     let kind = Kind::AllOf(vec![(team("ATL"), 1)]);
-    let facts = search(&field, panthers, goal).facts;
-    let shown = limits(&field, panthers, goal, &facts)
+    let answer = search(&field, panthers, goal);
+    let shown = limits(&field, panthers, goal, &answer)
         .into_iter()
         .find(|limit| limit.kind == kind)
         .map(|limit| limit.why);

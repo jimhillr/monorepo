@@ -1,22 +1,22 @@
 //! The sidebar: the main links on phones, this week's recipes, nearby plans and the appearance picker.
 
-use chrono::Local;
-use cookbook_core::calendar::format_recipe_day;
+use cookbook_core::calendar::{WEEKDAYS, format_recipe_day};
 use dioxus::prelude::*;
 
+use crate::components::header::MainLinks;
 use crate::phone::{focus_page_heading, is_phone_width};
 use crate::route::Route;
-use crate::schedule::{
-    get_current_day_of_year, get_current_week_of_year, get_sidebar_plan_weeks, this_weeks_dinners,
-};
+use crate::schedule::{sidebar_plan_weeks, this_weeks_dinners, today};
+
+/// The weekly plans in a page written ahead, which can't number them yet.
+const COMING_WEEKS: [&str; 4] = ["This week", "Next week", "In two weeks", "In three weeks"];
 
 #[component]
 pub fn Sidebar() -> Element {
     let mut sidebar_visible = use_context::<Signal<bool>>();
-    let dinners = this_weeks_dinners(Local::now().date_naive());
-    let plan_weeks = get_sidebar_plan_weeks();
-    let today = get_current_day_of_year();
-    let current_week = get_current_week_of_year();
+    let today = today();
+    let dinners = today.map(this_weeks_dinners);
+    let plan_weeks = today.map(sidebar_plan_weeks);
 
     // On a phone the open menu pushes the page off the screen, so picking a
     // link closes it. The effect runs once the picked page is on screen.
@@ -43,16 +43,19 @@ pub fn Sidebar() -> Element {
             nav {
                 class: "sidebar-nav",
                 "aria-label": "Main",
-                Link { to: Route::Home {}, onclick: on_pick, "Home" }
-                Link { to: Route::Recipe { day: today }, onclick: on_pick, "Recipes" }
-                Link { to: Route::Plan { week: current_week }, onclick: on_pick, "Plans" }
+                MainLinks { today, onclick: on_pick }
             }
             h2 { "Quick Navigation" }
 
             div {
                 class: "sidebar-section",
                 h3 { "Daily Recipes" }
-                for dinner in dinners {
+                if dinners.is_none() {
+                    for weekday in WEEKDAYS {
+                        a { span { class: "sidebar-date", "{weekday}" } }
+                    }
+                }
+                for dinner in dinners.into_iter().flatten() {
                     Link {
                         to: Route::Recipe { day: dinner.day },
                         onclick: on_pick,
@@ -68,7 +71,12 @@ pub fn Sidebar() -> Element {
             div {
                 class: "sidebar-section",
                 h3 { "Weekly Plans" }
-                for (week, formatted_date) in plan_weeks {
+                if plan_weeks.is_none() {
+                    for week in COMING_WEEKS {
+                        a { "{week}" }
+                    }
+                }
+                for (week, formatted_date) in plan_weeks.into_iter().flatten() {
                     Link { to: Route::Plan { week }, onclick: on_pick, "Week {week}: {formatted_date}" }
                 }
             }

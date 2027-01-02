@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './app';
 import { createServer, get } from 'http';
 import type { AddressInfo } from 'net';
 import { answered, ANSWER_NAME, FIRST_VISIT } from './consent';

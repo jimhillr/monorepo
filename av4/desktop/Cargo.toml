@@ -23,10 +23,11 @@ desktop = ["dioxus/desktop", "dioxus/launch", "dep:rfd", "dep:tokio"]
 
 [dependencies]
 av4_core.workspace = true
+av4_import.workspace = true
 chrono.workspace = true
 dioxus.workspace = true
 rfd = { workspace = true, optional = true }
-tokio = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true, features = ["rt"] }
 rusqlite.workspace = true
 thiserror.workspace = true
 

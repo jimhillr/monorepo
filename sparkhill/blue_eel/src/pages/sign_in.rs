@@ -32,7 +32,7 @@ pub fn SignIn() -> Element {
     let state = use_context::<SessionState>();
     let locked = (state.phase)().locked();
     rsx! {
-        PageHead { head: page_head::SIGN_IN }
+        PageHead { head: page_head::SIGN_IN.head }
         section {
             class: "eel-page",
             "aria-labelledby": "sign-in-title",

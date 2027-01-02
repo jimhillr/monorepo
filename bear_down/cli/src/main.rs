@@ -318,6 +318,7 @@ fn finish_guide(
         guide.watch = watch::section(&season, team, freshness::today(), flex)?;
         week_ahead::fill(&mut guide, &season)?;
         guide.clinch = clinch::section(&season, team);
+        clinch::fill(&mut guide.played, schedule, team);
     }
     Ok(guide)
 }

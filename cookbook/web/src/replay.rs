@@ -31,13 +31,8 @@ const ANSWERED_EVENT: &str = "cookbook:consent";
 /// long.
 #[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
 pub fn page_load_allows_replay(path: &str, query: &str) -> bool {
-    let sign_in = query
-        .trim_start_matches('?')
-        .split('&')
-        .filter_map(|pair| pair.split('=').next())
-        .any(|name| matches!(name, "code" | "state" | "error"));
     let curators = path == "/curators" || path.starts_with("/curators/");
-    !sign_in && !curators
+    !crate::auth::is_answer(query) && !curators
 }
 
 /// Loads PostHog once the visitor agrees to replay, unless this page load

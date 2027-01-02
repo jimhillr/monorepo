@@ -10,10 +10,10 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use evals_model::{
-    Eval, EvalResult, HumanChecks, ParseError, Piles, Priority, ProjectRequirements, Thresholds,
-    Verdict, VerdictReport, parse_evals, requirement_order, verdict,
+    Eval, EvalResult, HumanChecks, ParseError, Piles, Priority, ProjectRequirements, ResultStatus,
+    Thresholds, Verdict, VerdictReport, parse_evals, requirement_order, verdict,
 };
 use serde::{Deserialize, Serialize};
 
@@ -133,9 +133,14 @@ pub struct ProjectVerdicts {
     pub unreadable: Vec<String>,
     /// Active `must` requirements.
     pub musts: usize,
-    /// Active `must` requirements with at least one stored result from a
-    /// production stage, not just an eval planned for one.
+    /// Active `must` requirements that production checked lately: a stored
+    /// pass or fail from a production stage, no older than `stale_days`.
     pub musts_in_production: usize,
+    /// Active `must` requirements with an eval planned for a production
+    /// stage, whether or not it ever ran. The gap is what production should
+    /// be checking and isn't.
+    #[serde(default)]
+    pub musts_with_production_evals: usize,
     /// The project's eval coverage (`coverage.rs`).
     pub coverage: Coverage,
     pub requirements: Vec<RequirementVerdict>,
@@ -250,15 +255,25 @@ pub fn compute(
             .filter(|r| r.is_active() && r.priority == Priority::Must)
             .map(|r| r.id.as_str())
             .collect();
-        // A must counts once production has actually checked it: an eval
+        // A must counts once production has checked it lately: an eval
         // planned for `cd` that never runs (no smoke step yet) is not
-        // coverage (fire drill, 2026-11-27, finding 5).
+        // coverage (fire drill, 2026-11-27, finding 5), and nor is one that
+        // was skipped, or last ran before the verdicts call it stale.
+        let fresh_since = now - TimeDelta::days(thresholds.stale_days);
         let musts_in_production = musts
             .iter()
             .filter(|id| {
                 project_results
                     .iter()
-                    .any(|r| r.requirement == **id && r.stage.is_production())
+                    .any(|r| r.requirement == **id && checked_production(r, fresh_since))
+            })
+            .count();
+        let musts_with_production_evals = musts
+            .iter()
+            .filter(|id| {
+                evals
+                    .iter()
+                    .any(|e| e.requirement == **id && e.runs_in_production())
             })
             .count();
         projects.push(ProjectVerdicts {
@@ -266,6 +281,7 @@ pub fn compute(
             unreadable,
             musts: musts.len(),
             musts_in_production,
+            musts_with_production_evals,
             coverage: Coverage::of(&verdicts, thresholds.coverage_warn),
             requirements: verdicts,
         });
@@ -284,6 +300,13 @@ pub fn compute(
         piles,
         projects,
     })
+}
+
+/// True for a pass or a fail that production gave since `fresh_since`.
+fn checked_production(result: &EvalResult, fresh_since: DateTime<Utc>) -> bool {
+    result.stage.is_production()
+        && matches!(result.status, ResultStatus::Pass | ResultStatus::Fail)
+        && result.at >= fresh_since
 }
 
 /// What a project's two files hold.
@@ -372,8 +395,14 @@ pub fn render(file: &VerdictsFile) -> String {
                 .filter(|r| r.verdict == v)
                 .count()
         };
+        // Said only when it differs, so the gap stands out.
+        let planned = if project.musts_with_production_evals > project.musts_in_production {
+            format!(", {} planned", project.musts_with_production_evals)
+        } else {
+            String::new()
+        };
         out.push_str(&format!(
-            "{}: {} met, {} at risk, {} not met, {} unknown ({} of {} musts evaluated in production; eval coverage {}{warning})\n",
+            "{}: {} met, {} at risk, {} not met, {} unknown ({} of {} musts evaluated in production{planned}; eval coverage {}{warning})\n",
             project.project,
             count(Verdict::Met),
             count(Verdict::AtRisk),
@@ -559,10 +588,29 @@ every = "30d"
         let project = &file.projects[0];
         assert_eq!((project.musts, project.musts_in_production), (1, 0));
         assert!(
-            render(&file).contains("(0 of 1 musts evaluated in production;"),
+            render(&file).contains("(0 of 1 musts evaluated in production, 1 planned;"),
             "{}",
             render(&file)
         );
+        Ok(())
+    }
+
+    #[test]
+    fn only_a_fresh_pass_or_fail_counts_as_evaluated_in_production() -> Result<()> {
+        let root = repo()?;
+        let counted = |status: &str, at: &str| -> Result<(usize, usize)> {
+            let results = parse_results(&line("layout", "cd", status, at))?;
+            let file = compute(root.path(), &results, None, now())?;
+            let project = &file.projects[0];
+            Ok((
+                project.musts_in_production,
+                project.musts_with_production_evals,
+            ))
+        };
+        assert_eq!(counted("pass", "2026-12-10T08:00:00Z")?, (1, 1));
+        assert_eq!(counted("fail", "2026-12-10T08:00:00Z")?, (1, 1));
+        assert_eq!(counted("error", "2026-12-10T08:00:00Z")?, (0, 1));
+        assert_eq!(counted("pass", "2026-01-10T08:00:00Z")?, (0, 1), "stale");
         Ok(())
     }
 

@@ -6,7 +6,7 @@
 [[tool]]
 name = "chores"
 manifest = "chores/Cargo.toml"
-paths = ["chores", "access/Cargo.toml", "access/admin_area", "auth_sdk/authz", "cost/Cargo.toml", "cost/model", "design_system/Cargo.toml", "design_system/favicon", "design_system/health", "feedback/Cargo.toml", "feedback/model", "jimhillr/Cargo.toml", "jimhillr/model", "operate/events/envelope", "pane/Cargo.toml", "pane/model", "pane/snapshot"]
+paths = ["chores", "access/Cargo.toml", "access/admin_area", "auth_sdk/authz", "cost/Cargo.toml", "cost/model", "design_system/Cargo.toml", "design_system/favicon", "design_system/health", "evals/Cargo.toml", "evals/model", "feedback/Cargo.toml", "feedback/model", "jimhillr/Cargo.toml", "jimhillr/model", "operate/events/envelope", "pane/Cargo.toml", "pane/model", "pane/snapshot"]
 
 [[tool]]
 name = "cost"

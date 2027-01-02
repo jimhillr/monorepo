@@ -191,6 +191,26 @@ fn says_when_the_standings_miss_a_final() {
 }
 
 #[test]
+fn says_when_the_stats_or_matchups_stopped_following() {
+    let morning = "2026-12-27T07:15:00Z";
+    let after = Some(at("2026-12-27T20:00:00Z"));
+    let key = |section, failed_in_a_row, due| {
+        let tally = pages::Tally {
+            built_at: Some(morning.into()),
+            failed_in_a_row,
+        };
+        super::pages(section, &tally, due).map(|p| p.key)
+    };
+    let late = Some("matchups-late".to_string());
+    assert_eq!(key(Section::Matchups, 0, after), late);
+    assert_eq!(key(Section::Matchups, 0, None), None);
+    assert_eq!(key(Section::Stats, 1, None), None);
+    assert_eq!(key(Section::Stats, 2, None), Some("stats-late".to_string()));
+    let none = pages::Tally::default();
+    assert_eq!(super::pages(Section::Matchups, &none, after), None);
+}
+
+#[test]
 fn an_owner_with_no_email_is_a_problem_that_never_quotes_the_secret() {
     for unset in ["", "  ", "not-an-email", "@", "someone@", "@example.com"] {
         let problem = owner(unset).expect(unset);

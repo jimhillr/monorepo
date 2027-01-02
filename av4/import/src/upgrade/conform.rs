@@ -1,4 +1,4 @@
-//! Gives every table the columns of layout 13.
+//! Gives every table the columns of layout 18.
 //!
 //! The original upgraded a table by making a new one with the current
 //! columns and copying each row across, column by column, wherever the
@@ -12,7 +12,7 @@ use crate::legacy::Legacy;
 use crate::table::{Column, Table};
 use crate::value::{Kind, Value, iso_date};
 
-/// Rebuilds every table with exactly the columns of layout 13.
+/// Rebuilds every table with exactly the columns of layout 18.
 ///
 /// # Errors
 ///
@@ -62,7 +62,7 @@ fn table(old: &Table, map: &'static TableMap) -> Result<Table, Error> {
 
 /// A value as the kind its column now has, the way assigning it would
 /// have converted it. `None` when it cannot be that kind.
-fn coerce(value: &Value, kind: Kind) -> Option<Value> {
+pub(crate) fn coerce(value: &Value, kind: Kind) -> Option<Value> {
     if value.is_null() {
         return Some(Value::Null);
     }

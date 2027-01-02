@@ -11,6 +11,7 @@ pub mod deletions;
 pub mod folders;
 pub mod gate;
 pub mod github_app;
+pub mod github_light;
 pub mod redirect;
 pub mod reports;
 pub mod watched;
@@ -26,6 +27,7 @@ mod worker_glue {
     use crate::folders;
     use crate::gate;
     use crate::github_app;
+    use crate::github_light::{self, Asked};
     use crate::redirect;
     use crate::reports;
     use crate::watched;
@@ -37,6 +39,7 @@ mod worker_glue {
     use pane_model::privacy;
     use pane_model::products::{self, Product};
     use pane_model::repo_health::RepoHealth;
+    use pane_model::scale::{SCALE_URL, ScalePage};
     use pane_model::touched;
     use product_db::{Delete, Insert, Op, ProductDb, Select, Write};
     use serde_json::Value;
@@ -425,14 +428,11 @@ mod worker_glue {
         }
     }
 
-    /// The checks the snapshot was built with (`standards/repo-health.toml`
-    /// at pane's last deploy), read from the Worker's own assets.
-    async fn snapshot_health(env: &Env) -> std::result::Result<RepoHealth, ApiResponse> {
-        #[derive(serde::Deserialize)]
-        struct Part {
-            #[serde(default)]
-            repo_health: RepoHealth,
-        }
+    /// Part `T` of the snapshot pane was deployed with, read from the
+    /// Worker's own assets.
+    async fn snapshot_part<T: serde::de::DeserializeOwned>(
+        env: &Env,
+    ) -> std::result::Result<T, ApiResponse> {
         let fail =
             |what: &str| ApiResponse::error(500, &format!("couldn't read the snapshot: {what}"));
         let assets = env.assets("ASSETS").map_err(|_| fail("no ASSETS"))?;
@@ -441,14 +441,34 @@ mod worker_glue {
             .await
             .map_err(|_| fail("fetch"))?;
         let text = resp.text().await.map_err(|_| fail("body"))?;
-        serde_json::from_str::<Part>(&text)
-            .map(|p| p.repo_health)
-            .map_err(|_| fail("JSON"))
+        serde_json::from_str(&text).map_err(|_| fail("JSON"))
+    }
+
+    /// The checks the snapshot was built with (`standards/repo-health.toml`
+    /// at pane's last deploy).
+    async fn snapshot_health(env: &Env) -> std::result::Result<RepoHealth, ApiResponse> {
+        #[derive(serde::Deserialize)]
+        struct Part {
+            #[serde(default)]
+            repo_health: RepoHealth,
+        }
+        Ok(snapshot_part::<Part>(env).await?.repo_health)
+    }
+
+    /// `GET /api/v1/scale`: the Scale page's numbers, as the snapshot has
+    /// them.
+    async fn handle_scale(env: &Env) -> Result<Response> {
+        #[derive(serde::Deserialize)]
+        struct Part {
+            scale: ScalePage,
+        }
+        let scale = snapshot_part::<Part>(env).await.map(|part| part.scale);
+        json_response(scale.map_or_else(|answer| answer, |s| api::scale_answer(&s)))
     }
 
     /// Builds every check's light from the latest report of each workflow
     /// in pane's own database (one read of at most one row per workflow),
-    /// from what the account service and the live products say, and from our
+    /// from what the account service, GitHub and the live products say, and from our
     /// own jobs' reports.
     async fn build_report(env: &Env, now: u64) -> std::result::Result<Report, ApiResponse> {
         let health = snapshot_health(env).await?;
@@ -460,6 +480,7 @@ mod worker_glue {
             Err(e) => Err(e.to_string()),
         };
         let deletions = deletions::lookup(ask_account_service(env).await);
+        let github = ask_github(env, now).await;
         // Several lights read the same report, so each is read once.
         let mut read_already = BTreeMap::new();
         let mut jobs = Vec::new();
@@ -480,12 +501,51 @@ mod worker_glue {
         let job = |asked: &str| jobs.iter().find(|(job, _)| *job == asked);
         let lookup = |asked: &str| match &read {
             _ if asked == deletions::SERVICE => deletions.clone(),
+            _ if asked == github_light::SERVICE => github.clone(),
             _ if let Some((_, said)) = job(asked) => said.clone(),
             _ if let Some((_, said)) = products.iter().find(|(at, _)| at == asked) => said.clone(),
             Err(why) => Lookup::Failed(why.clone()),
             Ok(rows) => Lookup::Found(rows.iter().find(|r| r.workflow == asked).map(|r| r.run())),
         };
         Ok(lights::report(&health, &lookup, now))
+    }
+
+    thread_local! {
+        /// Whether pane can read GitHub, and when it last looked (seconds).
+        static GITHUB_LIGHT: std::cell::RefCell<Option<(Lookup, u64)>> =
+            const { std::cell::RefCell::new(None) };
+    }
+
+    /// Whether pane can read GitHub, from this isolate's last look while
+    /// that is fresh, otherwise by trying ([`github_light`]).
+    async fn ask_github(env: &Env, now: u64) -> Lookup {
+        let kept = GITHUB_LIGHT.with(|l| l.borrow().clone());
+        if let Some((light, at)) = kept
+            && github_light::is_fresh(at, now)
+        {
+            return light;
+        }
+        let late = Delay::from(Duration::from_secs(github_light::ANSWER_WITHIN));
+        let asked = match select(pin!(read_github(env, now)), late).await {
+            Either::Left((asked, _)) => asked,
+            Either::Right(_) => Asked::Late,
+        };
+        let light = github_light::lookup(&asked);
+        GITHUB_LIGHT.with(|l| *l.borrow_mut() = Some((light.clone(), now)));
+        light
+    }
+
+    async fn read_github(env: &Env, now: u64) -> Asked {
+        let request = github_app::read_only_token_request;
+        let (api, repo, token) = match installation_token(env, now, request).await {
+            Ok(minted) => minted,
+            Err(answer) => return Asked::NoToken(answer),
+        };
+        let path = github_light::path(&repo);
+        match github_call(&api, &token, Method::Get, &path, None).await {
+            Ok((status, _)) => Asked::Read(status),
+            Err(_) => Asked::NoAnswer,
+        }
     }
 
     /// The account service's answer about stuck deletions, over its binding:
@@ -917,6 +977,12 @@ mod worker_glue {
                 return json_response(ApiResponse::error(405, "use GET"));
             }
             return handle_checks(&env, id, now).await;
+        }
+        if path == SCALE_URL {
+            if !matches!(method.as_str(), "GET" | "HEAD") {
+                return json_response(ApiResponse::error(405, "use GET"));
+            }
+            return handle_scale(&env).await;
         }
         if let Some(job) = api::job_target(&path) {
             if !matches!(method.as_str(), "GET" | "HEAD") {

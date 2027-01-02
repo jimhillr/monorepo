@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './csp';
-import { saveSettings } from './settings-panel';
+import { expectContrast } from './in-the-look';
+import { openSetupLink, saveSettings } from './settings-panel';
 
 /**
  * The look mode (src/look.rs): a domain expert can switch Blue Eel's pages
@@ -114,3 +115,39 @@ test('the home page draws its letter in the colors of the practice canvas, dark 
   // The dark theme's surface, #16212c, text, #e8f1f7, and info, #539ac9.
   await expect.poll(() => letterColors(page)).toEqual(['rgb(22, 33, 44)', 'rgb(232, 241, 247)', 'rgb(83, 154, 201)']);
 });
+
+for (const colorScheme of ['dark', 'light'] as const) {
+  test(`the design system look reads in ${colorScheme} mode on every page anyone can open @req:SPRK-007 @eval:look-reads-in-both-schemes`, async ({ page }) => {
+    test.slow();
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/letter');
+    await openSetupLink(page, 'look=design-system');
+    for (const path of [
+      '/',
+      '/letter',
+      '/congratulations',
+      '/settings',
+      '/grown-ups',
+      '/sign-in',
+      '/create-account',
+      '/welcome',
+      '/learners',
+      '/session',
+      '/sharing',
+      '/data',
+      '/students',
+      '/join',
+      '/help',
+      '/privacy',
+      '/no-such-page',
+    ]) {
+      await page.goto(path);
+      await expect.poll(async () => (await look(page)).look).toBe('design-system');
+      await expect(page.getByRole('heading', { level: 1 }).first(), path).toBeAttached();
+      await expectContrast(page, path);
+    }
+    await page.goto('/');
+    await page.locator('#main .actor-chip').click();
+    await expectContrast(page, "the chip's menu");
+  });
+}

@@ -12,6 +12,8 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [lints.clippy]
+# Worker builds have a 32-bit usize: convert after the modulo (TIME-103).
+cast_possible_truncation = "warn"
 unwrap_used = "warn"
 expect_used = "warn"
 

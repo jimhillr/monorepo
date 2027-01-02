@@ -1,28 +1,25 @@
 //! The home page: today's dinner and this week's plan, then the intro and
 //! the book.
 
-use chrono::{Local, NaiveDate};
+use chrono::NaiveDate;
 use dioxus::prelude::*;
 
 use crate::components::MarkdownBlocks;
 use crate::route::Route;
-use crate::schedule::{dinner_on, iso_week};
+use crate::schedule::{dinner_on, iso_week, today};
 
 pub const INTRO_MD: &str = include_str!("../../../content/intro.md");
 
 #[component]
 pub fn Home() -> Element {
     rsx! {
-        HomeOn { today: Local::now().date_naive() }
+        HomeOn { today: today() }
     }
 }
 
-/// The home page as it reads on `today`.
+/// The home page as it reads on `today`, or on any day without one.
 #[component]
-fn HomeOn(today: NaiveDate) -> Element {
-    let dinner = dinner_on(today);
-    let week = iso_week(today);
-
+fn HomeOn(today: Option<NaiveDate>) -> Element {
     rsx! {
         div {
             class: "home-container",
@@ -32,30 +29,11 @@ fn HomeOn(today: NaiveDate) -> Element {
             div {
                 class: "navigation-cards",
 
-                if let Some(dinner) = dinner {
-                    div {
-                        class: "navigation-card recipe-card",
-                        h2 { "Today's dinner" }
-                        p {
-                            class: "card-dish",
-                            strong { "{dinner.title}" }
-                            if dinner.placeholder {
-                                " (not a real recipe yet)"
-                            }
-                        }
-                        p {
-                            time { datetime: "{today}", {today.format("%A %-d %B").to_string()} }
-                        }
-                        Link { to: Route::Recipe { day: dinner.day }, "See today's recipe" }
-                    }
-                }
-
-                div {
-                    class: "navigation-card plan-card",
-                    h2 { "This week's plan" }
-                    p { class: "card-dish", strong { "Week {week}" } }
-                    p { "Seven dinners and one shopping list." }
-                    Link { to: Route::Plan { week }, "See this week's plan" }
+                if let Some(today) = today {
+                    TodaysDinner { today }
+                    ThisWeeksPlan { week: iso_week(today) }
+                } else {
+                    AnyDay {}
                 }
             }
 
@@ -77,6 +55,65 @@ fn HomeOn(today: NaiveDate) -> Element {
     }
 }
 
+#[component]
+fn TodaysDinner(today: NaiveDate) -> Element {
+    let Some(dinner) = dinner_on(today) else {
+        return rsx! {};
+    };
+    rsx! {
+        div {
+            class: "navigation-card recipe-card",
+            h2 { "Today's dinner" }
+            p {
+                class: "card-dish",
+                strong { "{dinner.title}" }
+                if dinner.placeholder {
+                    " (not a real recipe yet)"
+                }
+            }
+            p {
+                time { datetime: "{today}", {today.format("%A %-d %B").to_string()} }
+            }
+            Link { to: Route::Recipe { day: dinner.day }, "See today's recipe" }
+        }
+    }
+}
+
+#[component]
+fn ThisWeeksPlan(week: u32) -> Element {
+    rsx! {
+        div {
+            class: "navigation-card plan-card",
+            h2 { "This week's plan" }
+            p { class: "card-dish", strong { "Week {week}" } }
+            p { "Seven dinners and one shopping list." }
+            Link { to: Route::Plan { week }, "See this week's plan" }
+        }
+    }
+}
+
+/// The two cards in a page written ahead: the same shape, saying what is
+/// true on any day.
+#[component]
+fn AnyDay() -> Element {
+    rsx! {
+        div {
+            class: "navigation-card recipe-card",
+            h2 { "Today's dinner" }
+            p { class: "card-dish", strong { "A recipe for every day" } }
+            p { "From day 1 to day 365." }
+            Link { to: Route::Recipe { day: 1 }, "See the first recipe" }
+        }
+        div {
+            class: "navigation-card plan-card",
+            h2 { "This week's plan" }
+            p { class: "card-dish", strong { "A plan for every week" } }
+            p { "Seven dinners and one shopping list." }
+            Link { to: Route::Plan { week: 1 }, "See the first week's plan" }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -87,7 +124,7 @@ mod tests {
     fn todays_dinner_by_name_and_the_plan_come_before_the_introduction() {
         let page = test_page::render(|| {
             let today = NaiveDate::from_ymd_opt(2026, 12, 7).unwrap();
-            rsx! { HomeOn { today } }
+            rsx! { HomeOn { today: Some(today) } }
         });
         let at = |text: &str| page.find(text).unwrap_or_else(|| panic!("{text}: {page}"));
         let dish = dinner_on(NaiveDate::from_ymd_opt(2026, 12, 7).unwrap()).unwrap();

@@ -19,7 +19,7 @@ pub fn Personas() -> Element {
     let state = use_context::<SessionState>();
     let account = (state.account)();
     rsx! {
-        PageHead { head: page_head::PERSONAS }
+        PageHead { head: page_head::PERSONAS.head }
         div {
             class: "personas",
             match account {

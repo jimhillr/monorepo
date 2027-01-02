@@ -6,7 +6,7 @@ use dioxus::prelude::*;
 #[component]
 pub fn Congratulations() -> Element {
     rsx! {
-        PageHead { head: page_head::CONGRATULATIONS }
+        PageHead { head: page_head::CONGRATULATIONS.head }
         div {
             class: "page congratulations eel-centered",
             h1 {

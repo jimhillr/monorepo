@@ -146,7 +146,7 @@ test.describe('Family tree page @req:CAHO-001', () => {
   });
 
   test.describe('exploring around one relative @req:CAHO-007', () => {
-    test('drags to pan the tree', async ({ page }) => {
+    test('drags to pan the tree', { tag: '@smoke' }, async ({ page }) => {
       await openFamilyTree(page);
 
       const content = page.locator('.family-tree-content');
@@ -168,7 +168,7 @@ test.describe('Family tree page @req:CAHO-001', () => {
       expect(ay - by).toBeCloseTo(-30, 0);
     });
 
-    test('opens at a size people can read, and Fit shows everyone', async ({ page, isMobile }) => {
+    test('opens at a size people can read, and Fit shows everyone', { tag: '@smoke' }, async ({ page, isMobile }) => {
       await openFamilyTree(page);
       await expect.poll(() => zoomLevel(page)).toBeGreaterThanOrEqual(80);
       // Names are drawn 15 units high, so 12 pixels at 80%.
@@ -186,7 +186,7 @@ test.describe('Family tree page @req:CAHO-001', () => {
       }
     });
 
-    test('Tab brings someone out of view into it', async ({ page }) => {
+    test('Tab brings someone out of view into it', { tag: '@smoke' }, async ({ page }) => {
       await openFamilyTree(page);
       for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Zoom in' }).click();
       await page.locator('[data-person-id="sam"]').focus();
@@ -200,7 +200,7 @@ test.describe('Family tree page @req:CAHO-001', () => {
         .toBe(true);
     });
 
-    test('zooms with the buttons, the wheel and Fit', async ({ page, isMobile }) => {
+    test('zooms with the buttons, the wheel and Fit', { tag: '@smoke' }, async ({ page, isMobile }) => {
       await openWholeTree(page);
 
       const level = page.locator('.family-tree-zoom-level');
@@ -254,7 +254,7 @@ test.describe('Family tree page @req:CAHO-001', () => {
         .toBeGreaterThanOrEqual(start * 2 - 1);
     });
 
-    test('clicking a person highlights their ancestors and descendants', async ({ page }) => {
+    test('clicking a person highlights their ancestors and descendants', { tag: '@smoke' }, async ({ page }) => {
       await openWholeTree(page);
 
       await page.locator('[data-person-id="henry"]').click();
@@ -276,7 +276,7 @@ test.describe('Family tree page @req:CAHO-001', () => {
       await expect(page.locator('.family-tree-person.dimmed')).toHaveCount(0);
     });
 
-    test('picks a focus person from the list and clears it with Escape', async ({ page }) => {
+    test('picks a focus person from the list and clears it with Escape', { tag: '@smoke' }, async ({ page }) => {
       await openFamilyTree(page);
 
       await page.locator('select.family-tree-focus').selectOption('eleanor');

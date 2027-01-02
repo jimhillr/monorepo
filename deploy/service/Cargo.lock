@@ -100,13 +100,16 @@ dependencies = [
 name = "deploy_service"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "events_envelope",
+ "forge_oidc",
  "futures-util",
  "js-sys",
  "serde",
  "serde_json",
  "wasm-bindgen",
  "wasm-bindgen-futures",
+ "web-sys",
  "worker",
 ]
 
@@ -141,6 +144,18 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "forge_oidc"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "js-sys",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "worker",
 ]
 
 [[package]]

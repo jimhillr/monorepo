@@ -3,7 +3,7 @@
 
 use std::fs;
 
-use blue_eel_cloudflare::site::{GUEST_VIEWS, ROUTES, llms};
+use blue_eel_cloudflare::site::{GUEST_VIEWS, llms, page_headers, pages};
 
 fn read(path: &str) -> String {
     fs::read_to_string(path).unwrap_or_else(|e| panic!("reading {path}: {e}"))
@@ -221,10 +221,11 @@ fn every_route_loads_and_other_addresses_are_404() {
     // site_files writes 404.html and one page per route.
     assert!(read("mise.toml").contains("--bin site_files -- dist/public"));
     assert!(read("src/bin/site_files.rs").contains("\"404.html\""));
-    let copies: Vec<&str> = ROUTES.iter().map(|(route, _)| *route).collect();
+    let mut copies: Vec<&str> = pages::routes().map(|page| page.name).collect();
+    copies.sort_unstable();
 
     let app = read("../blue_eel/src/main.rs");
-    let routes: Vec<&str> = app
+    let mut routes: Vec<&str> = app
         .lines()
         .filter_map(|line| {
             line.trim()
@@ -242,9 +243,10 @@ fn every_route_loads_and_other_addresses_are_404() {
         !routes.is_empty(),
         "no routes found in ../blue_eel/src/main.rs"
     );
+    routes.sort_unstable();
     assert_eq!(
         copies, routes,
-        "release's copies should match the app's routes"
+        "each of the app's routes should have one entry in ../blue_eel/src/site_pages.rs"
     );
     // Then the app prerenders each copy, 404.html and index.html: the
     // route's own title, description and page (../blue_eel/src/prerender.rs).
@@ -257,12 +259,8 @@ fn every_route_loads_and_other_addresses_are_404() {
         site_files < prerender,
         "prerender runs on site_files' copies"
     );
-    let pages = read("../blue_eel/src/prerender.rs");
-    for page in copies.iter().copied().chain(["index", "404"]) {
-        assert!(
-            pages.contains(&format!("\"{page}.html\"")),
-            "../blue_eel/src/prerender.rs should prerender {page}.html"
-        );
+    for file in ["index", "404"] {
+        assert!(pages::NAMES.contains(&file), "no entry for {file}.html");
     }
 }
 
@@ -290,26 +288,38 @@ fn rule_headers(headers: &str, path: &str, name: &str) -> Vec<String> {
 #[test]
 fn pages_and_bundle_are_cached_by_web_305() {
     const REVALIDATE: &str = "public, max-age=0, must-revalidate";
-    let headers = read("_headers");
+    // As site_files leaves it in the bundle.
+    let headers = read("_headers") + &page_headers();
     // Cloudflare joins the values of every matching rule, so the catch-all rule
     // must not set one.
     assert!(rule_headers(&headers, "/*", "Cache-Control").is_empty());
-    let mut pages: Vec<String> = [
+    let mut checked: Vec<String> = [
         "/",
         "/index.html",
         "/version.json",
         "/assets/manifest.webmanifest",
         "/assets/first-answer.js",
         "/assets/first-paint.js",
+        "/load-again.js",
         "/assets/app.css",
         "/assets/runway.css",
         "/assets/seasonal.css",
     ]
     .map(String::from)
     .to_vec();
-    pages.extend(ROUTES.iter().map(|(route, _)| format!("/{route}")));
-    assert!(pages.len() > 4, "release's route list not found");
-    for page in &pages {
+    checked.extend(pages::routes().map(|page| format!("/{}", page.name)));
+    // Search is asked to leave out what only a signed-in adult sees.
+    for kept_out in ["/learners", "/experts", "/support", "/settings"] {
+        assert_eq!(
+            rule_headers(&headers, kept_out, "X-Robots-Tag"),
+            ["noindex, nofollow"],
+            "{kept_out} should stay out of search"
+        );
+    }
+    for found in ["/", "/letter", "/help", "/privacy"] {
+        assert!(rule_headers(&headers, found, "X-Robots-Tag").is_empty());
+    }
+    for page in &checked {
         assert_eq!(
             rule_headers(&headers, page, "Cache-Control"),
             [REVALIDATE],
@@ -399,17 +409,6 @@ fn between<'a>(text: &'a str, from: &str, to: &str) -> &'a str {
     &rest[..rest.find(to).unwrap_or(rest.len())]
 }
 
-/// What `View::<view> => ` maps to in `body`, without quotes or braces.
-fn arm(body: &str, view: &str) -> String {
-    let pattern = format!("View::{view} => ");
-    let value = between(body, &pattern, ",");
-    value
-        .trim()
-        .trim_matches('"')
-        .trim_end_matches(" {}")
-        .to_owned()
-}
-
 #[test]
 fn llms_names_each_view_in_a_guests_left_bar() {
     // WEB-202 and sparkhill decision 0007 item 2: llms.txt names what a
@@ -417,8 +416,7 @@ fn llms_names_each_view_in_a_guests_left_bar() {
     // the Privacy link the bar always ends with.
     let actor = read("../blue_eel/src/actor.rs");
     let guest = between(&actor, "Actor::Guest => vec![", "Actor::Guardian");
-    let names = between(&actor, "pub fn name(self)", "\n    }\n");
-    let routes = between(&actor, "pub fn route(self)", "\n    }\n");
+    let views = between(&actor, "\nviews! {\n", "\n}\n");
     let app = read("../blue_eel/src/main.rs");
     let path_of = |variant: &str| -> String {
         let mut last = None;
@@ -442,9 +440,11 @@ fn llms_names_each_view_in_a_guests_left_bar() {
                 .chars()
                 .take_while(char::is_ascii_alphanumeric)
                 .collect();
-            let variant = arm(routes, &view);
-            let variant = variant.trim_start_matches("Route::");
-            (arm(names, &view), path_of(variant))
+            let entry = between(views, &format!("    {view} {{\n"), "\n    }");
+            (
+                between(entry, "name: \"", "\",").to_owned(),
+                path_of(between(entry, "route: Route::", " {")),
+            )
         })
         .collect();
     assert!(!bar.is_empty(), "no guest views found in actor.rs");
@@ -464,4 +464,22 @@ fn llms_names_each_view_in_a_guests_left_bar() {
             "llms.txt should link {name} at /{route}"
         );
     }
+}
+
+#[test]
+fn a_deploy_carries_the_live_files_and_the_page_asks_again() {
+    // Deploy decision 0005, items 1 and 2. The Worker's release puts the live
+    // build's files in the bundle after building it, from the address it
+    // deploys to, and the page's script runs before the app's, which dx adds
+    // at the end of the body.
+    let worker = read("../blue_eel_manage_worker/mise.toml");
+    let release = between(&worker, "[tasks.\"release:assets\"]", "[tasks.\"ci:");
+    let build = release.find("mise run release").unwrap_or(usize::MAX);
+    let carry = release
+        .find("carry-files --dir ../blue_eel/dist/public --live \\\"$DEPLOY_URL\\\"")
+        .unwrap_or_else(|| panic!("release:assets should run carry-files"));
+    assert!(build < carry, "the build comes before what it carries");
+    let index = read("../blue_eel/index.html");
+    let tag = "<script src=\"/load-again.js\"></script>";
+    assert!(between(&index, "<body>", "</body>").contains(tag));
 }

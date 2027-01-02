@@ -299,8 +299,8 @@ fn WeekGame(
     // No pick on a game that is over, as on its card in the guide.
     let (matters, pick) = if stage == kickoff::Status::Played {
         (words::UPDATING.to_string(), false)
-    } else if let Some(answer) = &answer {
-        schedule_words::proven(answer, &team)
+    } else if let Some(answer) = schedule_words::settled(answer, own) {
+        schedule_words::proven(&answer, &team)
     } else {
         matters_label(&game, line, by_rules.as_deref(), no_side)
     };
@@ -375,6 +375,7 @@ mod tests {
                 tier: "none".to_string(),
                 swing: 0.0,
             },
+            by_rules: None,
             tv: None,
         }];
         let ordered = kickoff_order(&games, &finished);

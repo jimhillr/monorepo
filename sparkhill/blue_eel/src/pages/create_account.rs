@@ -17,7 +17,7 @@ pub fn CreateAccount() -> Element {
     let locked = (state.phase)().locked();
     let age = use_age();
     rsx! {
-        PageHead { head: page_head::CREATE_ACCOUNT }
+        PageHead { head: page_head::CREATE_ACCOUNT.head }
         section {
             class: "eel-page",
             "aria-labelledby": "create-account-title",

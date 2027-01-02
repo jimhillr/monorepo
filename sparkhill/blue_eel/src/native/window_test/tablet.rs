@@ -1,7 +1,8 @@
 //! What the page does on a tablet and nowhere else: saving, choosing a file
-//! and hearing what the app was opened with (`../run.js`). A stand-in plays
-//! `../../../android/MainActivity.kt` in the real window, so most of it is
-//! checked without an emulator; `../../../tests/android_tablet` has the rest.
+//! and hearing what the app was opened with (`../run.js`). Stand-ins play
+//! `../../../android/MainActivity.kt` and the iPad's screens in the real
+//! window, so most of it is checked without an emulator or a simulator;
+//! `../../../tests/android_tablet` and `../../../tests/ipad` have the rest.
 
 use super::*;
 use crate::native::chosen_files::use_chosen_files;
@@ -149,5 +150,49 @@ async fn use_it(page: &Page) -> Result<(), String> {
     if heard != [("first".to_owned(), true), ("second".to_owned(), false)] {
         return Err(format!("the page heard {heard:?}"));
     }
-    Ok(())
+    as_an_ipad_does(page).await
+}
+
+/// The same page, with the iPad's ways to save and to choose in place of
+/// Android's.
+async fn as_an_ipad_does(page: &Page) -> Result<(), String> {
+    let file = std::env::temp_dir().join(format!("blue-eel-ipad-{}.pdf", std::process::id()));
+    std::fs::write(&file, "%PDF-1.7").map_err(|e| e.to_string())?;
+    let path = serde_json::json!(file);
+    let saved: (Vec<String>, Vec<(String, String)>) = page
+        .run(
+            "const wrote = []; \
+             window.blueEelOnSave(async ([name, data]) => { \
+               wrote.push([name, atob(data)]); return !name.includes('no'); }); \
+             const run = (...step) => window.blueEelRun(dioxus, [['device', ...step]]); \
+             const said = [await run('file.saveBase64', ['a.zip', btoa('PK'), 'application/zip']), \
+             await run('file.saveText', ['no.txt', 'b', 'text/plain', false])]; \
+             return [said, wrote];",
+        )
+        .await?;
+    let wrote = [("a.zip", "PK"), ("no.txt", "b")].map(|(n, d)| (n.to_owned(), d.to_owned()));
+    if saved.0 != ["saved", ""] || saved.1 != wrote {
+        return Err(format!("an iPad saved {saved:?}"));
+    }
+
+    let (let_through, asked): (bool, (Vec<String>, bool)) = page
+        .run(&format!(
+            "let asked; window.blueEelOnChoose(async (field) => {{ \
+               asked = field; return [{{ path: {path}, size: 8 }}]; }}); \
+             const field = document.querySelector('input'); \
+             field.accept = '.pdf,application/pdf, image/png'; \
+             const through = field.dispatchEvent(\
+             new MouseEvent('click', {{ bubbles: true, cancelable: true }})); \
+             return [through, asked];"
+        ))
+        .await?;
+    if let_through || asked.0 != ["application/pdf", "image/png"] || !asked.1 {
+        return Err(format!(
+            "an iPad was asked {asked:?}, its own menu: {let_through}"
+        ));
+    }
+    let name = file.file_name().unwrap_or_default().to_string_lossy();
+    let read = page.wait_for(&format!("{name} 8 %PDF-1.7;")).await;
+    let _ = std::fs::remove_file(&file);
+    read
 }

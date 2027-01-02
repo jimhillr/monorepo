@@ -276,7 +276,7 @@ mod tests {
     #[test]
     fn a_playoff_round_is_now_and_has_no_page_of_its_own() {
         let schedule = Schedule::parse(SEASONS)
-            .and_then(|schedule| Ok(schedule.as_of(2024, 19)))
+            .map(|schedule| schedule.as_of(2024, 19))
             .unwrap_or_else(|e| panic!("{e}"))
             .unwrap_or_else(|e| panic!("{e}"));
         let season = schedule.season(2024);

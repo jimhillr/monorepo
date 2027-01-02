@@ -86,3 +86,13 @@ test("an experts' page draws @smoke", async ({ page }) => {
   await expect(page.locator('#main').getByRole('button', { name: 'Sign in' })).toBeVisible();
   if (process.env.BASE_URL) expect(parts(files)).toHaveLength(1);
 });
+
+test('the site has every file of this version and of the one before it @smoke', async ({ page, request }) => {
+  test.skip(!process.env.BASE_URL, 'only a deployed site lists its files (chores carry-files)');
+  await page.goto('/');
+  const script = await page.locator('script[type=module]').getAttribute('src');
+  const list = await (await request.get('/build-files.txt')).text();
+  const files = list.split('\n').slice(1).filter(Boolean).map((line) => line.split(' ')[2]);
+  expect(files).toContain(script!.replace(/^\/(\.\/)?/, ''));
+  for (const file of files) expect((await request.head(`/${file}`)).status(), file).toBe(200);
+});

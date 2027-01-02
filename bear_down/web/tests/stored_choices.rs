@@ -176,8 +176,7 @@ fn the_privacy_manifest_names_every_host_the_page_may_reach() {
     assert!(!hosts.is_empty(), "the CSP names its hosts");
     for host in hosts {
         let listed = manifest.stored.iter().any(|stored| stored.key == host)
-            || manifest.sent.iter().any(|sent| sent.to.contains(host))
-            || host == "cloudflareinsights.com";
+            || manifest.sent.iter().any(|sent| sent.to.contains(host));
         assert!(listed, "docs/privacy.toml doesn't name {host}");
     }
 }

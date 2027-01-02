@@ -8,8 +8,7 @@
 //! week's kickoffs come with the scores and the Durable Object knows when
 //! to wake. The free plan's Games endpoint has the score by quarter and a
 //! status, but no field for the game clock or possession: the clock is only in
-//! the status text ("6:21 - 3rd"), which we don't read yet
-//! (issue `live-clock-from-the-status-text`).
+//! the status text ("6:21 - 3rd"), read by [`StatusText`].
 
 use serde::Deserialize;
 
@@ -113,6 +112,60 @@ fn nflverse_week(week: u8, postseason: bool) -> u8 {
     }
 }
 
+/// What the status text says of a game being played. A text of any other
+/// shape, such as overtime's (no real game has shown one yet), says nothing,
+/// so the page shows the period with the latest score and no clock.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct StatusText {
+    /// `6:21` in "6:21 - 3rd", empty when the text has none.
+    clock: String,
+    /// 3 in "6:21 - 3rd" and "End of 3rd".
+    period: Option<u8>,
+}
+
+impl StatusText {
+    fn read(text: &str) -> Self {
+        if let Some(quarter) = text.strip_prefix("End of ") {
+            return Self {
+                clock: String::new(),
+                period: quarter_named(quarter),
+            };
+        }
+        let split = text.split_once(" - ");
+        let read = split.and_then(|(clock, quarter)| {
+            let period = quarter_named(quarter)?;
+            is_clock(clock).then(|| Self {
+                clock: clock.to_owned(),
+                period: Some(period),
+            })
+        });
+        read.unwrap_or_default()
+    }
+}
+
+fn quarter_named(text: &str) -> Option<u8> {
+    match text {
+        "1st" => Some(1),
+        "2nd" => Some(2),
+        "3rd" => Some(3),
+        "4th" => Some(4),
+        _ => None,
+    }
+}
+
+/// Whether `text` is time left in a quarter: `15:00` down to `0:00`.
+fn is_clock(text: &str) -> bool {
+    let digits = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
+    text.split_once(':').is_some_and(|(minutes, seconds)| {
+        let whole = (1..=2).contains(&minutes.len()) && seconds.len() == 2;
+        let (m, s) = (minutes.parse::<u16>(), seconds.parse::<u16>());
+        whole
+            && digits(minutes)
+            && digits(seconds)
+            && matches!((m, s), (Ok(m), Ok(s)) if s < 60 && m * 60 + s <= 900)
+    })
+}
+
 impl BdlGame {
     fn state(&self) -> GameState {
         let started = self.period() > 0;
@@ -131,8 +184,18 @@ impl BdlGame {
         }
     }
 
-    /// The latest period with a score: 1 to 4, 5 for overtime, 0 before.
+    /// The period: the one the status text names while the game is being
+    /// played, else the latest with a score.
     fn period(&self) -> u8 {
+        let named = StatusText::read(&self.status).period;
+        match named.filter(|_| self.status_state == "in_progress") {
+            Some(period) => period,
+            None => self.scored_period(),
+        }
+    }
+
+    /// The latest period with a score: 1 to 4, 5 for overtime, 0 before.
+    fn scored_period(&self) -> u8 {
         let periods = [
             (self.home_team_q1, self.visitor_team_q1),
             (self.home_team_q2, self.visitor_team_q2),
@@ -205,7 +268,11 @@ impl BdlGame {
                 0
             },
             period: self.period(),
-            clock: String::new(),
+            clock: if state == GameState::InProgress {
+                StatusText::read(&self.status).clock
+            } else {
+                String::new()
+            },
             possession: String::new(),
             changed_at: time::format(changed),
             final_check: FinalCheck::Unchecked,
@@ -262,6 +329,7 @@ impl Source for BallDontLie {
                     known: STATES.contains(&g.status_state.as_str()),
                     text: g.status.clone(),
                     adds_up: g.adds_up(),
+                    scored_period: g.scored_period(),
                 })
             })
             .collect()
@@ -371,6 +439,53 @@ mod tests {
         ] {
             let g = find(id);
             assert_eq!((g.state, g.period), (GameState::InProgress, period), "{id}");
+        }
+    }
+
+    #[test]
+    fn a_game_on_has_its_clock_and_a_stopped_one_none() {
+        for (id, clock) in [
+            ("2026_15_CLE_PIT", "9:48"),
+            ("2026_15_MIA_NYJ", "2:04"),
+            ("2026_15_DET_MIN", "6:21"),
+            ("2026_15_NYG_PHI", "1:52"),
+            // Between quarters, at the half, final and not started.
+            ("2026_15_IND_TEN", ""),
+            ("2026_15_CAR_NO", ""),
+            ("2026_15_SEA_SF", ""),
+            ("2026_15_TB_ATL", ""),
+            ("2026_15_JAX_HOU", ""),
+            ("2026_15_LA_WAS", ""),
+        ] {
+            assert_eq!(find(id).clock, clock, "{id}");
+        }
+    }
+
+    #[test]
+    fn only_a_text_of_a_known_shape_is_read() {
+        let read = |text: &str| {
+            let read = StatusText::read(text);
+            (read.clock, read.period)
+        };
+        assert_eq!(read("15:00 - 1st"), ("15:00".into(), Some(1)));
+        assert_eq!(read("0:00 - 4th"), ("0:00".into(), Some(4)));
+        assert_eq!(read("End of 3rd"), (String::new(), Some(3)));
+        for text in [
+            "",
+            "Halftime",
+            "Final",
+            "Final/OT",
+            "6:21 - OT",
+            "End of OT",
+            "12/13 - 4:25 PM EST",
+            "6:75 - 3rd",
+            "15:01 - 3rd",
+            "99:00 - 3rd",
+            "+6:21 - 3rd",
+            "6:2 - 3rd",
+            "6:21 - 3rd quarter",
+        ] {
+            assert_eq!(read(text), (String::new(), None), "{text}");
         }
     }
 

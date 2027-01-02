@@ -47,8 +47,10 @@ struct Cli {
 enum Command {
     /// Validate every project's requirements and evals.toml (the EVL rules).
     /// Exits with status 1 when a file doesn't parse (EVL-009), a rule a
-    /// `rule` eval names doesn't hold (EVL-010) or a project has both
-    /// layouts of requirements (EVL-011); other findings are warnings.
+    /// `rule` eval names doesn't hold (EVL-010), a project has both layouts
+    /// of requirements (EVL-011), or an `http` eval checks only that a page
+    /// answers (EVL-006) or doesn't say which site it checks (EVL-012);
+    /// other findings are warnings.
     Check {
         /// Repo root. Defaults to the nearest directory above the current
         /// one that holds standards/docs/naming.md.

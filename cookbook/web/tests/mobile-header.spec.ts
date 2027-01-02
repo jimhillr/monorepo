@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './app';
 
 /**
  * Below 768 px the header is one row: its Home / Recipes / Plans links move

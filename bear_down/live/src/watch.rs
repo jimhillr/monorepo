@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::format::{FORMAT, FeedState, Game, GameState, Scoreboard};
 use crate::injuries::Tally;
+use crate::pages::{self, Section};
 use crate::schedule::{self, LONGEST_GAME, LONGEST_SLEEP};
 use crate::standings;
 use crate::time;
@@ -55,6 +56,7 @@ const LOOK_LATE: u64 = 3600;
 pub const CHECK_SOURCE: &str =
     "Check that BALLDONTLIE is up, then the BALLDONTLIE_API_KEY secret, then the last deploy.";
 const RUN_THE_ODDS: &str = "Start the \"Bear Down game day\" workflow by hand.";
+const ASK_AGAIN: &str = "Check odds_tally in this page's /api/problems answer, then the odds Container. Any deploy of the site brings them up to date.";
 const WAKE: &str = "Open /version.json on the API host once: that starts it again.";
 
 /// One thing that is wrong.
@@ -232,9 +234,27 @@ pub fn standings(tally: &standings::Tally, odds_after: Option<u64>) -> Option<Pr
         Problem::new(
             "standings-late",
             "The standings between deploys are missing a final.",
-            "Check odds_tally in this page's /api/problems answer, then the odds Container. Any deploy of the site brings them up to date.",
+            ASK_AGAIN,
         )
     })
+}
+
+/// Whether a section's pages between deploys follow nflverse. `due` is when
+/// they last had something new to show, as `odds_after` for [`odds`], or
+/// `None` when only a failed ask can say. Nothing kept yet is fine, as for
+/// [`standings`].
+#[must_use]
+pub fn pages(section: Section, tally: &pages::Tally, due: Option<u64>) -> Option<Problem> {
+    let read = tally.built_at.as_deref().and_then(time::parse);
+    let behind = matches!((read, due), (Some(read), Some(due)) if read < due);
+    let (key, title) = match section {
+        Section::Stats => ("stats-late", "The stats between deploys are out of date."),
+        Section::Matchups => (
+            "matchups-late",
+            "The matchups between deploys are missing a final.",
+        ),
+    };
+    (behind || tally.failed_in_a_row > 1).then(|| Problem::new(key, title, ASK_AGAIN))
 }
 
 /// Whether this morning's injury report is in. `tally` is `None` when it

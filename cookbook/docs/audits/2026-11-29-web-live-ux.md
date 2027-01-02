@@ -12,7 +12,7 @@ cookbook's public site, <https://jimhillr-cookbook.pages.dev>.
 
 First run of the web actor on any target, so there is no earlier report to
 compare with. The cookbook's open web issue,
-[web-standard-public-recipes.md](../../issues/web-standard-public-recipes.md),
+`web-standard-public-recipes` (done),
 was filed on 2026-11-28 and is not started.
 
 ## Scope
@@ -50,13 +50,13 @@ off) are in the audit inbox folder, not in this repo.
    as `robots.txt`; the site has no `/version.json` for deploy
    introspection. Locally `/recipe/400` ("Invalid Day") and `/no-such-page`
    are 200 too.
-   Issue: [web-shell-answers-every-path.md](../../issues/web-shell-answers-every-path.md).
+   Issue: `web-shell-answers-every-path` (done).
 2. **The first load downloads the whole book (WEB-302, WEB-303, WEB-304).**
    `data_md/build.rs` compiles all 365 recipes and 53 plans into the
    wasm: 1,764,672 bytes, about 593 KB brotli, and about 606 KB with the
    JavaScript, over the 600 KB budget. Lighthouse mobile: performance 78 on
    `/` and 55 on `/recipe/100`, LCP 4.7 s and 5.2 s, TBT 130 ms.
-   Issue: [web-move-recipes-out-of-wasm.md](../../issues/web-move-recipes-out-of-wasm.md).
+   Issue: `web-move-recipes-out-of-wasm` (done).
 3. **Recipe pages shift on phones (WEB-303).** CLS 0.53 on `/recipe/100`
    (limit 0.1), all attributed to `body`; the home page is 0. Likely cause:
    the sidebar starts visible and a `use_effect` hides it after the first
@@ -73,11 +73,11 @@ off) are in the audit inbox folder, not in this repo.
    Issue: `web-one-h1-and-main-landmark` (done).
 6. **No cache headers (WEB-305).** `_headers` sets no `Cache-Control`;
    Lighthouse flags 10 resources in `uses-long-cache-ttl`.
-   Issue: [web-cache-headers.md](../../issues/web-cache-headers.md).
+   Issue: `web-cache-headers` (done).
 7. **Blank until the wasm runs (WEB-201, WEB-306).** With JavaScript off
    every page's body has no text; FCP is 2.6 s on mobile (budget 1.8 s).
    No wasm or font preload.
-   Issue: [web-paint-before-wasm.md](../../issues/web-paint-before-wasm.md).
+   Issue: `web-paint-before-wasm` (done).
 
 ## Smaller notes
 
@@ -103,7 +103,7 @@ off) are in the audit inbox folder, not in this repo.
 
 - Prerendering, Open Graph, canonical URLs, JSON-LD, `.md` copies,
   generated `sitemap.xml`, `robots.txt` and `llms.txt`:
-  [web-standard-public-recipes.md](../../issues/web-standard-public-recipes.md).
+  `web-standard-public-recipes` (done).
   Findings 1 and 7 are the cheap first steps before it.
 - The 404 page's `Attempted to navigate to: [...]` dump and emoji-only
   recipe labels: [not-found-debug-dump.md](../../issues/not-found-debug-dump.md).

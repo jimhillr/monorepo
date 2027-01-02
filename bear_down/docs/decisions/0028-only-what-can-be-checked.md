@@ -48,7 +48,7 @@ These steps hold whatever the new method turns out to be:
 | --- | --- | --- |
 | This change | Favorites, betting lines and each game's win chance | Picks, Schedule, past weeks, every team |
 | Done, 2026-12-28 | The ranking buttons and NFC North mode | Picks, Schedule |
-| `rules-first-live-games` | Live odds and "still at stake" | Picks, during games |
+| Done, 2026-12-31 | Live odds and "still at stake" | Picks, during games |
 | Done, 2026-12-27 | Past weeks gain what was certain then | Past weeks |
 
 ### 4. What leaves when picks are proven

@@ -51,7 +51,7 @@ and COOK-009 `unknown` with no evals (both unbuilt and tracked).
    and "Week 1 Plan" is the raw title of `content/week-1.md`, embedded in
    the wasm. It would pass with a broken plan page. `recipe-page-live` has
    the same shape. Issue:
-   [live-http-evals-check-rendered-text](../../issues/live-http-evals-check-rendered-text.md).
+   `live-http-evals-check-rendered-text` (done).
 5. **COOK-006's "this week" is untested.** The code links the home card,
    header and sidebar to the current ISO week (`Route::Plan { week:
    current_week }`), but the home test accepts any plan link and the

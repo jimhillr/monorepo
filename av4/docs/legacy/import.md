@@ -10,8 +10,7 @@ file itself is in
 
 | The file | What happens |
 | --- | --- |
-| Layout 2 to 13 | Imported |
-| Layout 14 to 18 (what 5.12.8 writes) | Refused as newer, until [its step is written](../../issues/import-layouts-14-to-18.md) |
+| Layout 2 to 18 (5.8.30 wrote 13, 5.12.8 writes 18) | Imported |
 | A layout after 18 | Refused, in the original's words: "Your current database was created with a later version of AV4." |
 | Layout 0 or 1, or no layout number | Refused, with advice to open it once in the old AV4 ([to-do](../../issues/import-databases-older-than-layout-2.md)) |
 | The older Jet 3 file format | Refused |
@@ -24,15 +23,17 @@ only ever read.
 
 The original brought an older database up to date when it opened it
 (`Gs_Upgrade_DB` in `Av4_Load.bas`). The import does the same steps, in
-the same order, in memory, then writes the result.
+the same order, in memory, then writes the result. The steps after
+layout 13 were read from the 5.12.8 program
+([layout 18](layout-18.md#what-the-upgrade-to-18-does)).
 
-1. **Read** the layout number and the thirteen tables the port keeps.
+1. **Read** the layout number and the sixteen tables the port keeps.
    Report scratch tables and the Palm sync tables are not read.
 2. **Clean up** (`Gs_Repair_Nulls`): empty text becomes `''`, empty
    numbers 0, every money and percent value is rounded to two decimals
    (a tie to the even cent), and product rows with no catalog number, or
    with no description, shade, size and page, are removed.
-3. **Give each table the columns of layout 13.** A column the old table
+3. **Give each table the columns of layout 18.** A column the old table
    did not have starts empty. Rows are copied in the order they are in the
    file. For layouts before 13, a second order row with the same key as an
    earlier one is left out, and order rows are numbered from 1. A second
@@ -53,7 +54,12 @@ the same order, in memory, then writes the result.
    | 10 | Helper invoice detail is on for business helpers, off for others |
    | 11 | "Use discounted total" is off |
    | 12 | The discount applied to each order line is 0 |
-   | 13 | Customers are marked delivered; payments move out of the orders table (below) |
+   | 13 | Customers are marked delivered; payments move out of the orders table (below); an order is delivered where its payment mark was 1 and not where it was 0; the baseline price update choice is off |
+   | 14 | An order row still without a delivered mark is delivered, and the person is told. That is every order of a layout 13 file |
+   | 15 | An order is marked as on the order summary, on all its rows, when any of its item rows was |
+   | 16 | Stock on hand moves from each product into an inventory row; products get empty notes and a special price of 0; order rows with a special price of 0 get empty notes |
+   | 17 | Customers get gender `F` and language `English` |
+   | 18 | Customers get the picture `NO Picture`; the back order message is copied into the original back order message; Options get the nine points titles and an empty state, zip and country |
 
 5. **Move payments** (before layout 13, `Convert_Payments2`): each
    `PAYMENT` row of an order becomes a row of Payments, numbered within
@@ -65,8 +71,9 @@ the same order, in memory, then writes the result.
    the price of its baseline product (making one if there is none), and
    everything on hand moves to the baseline.
 7. **Write** the tables into a new SQLite database made by `av4_core`,
-   replacing its starting options, earnings types and campaign totals
-   with the file's own.
+   replacing its starting options, earnings types, campaign totals and
+   invoice words with the file's own. A file with no invoice words
+   (before layout 17) keeps the new database's, which are 5.12.8's.
 8. **Check** that every order's grand total and every customer's balance
    are the same as in the file. If any differs, nothing is kept.
 
@@ -86,7 +93,7 @@ was charged.
 - **"Upgrade now?" and the backup.** The import never changes the old
   file, so there is nothing to back up. The screen that offers the import
   asks before it starts
-  ([to-do](../../issues/import-screen.md)).
+  ([the main window](main-window.md#opening-a-database-of-the-original)).
 
 ## Where it differs, on purpose
 
@@ -110,7 +117,7 @@ details.
 ## How it was checked
 
 Tests use made-up databases, built in the old file format at every layout
-from 2 to 13 by a small writer in `import/tests/common`.
+from 2 to 18 by a small writer in `import/tests/common`.
 
 The databases in the original's archives hold real customers. They were
 read where they are, by a throwaway program, and only counts came back:
@@ -127,5 +134,7 @@ read where they are, by a throwaway program, and only counts came back:
   layout 0, 24 are the developer's own test files numbered 97 to 99, 16
   are not databases, and 1 is damaged (mdbtools cannot read all of it
   either).
-- The archives hold no database at layouts 6 to 13, so those steps are
-  checked against the source and with made-up databases only.
+- The archives hold no database at layouts 6 to 18, so those steps are
+  checked against the source, or the 5.12.8 program, and with made-up
+  databases only. A file that 5.12.8 itself saved is
+  [still to be tried](../../issues/check-the-port-against-a-5-12-8-database.md).

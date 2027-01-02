@@ -62,7 +62,7 @@ If you prefer to manage the dev server yourself, start it in a separate terminal
 
 ```bash
 cd cookbook/web
-dx serve --port 8080
+mise run dev
 ```
 
 Then run tests:
@@ -117,6 +117,10 @@ The test suite covers:
 - **Session replay** (`session-replay.spec.ts`): the consent banner, the
   Privacy page, and PostHog loading only after a yes on the production host
   - `consent.ts` saves a visitor's answer; every other test starts with a no
+- **First paint** (`first-paint.spec.ts`): the words release writes into each
+  page, read with JavaScript off on the live site, and the app taking over
+- **Sign-in on demand** (`sign-in-on-demand.spec.ts`): a visit asks Auth0
+  nothing until someone signs in
 - **Authentication Navbar**: Tests the authentication navbar functionality
   - Navbar visibility on all pages
   - "Sign in with jimhillr" button, and its loading and error states
@@ -128,9 +132,12 @@ The test suite covers:
 
 When adding new features or routes, please add corresponding tests following the existing patterns in the `routing.spec.ts`, `header-navigation.spec.ts`, and `auth-navbar.spec.ts` files.
 
-Wait for what the test needs, never for `waitForLoadState('networkidle')`:
-Playwright discourages it, and the Auth0 discovery request can keep the
-network busy past the test timeout on CI. After `page.goto` or
+Import `test` from `./app`, not from Playwright: its `page.goto` waits until
+the app has taken over the words release wrote into the page, which can be read
+but not pressed.
+
+Wait for what the test needs, never for `waitForLoadState('networkidle')`,
+which Playwright discourages. After `page.goto` or
 `page.reload`, call `pageReady(page)` from `nav.ts`, which waits for the
 page's `#content h1`, its stylesheets and its color transitions. After a click
 that navigates, assert the new URL with `await expect(page).toHaveURL(...)`,

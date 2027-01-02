@@ -325,6 +325,15 @@ delete_after = "2027-01-06"
 deleted = "2026-12-30"
 
 [[retired]]
+kind = "worker"
+name = "jhr-sv-l1-4r41kkpq"
+replaced_by = "jhr-sv-p1-j3a4ysq6"
+why = "The local-only name of the deploy service, which now goes live under its own p1 resource ID (forge issue deploys-2). It ran only under `wrangler dev` and was never deployed, so there is nothing to delete."
+retired = "2026-12-31"
+delete_after = "2027-01-07"
+deleted = "2026-12-31"
+
+[[retired]]
 kind = "auth0_client"
 name = "jimhillr-verify-email"
 # infra/docs/secrets.toml names it so that Infra Mint deletes it.

@@ -60,6 +60,9 @@
          needs no inline scripts, and before that page, so someone coming
          back from signing in never sees it signed out. -->
     <script src="/assets/first-paint.js"></script>
+    <!-- Before the app too: asks again for a part of it that doesn't
+         come, as happens around a deploy (deploy decision 0005). -->
+    <script src="/load-again.js"></script>
     <!-- WEB-201, WEB-306: the page before the 1 MB wasm has downloaded
          and run, and what search engines and agents read. Release
          prerenders the header and this route's page into it from the app's

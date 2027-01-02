@@ -1,16 +1,11 @@
 import { test, expect, type Page } from './app';
 
 /**
- * Live games by stakes (bear_down/issues live-games-by-stakes, the
- * real-time plan's "What matters right now"): while games are on, each one
- * moves up or down the guide by how much it can still change the team's
- * odds, says how much that is, and has a "What if" tap with the team's
- * odds if it goes the other way. The sample guide is 2026 week 12 (Bears
- * 11% to win the Super Bowl); Seahawks at 49ers swings it most (49ers win:
- * 10.4%, Seahawks win: 11.9%), Patriots at Chargers far less. "What if"
- * also says where the Bears would be seeded, from a stubbed results.json.
- * What the page shows in the other cases is checked on the pretend device
- * (`src/screens.rs`, E2E-001); these need the browser.
+ * What a game on now would settle (decision 0024, point 5): its card has a
+ * "What if" tap with where the Bears would be seeded if it goes the other
+ * way, from a stubbed results.json, and never any odds. The sample guide is
+ * 2026 week 12, with no magic numbers yet; what those say is checked on the
+ * pretend device (`src/screens.rs`, E2E-001). This needs the browser.
  */
 const NOW = new Date('2026-11-29T17:00:00-05:00'); // Sunday, 4:05 and 4:25 games on, clock fixed.
 
@@ -25,14 +20,14 @@ function game(id: string, state: string, away: number, home: number, extra: Part
   };
 }
 
-/** Bears 2-0 before the week's games (the playoff picture's finals). */
+/** The Bears and the Vikings both 1-0 before the week's games. */
 const RESULTS = {
   format: 'bear-down-results/1',
   generated_at: '2026-11-29T12:00:00Z',
   season: 2026,
   games: [
     { id: '2026_01_GB_CHI', away: 'GB', home: 'CHI', winner: 'home' },
-    { id: '2026_02_CHI_DET', away: 'CHI', home: 'DET', winner: 'away' },
+    { id: '2026_02_MIN_DET', away: 'MIN', home: 'DET', winner: 'away' },
   ],
 };
 
@@ -61,20 +56,20 @@ async function open(page: Page, games: Game[], state = 'live'): Promise<void> {
   await page.goto('/?arm=a');
 }
 
-// The Seahawks up 28 with two minutes left.
-const blowout = game('2026_12_SEA_SF', 'in_progress', 31, 3);
-
-test.describe('Live games by stakes', { tag: '@req:BEAR-015' }, () => {
-  test('"What if" shows the odds with the game going the other way', async ({ page }) => {
-    await open(page, [blowout]);
-    const card = page.locator('li.game[data-game="2026_12_SEA_SF"]');
+test.describe('What a game on now would settle', { tag: '@req:BEAR-015' }, () => {
+  test('"What if" shows the seed with the game going the other way', async ({ page }) => {
+    await open(page, [game('2026_12_ATL_MIN', 'in_progress', 14, 21), game('2026_12_SEA_SF', 'in_progress', 31, 3)]);
+    const card = page.locator('li.game[data-game="2026_12_ATL_MIN"]');
+    // The sample's side in it isn't proven, so the card is in the folded list.
+    await page.locator('details.fold', { has: card }).locator('> summary').click();
     const whatIf = card.locator('details.what-if');
-    await expect(whatIf.locator('summary')).toHaveText('What if the 49ers win?');
-    await expect(whatIf.locator('dl')).toBeHidden();
+    await expect(whatIf.locator('summary')).toHaveText('What if the Falcons win?');
+    await expect(whatIf.locator('.what-if-line')).toBeHidden();
     await whatIf.locator('summary').click();
-    await expect(whatIf.locator('.stat', { hasText: 'Win the Super Bowl' }).locator('dd')).toHaveText('10%');
-    await expect(whatIf.locator('.stat', { hasText: 'Make the playoffs' }).locator('dd')).toHaveText('98%');
-    await expect(whatIf.locator('.what-if-picture')).toHaveText('The Bears would be the 1 seed in the NFC, at 2-0.');
-    await expect(whatIf.locator('.what-if-note')).toHaveText('If the 49ers win. An estimate; it never changes a pick.');
+    await expect(whatIf.locator('.what-if-line')).toHaveText('The Bears would be the 2 seed in the NFC, at 1-0.');
+    // The Bears keep their seed either way, so that game asks nothing.
+    await expect(page.locator('li.game[data-game="2026_12_SEA_SF"] .live-score')).toBeVisible();
+    await expect(page.locator('li.game[data-game="2026_12_SEA_SF"] details.what-if')).toHaveCount(0);
+    await expect(page.getByText('Live estimate')).toHaveCount(0);
   });
 });

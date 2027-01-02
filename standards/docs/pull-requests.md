@@ -162,7 +162,7 @@ pr-body`, which calls it) works them out from the PR's diff against
 | --- | --- | --- |
 | Requirements | 🔴 `must-requirement-changed` | A `must` requirement was added, removed or edited, or became or stopped being a `must` |
 | Requirements | 🟡 `requirement-changed` | A `should` or `could` requirement, or text outside any requirement, changed |
-| Requirements | 🟢 `requirements-unchanged` | No `docs/requirements.md` changed |
+| Requirements | 🟢 `requirements-unchanged` | No requirements file changed (`docs/requirements.md`, or a file in `docs/requirements/`) |
 | Cost | 🟠 `cost-changed` | A cost file changed |
 | Cost | 🟢 `cost-unchanged` | No cost file changed |
 | Risk | 🟠 `risk-changed` | A risk file changed (was `threat-risk-changed` until 2026-12-12; the checks still accept the old names) |
@@ -191,7 +191,7 @@ and `AGENTS.md`, plus images (`.png`, `.jpg`, `.gif`, `.svg`, `.webp`) in
 a `docs/` folder. `is_docs_file` in `chores/src/badges.rs` decides it from
 each path alone, so every project is covered without a list to keep. A
 docs file can also be a requirements, cost or risk file (a
-`docs/requirements.md`, `standards/docs/security.md`), and then its own
+`docs/requirements/` file, `standards/docs/security.md`), and then its own
 group says so too: `docs-only` never hides a red or orange tag.
 
 The tags are pointers, not gates: a requirement change still gets
@@ -316,7 +316,7 @@ A PR that needs a human:
    a sign-off or manual step beyond the approval.
 2. **Is never approved by anyone but a human.** `jimhillr-reviewer`
    refuses the label, red and orange attention tags and every protected
-   path (`cost.toml` and `requirements.md` among them), and triage and
+   path (`cost.toml` and every requirements file among them), and triage and
    agents never approve it. The `main` ruleset needs one approval and
    dismisses it when commits are pushed, so only a human's approval of the
    head can merge the PR.

@@ -13,6 +13,7 @@ use bear_down_core::names::{self, name, nickname};
 use bear_down_core::nav::{Place, keep_team};
 use bear_down_core::stats::{Category, Line, PlayerSeason};
 
+use crate::chrome::{Content, newer_script};
 use crate::prerender::escape;
 use crate::static_weeks::Weeks;
 use crate::stats::{LastGame, Ranked, Stats, TeamStats};
@@ -35,10 +36,10 @@ pub fn bar(weeks: &Weeks, picked: Option<u8>, team: Option<&str>) -> String {
     weeks.bar(picked, |week| Place::Stats.href_in(team, week))
 }
 
-/// The league's page under `top`, for the picked `week` ("2026-17") if any.
-pub fn latest_league(stats: &Stats, top: &str, week: Option<&str>) -> String {
+/// What the league's page says, for the picked `week` ("2026-17") if any.
+fn league_content(stats: &Stats, week: Option<&str>) -> Content {
     let title = format!("{} NFL stats", stats.season);
-    let mut body = format!("{top}<h1>{title}</h1>\n{}", source(stats));
+    let mut body = format!("<h1>{title}</h1>\n{}", source(stats));
     if stats.unavailable.is_none() {
         body += "<h2>League leaders</h2>\n";
         for category in Category::ALL {
@@ -46,15 +47,48 @@ pub fn latest_league(stats: &Stats, top: &str, week: Option<&str>) -> String {
         }
     }
     body += &pick_a_team(week);
+    Content { title, body }
+}
+
+/// The league's page under `top`, for the picked `week` ("2026-17") if any.
+pub fn latest_league(stats: &Stats, top: &str, week: Option<&str>) -> String {
+    let content = league_content(stats, week);
     crate::chrome::week_page(
         crate::stats::PATH,
         Some(Place::Stats),
         None,
         week,
-        &title,
+        &content.title,
         DESCRIPTION,
-        &body,
+        &format!("{top}{}{}", content.body, newer(stats, None)),
     )
+}
+
+/// The script that takes stats newer than these from the live Worker
+/// (`live/src/pages.rs`), for `team`'s page or the league's. Any it has beat
+/// none.
+fn newer(stats: &Stats, team: Option<&str>) -> String {
+    let built_at = match stats.unavailable {
+        Some(_) => "",
+        None => &stats.built_at,
+    };
+    newer_script(&format!("/api{}", Place::Stats.href(team)), built_at)
+}
+
+/// What the live Worker hands `/stats` and every `/stats/<team>`, by team;
+/// `None` is the league's. Each ends with the bar of `weeks`.
+pub fn contents(stats: &Stats, weeks: &Weeks) -> Vec<(Option<&'static str>, Content)> {
+    std::iter::once(None)
+        .chain(names::ALL.into_iter().map(Some))
+        .map(|team| {
+            let mut content = match team {
+                Some(team) => team_content(stats, team, None),
+                None => league_content(stats, None),
+            };
+            content.body += &bar(weeks, None, team);
+            (team, content)
+        })
+        .collect()
 }
 
 /// A link to every team's page for the picked `week`.
@@ -76,11 +110,11 @@ pub fn team(stats: &Stats, team: &str, weeks: Option<&Weeks>) -> String {
     latest_team(stats, team, &latest_bar(weeks, Some(team)), None)
 }
 
-/// `team`'s page under `top`, for the picked `week` ("2026-17") if any.
-pub fn latest_team(stats: &Stats, team: &str, top: &str, week: Option<&str>) -> String {
+/// What `team`'s page says, for the picked `week` ("2026-17") if any.
+fn team_content(stats: &Stats, team: &str, week: Option<&str>) -> Content {
     let full = escape(name(team));
     let title = format!("{full} stats, {}", stats.season);
-    let mut body = format!("{top}<h1>{title}</h1>\n{}", source(stats));
+    let mut body = format!("<h1>{title}</h1>\n{}", source(stats));
     match stats.teams.get(team) {
         Some(numbers) => body += &team_sections(numbers, team),
         None if stats.unavailable.is_none() => {
@@ -93,17 +127,23 @@ pub fn latest_team(stats: &Stats, team: &str, top: &str, week: Option<&str>) -> 
         "<p><a href=\"{}\">League leaders and every team</a></p>",
         league_href(team, week)
     );
+    Content { title, body }
+}
+
+/// `team`'s page under `top`, for the picked `week` ("2026-17") if any.
+pub fn latest_team(stats: &Stats, team: &str, top: &str, week: Option<&str>) -> String {
+    let content = team_content(stats, team, week);
     crate::chrome::week_page(
         &Place::Stats.href(Some(team)),
         Some(Place::Stats),
         Some(team),
         week,
-        &title,
+        &content.title,
         &format!(
             "The {} season so far against the league, their last game and their leaders.",
             escape(nickname(team))
         ),
-        &body,
+        &format!("{top}{}{}", content.body, newer(stats, Some(team))),
     )
 }
 
@@ -306,7 +346,7 @@ fn source(stats: &Stats) -> String {
     }
     let _ = write!(
         text,
-        ", built {built}. nflverse adds games overnight after game days and the league's stat corrections by Thursday; each build picks them up."
+        ", built {built}. nflverse adds games overnight after game days and the league's stat corrections by Thursday; this page has them the next morning."
     );
     if let Some(behind) = &stats.behind {
         let _ = write!(text, " <strong>{}</strong>", escape(behind));

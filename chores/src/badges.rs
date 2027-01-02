@@ -1,7 +1,8 @@
 //! `chores badges`: the Attention section at the top of a PR description
 //! (Jim, 2026-11-27), telling a reviewer how closely to look:
 //!
-//! - **Requirements**: a project's `docs/requirements.md` changed. Red when
+//! - **Requirements**: a project's `docs/requirements.md`, or a file in its
+//!   `docs/requirements/`, changed. Red when
 //!   a `must` requirement is added, removed or edited (or one stops or
 //!   starts being a `must`), amber for `should` and `could` ones.
 //! - **Cost**: a file that sets what the repo uses or costs changed (the
@@ -43,7 +44,7 @@ pub enum Tag {
     MustRequirementChanged,
     /// A `should` or `could` requirement, or text outside any, changed.
     RequirementChanged,
-    /// No `docs/requirements.md` changed.
+    /// No requirements file changed.
     RequirementsUnchanged,
     /// A cost file changed.
     CostChanged,
@@ -269,14 +270,55 @@ pub fn is_plan_file(path: &str) -> bool {
         && !dirs.contains(&"fixtures")
 }
 
-/// A project's requirements file: `<project>/docs/requirements.md`.
+/// A project's requirements file: `<project>/docs/requirements.md`, or any
+/// file in `<project>/docs/requirements/`, its README included.
 pub fn is_requirements_file(path: &str) -> bool {
-    path.strip_suffix("/docs/requirements.md")
-        .is_some_and(|project| !project.is_empty() && !project.contains('/'))
+    path.split_once("/docs/requirements")
+        .is_some_and(|(project, rest)| {
+            !project.is_empty()
+                && !project.contains('/')
+                && (rest == ".md" || rest.starts_with('/'))
+        })
 }
 
-/// Requirements by ID: (priority, the section's full text).
-fn requirements(text: &str) -> BTreeMap<String, (String, String)> {
+/// A requirement ID, such as `COOK-001`.
+fn is_id(text: &str) -> bool {
+    text.contains('-')
+        && text
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-')
+}
+
+/// The requirement a file in `docs/requirements/` holds (standards decision
+/// 0054): `<ID>.md`, with its priority in the front matter. A file with no
+/// priority that can be read counts as a `must`, so a broken one still
+/// waits for a person. `None` for the folder's README.
+fn own_requirement(path: &str, text: &str) -> Option<(String, (String, String))> {
+    let (_, name) = path.split_once("/docs/requirements/")?;
+    let id = name.strip_suffix(".md").filter(|id| is_id(id))?;
+    let body = text.trim();
+    if body.is_empty() {
+        return None;
+    }
+    let priority = body
+        .strip_prefix("---")
+        .and_then(|rest| rest.split_once("\n---"))
+        .and_then(|(front, _)| {
+            front
+                .lines()
+                .find_map(|l| l.trim().strip_prefix("priority:"))
+        })
+        .map(|p| p.trim().trim_matches(['"', '\'']).to_lowercase())
+        .filter(|p| matches!(p.as_str(), "should" | "could"))
+        .unwrap_or_else(|| "must".to_string());
+    Some((id.to_string(), (priority, body.to_string())))
+}
+
+/// Requirements by ID: (priority, its full text).
+fn requirements(path: &str, text: &str) -> BTreeMap<String, (String, String)> {
+    if !path.ends_with("/docs/requirements.md") {
+        return own_requirement(path, text).into_iter().collect();
+    }
     let mut out = BTreeMap::new();
     let mut current: Option<(String, Vec<&str>)> = None;
     let finish = |cur: Option<(String, Vec<&str>)>, out: &mut BTreeMap<_, _>| {
@@ -295,11 +337,7 @@ fn requirements(text: &str) -> BTreeMap<String, (String, String)> {
             finish(current.take(), &mut out);
             if let Some(rest) = line.strip_prefix("## ") {
                 let id = rest.split(':').next().unwrap_or("").trim();
-                let is_id = id.contains('-')
-                    && id
-                        .chars()
-                        .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-');
-                if is_id {
+                if is_id(id) {
                     current = Some((id.to_string(), vec![line]));
                 }
             }
@@ -311,11 +349,11 @@ fn requirements(text: &str) -> BTreeMap<String, (String, String)> {
     out
 }
 
-/// The requirement IDs that changed between two versions of a file, split
+/// The requirement IDs that changed between two versions of `path`, split
 /// into (must, other). A requirement counts as `must` when it is a `must`
 /// on either side.
-pub fn changed_requirements(before: &str, after: &str) -> (Vec<String>, Vec<String>) {
-    let (b, a) = (requirements(before), requirements(after));
+pub fn changed_requirements(path: &str, before: &str, after: &str) -> (Vec<String>, Vec<String>) {
+    let (b, a) = (requirements(path, before), requirements(path, after));
     let mut must = Vec::new();
     let mut other = Vec::new();
     let ids: std::collections::BTreeSet<&String> = b.keys().chain(a.keys()).collect();
@@ -361,7 +399,7 @@ pub fn attention(changed: &[String], read: impl Fn(&str, bool) -> Option<String>
         if is_requirements_file(path) {
             let before = read(path, false).unwrap_or_default();
             let after = read(path, true).unwrap_or_default();
-            let (must, other) = changed_requirements(&before, &after);
+            let (must, other) = changed_requirements(path, &before, &after);
             if must.is_empty() && other.is_empty() && before != after {
                 // Prose outside any requirement, such as the intro.
                 out.other
@@ -370,6 +408,11 @@ pub fn attention(changed: &[String], read: impl Fn(&str, bool) -> Option<String>
             out.must.extend(must);
             out.other.extend(other);
         }
+    }
+    // A move to one file each changes a requirement in two files.
+    for ids in [&mut out.must, &mut out.other] {
+        let mut seen = std::collections::BTreeSet::new();
+        ids.retain(|id| seen.insert(id.clone()));
     }
     out
 }
@@ -473,7 +516,9 @@ pub fn for_repo(root: &Path, base: &str) -> Result<Attention> {
     let mb = String::from_utf8_lossy(&mb.stdout).trim().to_string();
     let mut changed: Vec<String> = Vec::new();
     for args in [
-        vec!["diff", "--name-only", mb.as_str()],
+        // Both names of a moved file, so moving one out of a folder a rule
+        // names still counts.
+        vec!["diff", "--name-only", "--no-renames", mb.as_str()],
         vec!["ls-files", "--others", "--exclude-standard"],
     ] {
         let out = git(root, &args)?;
@@ -504,6 +549,7 @@ pub fn for_repo(root: &Path, base: &str) -> Result<Attention> {
 mod tests {
     use super::*;
 
+    const REQS_FILE: &str = "cookbook/docs/requirements.md";
     const REQS: &str = "# Cookbook requirements\n\nIntro.\n\n## COOK-001: A recipe every day\n\n- Priority: must\n- Accept: days 1 to 365.\n\n## COOK-003: The list adds up\n\n- Priority: should\n- Accept: summed.\n";
 
     #[test]
@@ -626,21 +672,88 @@ mod tests {
     fn must_and_other_changes() {
         let edited_must = REQS.replace("days 1 to 365.", "days 1 to 366.");
         assert_eq!(
-            changed_requirements(REQS, &edited_must),
+            changed_requirements(REQS_FILE, REQS, &edited_must),
             (vec!["COOK-001".to_string()], vec![])
         );
         let edited_should = REQS.replace("summed.", "summed per unit.");
         assert_eq!(
-            changed_requirements(REQS, &edited_should),
+            changed_requirements(REQS_FILE, REQS, &edited_should),
             (vec![], vec!["COOK-003".to_string()])
         );
         let promoted = REQS.replace("Priority: should", "Priority: must");
-        assert_eq!(changed_requirements(REQS, &promoted).0, vec!["COOK-003"]);
+        assert_eq!(
+            changed_requirements(REQS_FILE, REQS, &promoted).0,
+            vec!["COOK-003"]
+        );
         let added = format!("{REQS}\n## COOK-009: New\n\n- Priority: could\n");
-        assert_eq!(changed_requirements(REQS, &added).1, vec!["COOK-009"]);
-        assert_eq!(changed_requirements("", REQS).0, vec!["COOK-001"]);
+        assert_eq!(
+            changed_requirements(REQS_FILE, REQS, &added).1,
+            vec!["COOK-009"]
+        );
+        assert_eq!(
+            changed_requirements(REQS_FILE, "", REQS).0,
+            vec!["COOK-001"]
+        );
         let intro = REQS.replace("Intro.", "New intro.");
-        assert_eq!(changed_requirements(REQS, &intro), (vec![], vec![]));
+        assert_eq!(
+            changed_requirements(REQS_FILE, REQS, &intro),
+            (vec![], vec![])
+        );
+    }
+
+    /// A requirement in its own file (standards decision 0054).
+    fn own(priority: &str, accept: &str) -> String {
+        format!(
+            "---\npriority: {priority}\nadded: 2026-12-01\n---\n\n# COOK-001: T\n\n## Why\n\nw\n\n## Accept\n\n{accept}\n"
+        )
+    }
+
+    #[test]
+    fn a_requirement_in_its_own_file_gets_the_same_tags() {
+        let file = "cookbook/docs/requirements/COOK-001.md";
+        let tag = |file: &str, before: Option<String>, after: Option<String>| {
+            attention(&[file.to_string()], |_, new| {
+                if new { after.clone() } else { before.clone() }
+            })
+            .tags()[0]
+        };
+        let (must, should) = (own("must", "a"), own("should", "a"));
+        let red = Tag::MustRequirementChanged;
+        // Added, edited, deleted, and promoted or demoted.
+        assert_eq!(tag(file, None, Some(must.clone())), red);
+        assert_eq!(tag(file, Some(must.clone()), Some(own("must", "b"))), red);
+        assert_eq!(tag(file, Some(must.clone()), None), red);
+        assert_eq!(tag(file, Some(should.clone()), Some(must.clone())), red);
+        assert_eq!(tag(file, Some(must), Some(should.clone())), red);
+        // One whose priority can't be read waits for a person too.
+        assert_eq!(tag(file, None, Some("# COOK-001: T\n".into())), red);
+        let amber = Tag::RequirementChanged;
+        assert_eq!(tag(file, None, Some(should)), amber);
+        let readme = "cookbook/docs/requirements/README.md";
+        assert_eq!(tag(readme, None, Some("# Cookbook\n".into())), amber);
+        for other in [
+            "cookbook/docs/requirements-notes.md",
+            "cookbook/web/docs/requirements/COOK-001.md",
+        ] {
+            assert!(!is_requirements_file(other), "{other}");
+        }
+    }
+
+    #[test]
+    fn a_split_names_each_requirement_once() {
+        let changed: Vec<String> = [REQS_FILE, "cookbook/docs/requirements/COOK-001.md"]
+            .map(String::from)
+            .to_vec();
+        let a = attention(&changed, |path, after| {
+            (after != (path == REQS_FILE)).then(|| {
+                if path == REQS_FILE {
+                    REQS.to_string()
+                } else {
+                    own("must", "a")
+                }
+            })
+        });
+        assert_eq!(a.must, ["COOK-001"]);
     }
 
     #[test]

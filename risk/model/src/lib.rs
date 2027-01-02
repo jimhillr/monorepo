@@ -14,6 +14,7 @@ mod endpoints;
 mod entries;
 mod finding;
 mod live;
+mod live_check;
 mod repo_files;
 mod rules;
 pub mod security_txt;
@@ -25,10 +26,8 @@ pub use date::Date;
 pub use drift::check_drift;
 pub use entries::{EntryText, ModelText, RISKS_DIR, is_model_file};
 pub use finding::{Code, Finding};
-pub use live::{
-    Account, LiveFinding, Model, Orphan, PagesProject, Probe, Target, check_live, render_live,
-    targets,
-};
+pub use live::{Account, LiveFinding, Model, PagesProject, Probe, Target, check_live, targets};
+pub use live_check::LiveCheck;
 pub use repo_files::{inventory_of, inventory_reads};
 pub use rules::{
     Context, REQUIRED_HEADERS, REVIEW_MAX_DAYS, THREAT_FILE, Workflow, check_project,

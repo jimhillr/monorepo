@@ -16,6 +16,7 @@ unsafe_code = "forbid"
 [workspace.dependencies]
 rusqlite = { version = "0.44", features = ["bundled"] }
 thiserror = "2"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 av4_core = { path = "core" }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 dioxus = { version = "0.7.2", default-features = false, features = ["macro", "html", "signals", "hooks"] }
