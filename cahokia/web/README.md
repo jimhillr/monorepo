@@ -38,6 +38,16 @@ A new route needs its file in `pages()` in `src/site.rs`; a test fails without
 it. A new stylesheet needs `with_static_head(true)` and a place in `SHEETS`;
 the release fails without them.
 
+## Sign-in
+
+Nothing is asked of Auth0 until someone presses **Sign in**, or comes back
+from its sign-in page (`src/account.rs`), so the button works as soon as the
+page does, and a visit never waits for a second host or shows its errors. When
+Auth0 doesn't answer, the button turns red and pressing it tries again.
+`tests/auth-login.spec.ts` checks this against a pretend Auth0
+(`tests/pretend-auth0.ts`), and `tests/auth-config.spec.ts` presses the
+button against the real one.
+
 ## Release size
 
 `[profile.release]` in `../Cargo.toml` builds the wasm for size. Measured on

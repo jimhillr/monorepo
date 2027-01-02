@@ -117,7 +117,7 @@ Screenshots and the raw walk (`walk.json`) are in the inbox folder,
 - Sign-out and the signed-in state:
   [web-sign-out-and-signed-in-state](../../web/issues/web-sign-out-and-signed-in-state.md).
 - Missing `Permissions-Policy` and COOP headers:
-  [permissions-policy-and-coop-headers](../../web/issues/permissions-policy-and-coop-headers.md).
+  closed 2027-01-01, `web/public/_headers` sends both.
 
 ## Not checked
 

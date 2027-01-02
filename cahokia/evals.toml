@@ -63,8 +63,8 @@ requirement = "CAHO-001"
 stages = ["cd"]
 kind = "http"
 path = "/family-tree"
-asset_contains = "Thomas Reed"
-description = "The app shell loads, and the bundle it ships has the sample family."
+body_contains = "Thomas Reed"
+description = "The page has the sample family written in it, before the app loads."
 
 [[eval]]
 id = "family-tree-page-old-address"
@@ -72,7 +72,7 @@ requirement = "CAHO-001"
 stages = ["cd"]
 kind = "http"
 url = "https://jimhillr-cahokia.pages.dev/family-tree"
-asset_contains = "Thomas Reed"
+body_contains = "Thomas Reed"
 description = "The old pages.dev address still serves the site after the move to cahokia.jimhillr.com, until it is retired."
 
 # CAHO-002: Odd or broken family data never breaks the tree
@@ -133,7 +133,7 @@ id = "sign-in-config"
 requirement = "CAHO-003"
 stages = ["ci", "cd"]
 kind = "playwright"
-description = "Sign in with jimhillr shows on the home page, never a sign-in error, and the redirect is the site root from every page."
+description = "Sign in with jimhillr shows on the home page, never a sign-in error; pressing it reaches the real Auth0, with the site root as the redirect from every page."
 
 [[eval]]
 id = "sign-in-and-out"
@@ -168,7 +168,7 @@ requirement = "CAHO-004"
 stages = ["ci"]
 kind = "cargo"
 filter = "test_csp_"
-description = "The CSP blocks default sources and allows only Auth0, wasm and fonts."
+description = "The CSP blocks default sources and allows exactly the sources listed in the test, so a new host fails it."
 
 [[eval]]
 id = "no-csp-violations"
@@ -192,7 +192,15 @@ stages = ["ci", "cd"]
 kind = "playwright"
 grep = "is linked from the sidebar"
 
-# CAHO-006 has no evals yet: it came with the family tree epic's phase 5.
+# CAHO-006: The same family tree on web, desktop and mobile
+
+[[eval]]
+id = "same-tree-on-every-app"
+requirement = "CAHO-006"
+stages = ["ci"]
+kind = "cargo"
+filter = "shows_the_shared_family_tree_page"
+description = "The web, desktop and mobile apps each draw their family tree page with the shared component; each has a test of this name."
 
 # CAHO-007: A person can explore the tree around one relative
 
@@ -220,9 +228,9 @@ filter = "focus_person_highlights_ancestors_and_descendants_and_dims_the_rest"
 [[eval]]
 id = "pan-zoom-focus-in-browser"
 requirement = "CAHO-007"
-stages = ["ci"]
+stages = ["ci", "cd"]
 kind = "playwright"
-description = "Drag to pan, zoom with buttons, wheel, pinch and Fit, and pick a focus person by click or from the list."
+description = "Drag to pan, zoom with buttons, wheel, pinch and Fit, and pick a focus person by click or from the list. Pinch needs a pretend touch screen, so only ci checks it."
 
 # CAHO-008: The desktop app signs in through the browser
 

@@ -83,8 +83,9 @@ Read in full:
 8. **The CSP eval can't catch a new third-party host.** The tests check
    that wanted sources are present, not that nothing else is, and
    CAHO-004's text leaves out the Cloudflare Insights hosts the policy
-   allows (though nothing loads the beacon). Issue:
-   [csp-eval-checks-exact-allowlist](../../web/issues/csp-eval-checks-exact-allowlist.md).
+   allows (though nothing loads the beacon). The test now
+   compares the whole policy (2027-01-01); the requirement's words are left:
+   [csp-requirement-names-web-analytics](../../web/issues/csp-requirement-names-web-analytics.md).
 9. **Dependency advisories no issue tracks yet.** In the shipped wasm:
    anyhow 1.0.100 (RUSTSEC-2026-0190, unsound, fixed in 1.0.103) and
    chrono 0.4.41 (RUSTSEC-2026-0543, unmaintained). In the desktop and dev
@@ -94,8 +95,8 @@ Read in full:
    audit` found nothing (dev dependencies only). Issue:
    [untracked-dependency-advisories-2026-11-29](../../issues/untracked-dependency-advisories-2026-11-29.md).
 10. **No Permissions-Policy or Cross-Origin-Opener-Policy.** Rule 3's five
-    headers are sent; these two cheap ones are not. Issue:
-    [permissions-policy-and-coop-headers](../../web/issues/permissions-policy-and-coop-headers.md).
+    headers are sent; these two cheap ones are not. Closed
+    2027-01-01: `web/public/_headers` sends both.
 
 None of these puts end users at risk right now (AUD-006): Cahokia stores
 no family data yet, and the sign-in leads nowhere.

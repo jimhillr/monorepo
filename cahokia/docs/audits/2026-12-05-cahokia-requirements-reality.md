@@ -63,7 +63,7 @@ Issues: `issuer-eval-names-a-renamed-test` (done),
 `shows_the_shared_family_tree_page` in each of `web`, `desktop` and
 `mobile` checks that the app's page is the shared `ui::FamilyTreePage`.
 One cargo eval turns an unknown into a checked requirement.
-Issue: [caho-006-eval-from-the-existing-tests](../../issues/caho-006-eval-from-the-existing-tests.md).
+Closed 2027-01-01 by the `same-tree-on-every-app` eval.
 
 ### 4. Four pages promise features that do not exist
 
@@ -83,7 +83,7 @@ passing) run only in ci, though they only read the page and could run as
 `@smoke` against production after each deploy. CAHO-002 (pure layout
 logic) and CAHO-008/009 (native apps with no production) can't get a
 production result as the standard stands; see Smaller notes.
-Issue: [production-evals-for-the-tree](../../issues/production-evals-for-the-tree.md).
+Closed 2027-01-01: CAHO-007's browser tests also run after each deploy.
 
 ### 6. Keyboard use is shipped and documented with no requirement
 
@@ -120,7 +120,7 @@ Issue: rewrote [web-sign-out-and-signed-in-state](../../web/issues/web-sign-out-
 ## Already tracked
 
 - CAHO-004's accept line vs the Cloudflare Insights hosts in the CSP:
-  [web/issues/csp-eval-checks-exact-allowlist](../../web/issues/csp-eval-checks-exact-allowlist.md).
+  [web/issues/csp-requirement-names-web-analytics](../../web/issues/csp-requirement-names-web-analytics.md).
 - No privacy requirements for a family's own data:
   [family-data-privacy-requirements](../../issues/family-data-privacy-requirements.md).
 - Threat model out of date after native sign-in:
