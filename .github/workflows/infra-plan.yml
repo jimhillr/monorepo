@@ -119,7 +119,7 @@ jobs:
             echo "::notice::$STACK is not set up yet, so no plan ran (see issues/human/)"
           fi
 
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         if: steps.ready.outputs.ready == 'true'
         with:
           working_directory: infra
