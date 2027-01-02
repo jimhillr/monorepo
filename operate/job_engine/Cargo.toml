@@ -38,7 +38,7 @@ risk_model = { path = "../../risk/model" }
 rusqlite = { version = "0.44", features = ["bundled"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-worker = "0.9.0"
+worker = "0.10.0"
 wasm-bindgen = "0.2.130"
 wasm-bindgen-futures = "0.4.80"
 
