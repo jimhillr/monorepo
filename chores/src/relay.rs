@@ -18,6 +18,7 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
+use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use clap::Subcommand;
@@ -68,8 +69,9 @@ pub fn check_branch(branch: &str) -> Result<()> {
 /// The `git` arguments for a relayed push (or a delete). The agent key, if
 /// the session holds one, goes in an `http.extraHeader` from the
 /// environment, never on argv.
-/// A named branch pushes itself, not whatever is checked out
-/// (chores/issues/creds-push-named-branch.md).
+/// A named branch pushes itself, not whatever is checked out: on 2026-12-06
+/// naming four branches from one checkout set three open changes to the same
+/// commit.
 pub fn push_args(url: &str, branch: &str, delete: bool, named: bool) -> Vec<String> {
     let refspec = if delete {
         format!(":refs/heads/{branch}")
@@ -181,9 +183,27 @@ fn run_push(root: &Path, args: Vec<String>, key: Option<&str>) -> Result<bool> {
     Ok(cmd.status().context("running git push")?.success())
 }
 
+/// Refuses a named branch this clone doesn't have, before anything is sent.
+fn check_local(root: &Path, branch: &str) -> Result<()> {
+    let known = Command::new("git")
+        .current_dir(root)
+        .args(["show-ref", "--verify", "--quiet"])
+        .arg(format!("refs/heads/{branch}"))
+        .status()
+        .context("running git show-ref")?
+        .success();
+    if !known {
+        bail!("not pushed: there is no local branch {branch}; `git branch` lists yours");
+    }
+    Ok(())
+}
+
 /// Push a branch through the relay. Secret management sends it to the forge it
 /// chose for the branch on its first push.
 pub fn push(root: &Path, branch: &str, named: bool) -> Result<bool> {
+    if named {
+        check_local(root, branch)?;
+    }
     let ok = git_push(root, branch, false, named)?;
     println!("relay: {}", if ok { "pushed" } else { "FAILED" });
     Ok(ok)
@@ -265,6 +285,14 @@ pub fn open(branch: &str, title: &str, body: &str, ready: bool) -> Result<String
     Ok(v["url"].as_str().unwrap_or_default().to_string())
 }
 
+/// The forge a branch's change is on, or `None` while it has none or the
+/// relay can't say.
+pub fn forge_of(branch: &str) -> Option<String> {
+    check_branch(branch).ok()?;
+    let change = call("GET", &change_path(branch, ""), None).ok()?;
+    change["forge"].as_str().map(str::to_string)
+}
+
 #[derive(Subcommand)]
 pub enum ChangeAction {
     /// Whether Jim may be asked about this change now: exit 1, saying why,
@@ -280,6 +308,8 @@ pub enum ChangeAction {
     /// The change's reviews and who approved its current head.
     Reviews { branch: String },
     /// Edit the title or description, move to draft or ready, or close it.
+    /// `--ready` first waits for the draft's own CI run to end, two minutes
+    /// at most, so the two runs don't cancel each other.
     Update {
         branch: String,
         #[arg(long)]
@@ -400,6 +430,46 @@ pub fn merge_status(
     change
 }
 
+/// The checks still to finish, by name.
+fn unfinished(checks: &serde_json::Value) -> Vec<&str> {
+    let list = checks.as_array().map_or(&[][..], Vec::as_slice);
+    list.iter()
+        .filter(|c| c["status"] != "completed")
+        .map(|c| c["name"].as_str().unwrap_or("a check"))
+        .collect()
+}
+
+/// Waits, two minutes at most, until a draft's own CI run has ended. Marked
+/// ready before that, its two runs cancel each other, and the cancelled one
+/// can leave a check behind that only a new commit clears (pull requests
+/// 2144 and 2231). A draft's run skips every job, so it ends in seconds.
+fn settle(branch: &str) -> Result<()> {
+    const PAUSE: Duration = Duration::from_secs(10);
+    const LOOKS: u32 = 12;
+    if call("GET", &change_path(branch, ""), None)?["draft"] != true {
+        return Ok(());
+    }
+    for look in 1..=LOOKS {
+        let v = call("GET", &change_path(branch, "/checks"), None)?;
+        let none = v["checks"].as_array().is_none_or(Vec::is_empty);
+        let left = unfinished(&v["checks"]);
+        // None at all: the push may be too new, or it is documents only and
+        // gets no CI (forge decision 0024), so look once more.
+        if left.is_empty() && !(none && look == 1) {
+            return Ok(());
+        }
+        if look == LOOKS {
+            eprintln!(
+                "relay: marking it ready though the draft's run hasn't ended: {}",
+                left.join(", ")
+            );
+        } else {
+            std::thread::sleep(PAUSE);
+        }
+    }
+    Ok(())
+}
+
 pub fn run(action: ChangeAction) -> Result<ExitCode> {
     let v = match action {
         ChangeAction::Ask { branch } => return crate::ask::run(&branch),
@@ -416,6 +486,12 @@ pub fn run(action: ChangeAction) -> Result<ExitCode> {
         } => {
             let body = body_file.as_deref().map(read).transpose()?;
             let edit = edit_body(title, body, draft, ready, close);
+            if ready {
+                // Only to avoid a mess: the change can be marked ready anyway.
+                if let Err(e) = settle(&branch) {
+                    eprintln!("relay: couldn't read the draft's checks: {e:#}");
+                }
+            }
             call("PATCH", &change_path(&branch, ""), Some(&edit))?
         }
         ChangeAction::Comment { branch, body_file } => {
@@ -499,6 +575,42 @@ mod tests {
         );
         let a = push_args("u", "claude/x", true, true);
         assert_eq!(a.last().map(String::as_str), Some(":refs/heads/claude/x"));
+    }
+
+    #[test]
+    fn a_named_branch_must_exist_here() {
+        let tmp = tempfile::tempdir().unwrap();
+        let git = |args: &[&str]| {
+            let mut c = Command::new("git");
+            for k in ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE"] {
+                c.env_remove(k);
+            }
+            let id = ["-c", "user.name=a", "-c", "user.email=a@example.com"];
+            assert!(
+                c.current_dir(tmp.path())
+                    .args(id)
+                    .args(args)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+        };
+        git(&["init", "-q", "-b", "claude/here"]);
+        git(&["commit", "-q", "--allow-empty", "-m", "a"]);
+        assert!(check_local(tmp.path(), "claude/here").is_ok());
+        let e = check_local(tmp.path(), "claude/gone")
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("no local branch claude/gone"), "{e}");
+    }
+
+    #[test]
+    fn a_drafts_run_has_ended_once_every_check_has() {
+        let c = |name: &str, status: &str| serde_json::json!({"name": name, "status": status});
+        let v = serde_json::json!([c("plan", "completed"), c("ci", "in_progress")]);
+        assert_eq!(unfinished(&v), ["ci"]);
+        assert!(unfinished(&serde_json::json!([c("ci", "completed")])).is_empty());
+        assert!(unfinished(&serde_json::Value::Null).is_empty());
     }
 
     #[test]

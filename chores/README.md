@@ -7,16 +7,25 @@ in `standards/docs/` and is called from a skill in `.agents/skills/`, which
 leaves only the judgment to the model. Why and what comes next is in the
 [baked skills plan](docs/plans/2026-11-baked-skills.md).
 
-It reads and writes only files in the working tree. It never calls
-GitHub: agents do that with their own GitHub tools, and workflows list
-what they need into a file first. Only three commands use the
-network: `quality`, through cargo, which may fetch crates, `creds`, to
-secret management, and `feedback read`, to a product's own agent read API.
+A check reads the working tree and nothing else, so it gives the same answer
+anywhere. What reaches the network says so here:
+
+- `creds`, and `screenshots publish` in a clone of the relay: secret
+  management, which pushes and talks to the forges.
+- `claims`: the `claims` branch, through git.
+- `forge` and `mr-budget`: the forges' own APIs, with a token from `creds`.
+- `feedback read`: a product's own agent read API.
+- `schedules --sync-jobs`: the job engine it is pointed at.
+- `tools`: the prebuilt tools' store.
+- `screenshots capture`: the pages it is told to open.
+- `hooks`: `git fetch` of main before a push. `quality`, `licenses`,
+  `verify` and the checks that run another project's CLI go through cargo,
+  which may fetch crates.
 
 ## Commands
 
 Run from anywhere in the repo (cargo is in every sandbox; the first run
-compiles it, about a minute):
+compiles it, about half a minute on 4 cores):
 
 ```bash
 c() { cargo run --quiet --manifest-path "$(git rev-parse --show-toplevel)/chores/Cargo.toml" -- "$@"; }
@@ -168,6 +177,13 @@ c repo-health --write
 # Unresolved merge conflict markers in any tracked file (STD-005); run by
 # `mise run //:audit`. Exit 1 on any.
 c conflict-markers
+
+# PID-101, PID-102: no database keeps an email, a mail address or a phone
+# number outside an open request or invitation, or finds people by one. Reads
+# each database as all its migrations leave it, by column name, against
+# standards/email-columns.toml (only shrinks). --json.
+# Rules: standards/docs/account-ids.md.
+c email-columns
 
 # PQC-101 to PQC-106: the Rust Foundation's post-quantum dependency checks
 # over every tracked Cargo.lock (rustls 0.23.48+, no `ring`, ureq 3.6.0+,
@@ -388,6 +404,7 @@ project with no baseline yet, saying how to write one.
 | `quality` | `open-pull-request` (the ratchet line of its checklist) | Counting clippy findings by hand, and nothing holding a project's quality from getting worse |
 | `big-files` | `mise run //:audit` (any skill's hooks) | Nothing: a big blob reached main for good, and a 276 MB change (PR 1881) could not fit through the relay or the gate |
 | `conflict-markers` | `mise run //:audit` (any skill's hooks) | Nothing: conflict markers merged into `main` (PRs 881 and 890) broke TOML parsing and docs until someone noticed |
+| `email-columns` | `mise run //:audit` (any skill's hooks) | Reading every migration by hand, as decision 0056 had to on 2026-12-24 |
 | `shell-scripts`, `evals-check`, `threat-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/evals-check.sh` and `threat-check.sh`, and a reviewer spotting a new `.sh` file |
 | `royalty-check` | `mise run //:audit` (any skill's hooks) | `standards/scripts/royalty-check.sh`, which passed when the royalty CLI didn't build |
 | `pqc-deps` | `mise run //:audit` (any skill's hooks) | The Rust Foundation's `cargo tree \| grep` one-liners, which need every crate downloaded and a person to run them |

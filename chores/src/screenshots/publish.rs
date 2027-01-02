@@ -58,7 +58,7 @@ pub struct Forge {
 
 /// Reads `https://host/owner/name(.git)`, `git@host:owner/name.git`, and
 /// the cloud proxy's `http://proxy@127.0.0.1:port/git/owner/name`, which is
-/// always GitHub.
+/// always GitHub. Secret management's relay is no forge: [`is_relay`].
 pub fn forge(url: &str) -> Option<Forge> {
     let url = url.trim().trim_end_matches('/').trim_end_matches(".git");
     let rest = url
@@ -81,6 +81,27 @@ pub fn forge(url: &str) -> Option<Forge> {
         "github.com".to_string()
     };
     Some(Forge { gitlab, host, repo })
+}
+
+/// Whether a remote is the relay (`/git/monorepo.git` to fetch,
+/// `/git/push/<branch>.git` to push), which names no forge in its address.
+pub fn is_relay(url: &str, relay: &str) -> bool {
+    let relay = relay.trim_end_matches('/');
+    url.trim()
+        .strip_prefix(relay)
+        .is_some_and(|path| path.starts_with("/git/"))
+}
+
+/// The repo on the forge the relay picked for a branch: GitHub, unless it
+/// says GitLab.
+pub fn behind_relay(picked: Option<&str>) -> Option<Forge> {
+    let name = if picked == Some("gitlab") {
+        "gitlab"
+    } else {
+        "github"
+    };
+    let (_, url) = crate::creds::REMOTES.iter().find(|(n, _)| *n == name)?;
+    forge(url)
 }
 
 impl Forge {
@@ -264,6 +285,31 @@ mod tests {
         assert_eq!(
             gh.image_url("abc", ".pr-screenshots/a.png"),
             "https://github.com/jimhillr/monorepo/blob/abc/.pr-screenshots/a.png?raw=true"
+        );
+    }
+
+    #[test]
+    fn the_relay_stands_for_the_forge_it_picked() {
+        let base = "https://relay.example/";
+        for url in [
+            "https://relay.example/git/monorepo.git",
+            "https://relay.example/git/push/claude/x.git",
+        ] {
+            assert!(is_relay(url, base), "{url}");
+        }
+        assert!(!is_relay("https://github.com/jimhillr/monorepo.git", base));
+        assert!(!is_relay(
+            "https://relay.example.org/git/monorepo.git",
+            base
+        ));
+        let link = |picked| behind_relay(picked).map(|f| f.image_url("abc", "a.png"));
+        let github = "https://github.com/jimhillr/monorepo/blob/abc/a.png?raw=true";
+        for picked in [None, Some("github")] {
+            assert_eq!(link(picked).as_deref(), Some(github));
+        }
+        assert_eq!(
+            link(Some("gitlab")).as_deref(),
+            Some("https://gitlab.com/jim.hill.r/monorepo/-/raw/abc/a.png")
         );
     }
 

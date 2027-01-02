@@ -20,6 +20,7 @@ mod deploy_envs;
 mod deploy_ref;
 mod diagrams;
 mod effects;
+mod email_columns;
 mod favicons;
 mod feedback;
 mod forge;
@@ -555,6 +556,13 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// PID-101, PID-102: no database keeps an email, a mail address or a phone
+    /// number outside an open request or invitation, or finds people by one
+    /// (standards/docs/account-ids.md). Reads every migration and the `CREATE
+    /// TABLE`s in Rust against standards/email-columns.toml, by column name: an
+    /// email inside a JSON or note column isn't seen. Run by `mise run
+    /// //:audit`.
+    EmailColumns(email_columns::Args),
     /// QUAL-404: fail on a tracked .sh file not listed in
     /// standards/shell-scripts.toml, or a listed one that is gone. Scripts
     /// stay Rust-only; the list only shrinks. Run by `mise run //:audit`.
@@ -1451,6 +1459,7 @@ fn run() -> Result<ExitCode> {
                 return Ok(ExitCode::FAILURE);
             }
         }
+        Command::EmailColumns(args) => return email_columns::run(&root, &args),
         Command::ShellScripts { json } => {
             return only_shrinks(&root, shell_scripts::SHELL, json);
         }

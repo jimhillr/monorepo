@@ -24,7 +24,7 @@ find the wrong person. Why, and how each case works, is in
 
 | ID | Rule | Enforcer | State |
 | --- | --- | --- | --- |
-| PID-101 | A table refers to a person by account ID only. No email, phone number or name is a key, an index, a join or a filter. | Review; `chores email-columns`; `product_db` | `product_db`: built ([requests](../../product_db/docs/user/README.md#requests-and-invitations)). Open: [the check](../../chores/issues/email-columns-check.md) |
+| PID-101 | A table refers to a person by account ID only. No email, phone number or name is a key, an index, a join or a filter. | Review; `chores email-columns`; `product_db` | `product_db`: built ([requests](../../product_db/docs/user/README.md#requests-and-invitations)). The check: built, by column name. It sees keys and indexes; joins and filters are left to review |
 | PID-102 | An email is stored only on an open request or invitation, on its own row. | Same | Same. Columns that break it today are in [decision 0056](decisions/0056-account-ids-not-emails.md#what-breaks-the-rule-today) |
 | PID-103 | When a request or invitation closes, the same write erases its email and name. What remains names people by account ID. Every one has an end date, 30 days at most. | `product_db` and its tests | `product_db`: built. Blue Eel's requests: tested for each way one closes |
 | PID-104 | When an account's email changes, its open requests are deleted. | `product_db`; tests | `product_db`: built (`requests::cancel`). Open: [account 0001](../../account/docs/decisions/0001-change-your-account-email.md) |
@@ -38,4 +38,10 @@ find the wrong person. Why, and how each case works, is in
 An address may stay in a table when there is no account to refer to, as
 with mail people send us. It is content, never a reference, and is erased
 with the message. Each exception is listed with its reason in
-`standards/email-columns.toml`, which the check reads.
+[`standards/email-columns.toml`](../email-columns.toml), which `chores
+email-columns` reads in the audit. The list only shrinks: an entry whose
+column is gone, or whose to-do is closed, fails.
+
+The check goes by column names, in each database as all its migrations leave
+it. It can't see an email inside a JSON or note column, so a review still
+looks for one.

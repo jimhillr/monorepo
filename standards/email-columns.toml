@@ -1,0 +1,46 @@
+# Columns that may keep an email, a mail address or a phone number outside an
+# open request or invitation (PID-101, PID-102 in
+# standards/docs/account-ids.md), checked by `chores email-columns`.
+#
+# The list only shrinks: the check fails an entry whose column is gone. Each
+# has a `reason`, and `until`, the to-do that removes the column. One with no
+# `until` stays for good: there is no account to refer to. `key_until` is the
+# to-do that stops people being found by it.
+
+[[database]]
+database = "av4/core/src/db/schema.sql"
+reason = "The app's own file on the seller's computer. It holds their customers, who have no account with us, and never reaches a server of ours."
+
+[[column]]
+database = "design_system/privacy_inbox/migrations"
+table = "requests"
+column = "envelope_from"
+reason = "Mail to privacy@ from people who may have no account; the address is who to answer, and is erased with the message."
+key_until = "design_system/issues/privacy-inbox-counts-senders-by-hash.md"
+
+[[column]]
+database = "design_system/privacy_inbox/migrations"
+table = "requests"
+column = "from_addr"
+reason = "The From header of the same mail, erased with the message."
+
+[[column]]
+database = "sparkhill/blue_eel_manage_worker/migrations"
+table = "blue_eel_access_grants"
+column = "email"
+reason = "Older than the rule: it showed a guardian who they shared with. A label replaces it."
+until = "sparkhill/issues/blue-eel-emails-3-remove.md"
+
+[[column]]
+database = "sparkhill/blue_eel_manage_worker/migrations"
+table = "blue_eel_adult_seen"
+column = "email"
+reason = "Older than the rule: where a guardian's notices went. They look the address up as they are sent."
+until = "sparkhill/issues/blue-eel-emails-3-remove.md"
+
+[[column]]
+database = "sparkhill/blue_eel_manage_worker/migrations"
+table = "blue_eel_appointments"
+column = "email"
+reason = "Older than the rule: the admin's list, and finding an expert. A label and the account ID replace it."
+until = "sparkhill/issues/blue-eel-emails-3-remove.md"
